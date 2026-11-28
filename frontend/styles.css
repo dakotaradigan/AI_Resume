@@ -11,7 +11,7 @@
   --ink: #0b1328;
   --ink-hover: #1c2a4a;
   --text: #2a2a33;
-  --muted: #52606f;
+  --muted: #475467; /* 7.5:1 on --bg */
   --label: #667085;
   --bg: #fbfdff;
   --card: #ffffff;
@@ -143,6 +143,7 @@ summary:focus-visible,
 .hero,
 .site-footer,
 .resume-tab,
+.skip-link,
 .mcp-panel { --focus-ring: #ffffff; }
 .chat-card { --focus-ring: var(--accent-dk); }
 .resume-drawer-panel { --focus-ring: var(--paper-ink); }
@@ -160,6 +161,40 @@ summary:focus-visible,
 }
 
 [hidden] { display: none !important; }
+
+/* Skip link: the first Tab stop, hidden until focused, so keyboard users
+   can jump past the nav straight to the chat. */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 10;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.skip-link:focus { top: 16px; }
+
+/* Bigger tap targets, same layout: an invisible layer around each small
+   text link grows what a finger can hit (21-26px tall → 45px or more)
+   without moving the link or its underline. */
+.home-link,
+.nav-links a,
+.hero-action--secondary,
+.hero-heat-sample { position: relative; }
+
+.home-link::after,
+.nav-links a::after,
+.hero-action--secondary::after,
+.hero-heat-sample::after {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
 
 /* The shared kicker: small caps that label a section or a column. */
 .kicker,
@@ -245,6 +280,11 @@ summary:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: 24px;
+  /* Same width and side padding as the content below, so the logo and the
+     last nav link line up with the page's left and right edges. */
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
   padding: 28px clamp(20px, 4vw, 56px);
 }
 
@@ -1311,7 +1351,7 @@ a.hero-contact-item:hover .hero-contact-text { text-decoration: underline; }
 
 .interface-card:hover .interface-go { transform: translateX(4px); color: var(--link-hover); }
 
-/* Things I've built: hairline rows rendered from /api/resume. */
+/* Projects: hairline rows rendered from /api/resume. */
 .project-grid {
   display: flex;
   flex-direction: column;
@@ -1340,6 +1380,7 @@ a.hero-contact-item:hover .hero-contact-text { text-decoration: underline; }
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .project-body { min-width: 0; }
@@ -2693,6 +2734,11 @@ a.hero-contact-item:hover .hero-contact-text { text-decoration: underline; }
   .hero-name { font-size: clamp(54px, 18vw, 78px); }
   .hero-tagline { margin-top: 24px; }
   .hero-actions { margin-top: 32px; }
+  /* Phones: a shorter label and five smaller tiles keep the heat-map
+     pill on one line from 360px up (it ran to 3-4 lines). */
+  .hero-heat-extra { display: none; }
+  .hero-heat-tiles i { width: 10px; height: 10px; }
+  .hero-heat-tiles i:nth-child(even) { display: none; }
   .hero-contact { padding-bottom: 28px; }
   .chat-header { padding-inline: 18px; }
   .chat-log { padding-inline: 16px; height: clamp(260px, 44svh, 380px); }
