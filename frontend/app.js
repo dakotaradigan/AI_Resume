@@ -14,15 +14,15 @@ const jdFileInput = document.getElementById("jd-file");
 const jdFileStatus = document.getElementById("jd-file-status");
 const chatInputLabel = document.getElementById("chat-input-label");
 const suggestionsEl = document.getElementById("suggestions");
+const chatPanel = document.getElementById("chat-panel");
 
 const resumePaper = document.getElementById("resume-paper");
 const resumeDrawer = document.getElementById("resume-drawer");
 const resumeTab = document.getElementById("resume-tab");
 
-const brandTitle = document.getElementById("brand-title");
 const heroName = document.getElementById("hero-name");
-const heroEmail = document.getElementById("hero-email");
-const heroLocation = document.getElementById("hero-location");
+// The feedback mail goes here; /api/resume replaces it with the résumé's own.
+let contactEmail = "dakotaradigan@gmail.com";
 
 // The server enforces both; these only shape the composer's behaviour.
 const CHAT_MAX_CHARS = 2000;
@@ -438,14 +438,28 @@ function shouldSubmitOnEnter(event, mode) {
   return true;
 }
 
-function scrollToChat() {
-  document.getElementById("chat")?.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
+/**
+ * Open the full chat panel, a modal <dialog>. Every "go to the chat" action
+ * comes through here: the ask bar, the Explore cards, project rows and the
+ * resume drawer. showModal() traps focus, closes on Escape and makes the
+ * page behind it inert.
+ */
+function openChatPanel() {
+  if (!chatPanel || chatPanel.open) return;
+  chatPanel.showModal();
+  document.body.classList.add("chat-open");
+  autosizeComposer();
+  chatLog.scrollTop = chatLog.scrollHeight;
 }
 
-/** Scroll to the chat card and focus the composer. */
+function closeChatPanel() {
+  if (chatPanel?.open) chatPanel.close();
+}
+
+/** Open the chat panel and focus the composer. */
 function focusChat() {
-  scrollToChat();
-  window.setTimeout(() => chatInput.focus({ preventScroll: true }), 300);
+  openChatPanel();
+  chatInput.focus({ preventScroll: true });
 }
 
 /** A deliberate job-fit action: switch the composer into analysis mode. */
@@ -455,10 +469,10 @@ function startFit() {
   focusChat();
 }
 
-/** Scroll to the chat, then send a prepared question (project row actions). */
+/** Open the chat, then send a prepared question (project row actions). */
 function askAssistant(question) {
-  scrollToChat();
-  window.setTimeout(() => sendMessage(question), 350);
+  openChatPanel();
+  sendMessage(question);
 }
 
 // ===== Resume drawer =====
@@ -620,10 +634,7 @@ function renderResumePaper(data) {
   ]);
   askButton.addEventListener("click", () => {
     closeResumeDrawer();
-    window.setTimeout(() => {
-      document.getElementById("chat")?.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
-      chatInput.focus({ preventScroll: true });
-    }, 80);
+    window.setTimeout(focusChat, 80);
   });
   resumePaper.append(askButton);
 }
@@ -844,13 +855,6 @@ function renderAnswerCitations(data) {
   ]);
 }
 
-// Hero CTA — the fit analysis lives in the chat card: switch it into fit
-// mode and cue the recruiter to paste the JD.
-document.getElementById("hero-jd-cta")?.addEventListener("click", (e) => {
-  e.preventDefault();
-  startFit();
-});
-
 document.getElementById("back-to-chat")?.addEventListener("click", () => {
   setComposerMode("chat");
   chatInput.focus({ preventScroll: true });
@@ -982,7 +986,6 @@ async function loadAndRenderResume() {
     const personal = data.personal || {};
     const name = (personal.name || "").trim();
     const email = (personal.email || "").trim();
-    if (brandTitle && name) brandTitle.textContent = name.toUpperCase();
     if (heroName && name) {
       // First and last name on their own lines, as the hero sets them.
       const splitAt = name.lastIndexOf(" ");
@@ -996,14 +999,7 @@ async function loadAndRenderResume() {
         lastNode.hidden = !lastLine;
       }
     }
-    if (heroEmail && email) {
-      const t = heroEmail.querySelector(".hero-contact-text");
-      if (t) t.textContent = email;
-    }
-    if (heroLocation && personal.location) {
-      const t = heroLocation.querySelector(".hero-contact-text");
-      if (t) t.textContent = personal.location;
-    }
+    if (email) contactEmail = email;
 
     renderResumePaper(data);
     renderProjectCards(data);
@@ -1249,8 +1245,7 @@ function removePreviousFollowups() {
 }
 
 function getContactEmail() {
-  const heroText = heroEmail?.querySelector(".hero-contact-text")?.textContent?.trim();
-  return heroText || "dakotaradigan@gmail.com";
+  return contactEmail;
 }
 
 /**
@@ -1645,18 +1640,49 @@ introMsg.classList.add("intro");
 // Robust chat stick-to-bottom behavior.
 initChatAutoScroll();
 
-const chatSection = document.getElementById("chat");
-const chatCard = document.getElementById("chat-card");
-const chatSizeToggle = document.getElementById("chat-size-toggle");
-chatSizeToggle.addEventListener("click", () => {
-  const stickToBottom = isChatNearBottom();
-  const expanded = chatSection.classList.toggle("is-expanded");
-  chatSizeToggle.setAttribute("aria-expanded", String(expanded));
-  chatSizeToggle.textContent = expanded ? "Collapse chat" : "Expand chat";
-  autosizeComposer();
-  if (stickToBottom) chatLog.scrollTop = chatLog.scrollHeight;
-  chatCard.scrollIntoView({ block: expanded ? "start" : "nearest", behavior: "instant" });
+// ===== Chat panel: close =====
+chatPanel?.addEventListener("close", () => document.body.classList.remove("chat-open"));
+document.getElementById("chat-close")?.addEventListener("click", closeChatPanel);
+// A click on the dimmed page around the panel closes it. Clicks inside the
+// panel land on its children, so only a press outside its box counts.
+chatPanel?.addEventListener("click", (event) => {
+  if (event.target !== chatPanel) return;
+  const box = chatPanel.getBoundingClientRect();
+  const inside =
+    event.clientX >= box.left && event.clientX <= box.right &&
+    event.clientY >= box.top && event.clientY <= box.bottom;
+  if (!inside) closeChatPanel();
 });
+
+// ===== Ask bar =====
+// The hero's front door to the chat. Typing or tapping a chip opens the full
+// panel and hands the question to the real composer, so length limits, JD
+// detection and the upload flow behave exactly as they do in the panel.
+const askBar = document.getElementById("ask-bar");
+const askInput = document.getElementById("ask-input");
+askBar?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const text = askInput.value.trim();
+  setComposerMode("chat");
+  focusChat();
+  if (!text || isSending()) return;
+  chatInput.value = text;
+  askInput.value = "";
+  autosizeComposer();
+  chatForm.requestSubmit();
+});
+document.querySelectorAll("#ask-chips .chip[data-question]").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    openChatPanel();
+    if (isSending()) return;
+    setComposerMode("chat");
+    sendMessage(chip.dataset.question);
+  });
+});
+document.querySelector('#ask-chips .chip[data-action="upload"]')?.addEventListener("click", startUpload);
+
+// Links from other pages (How it works: "Chat") arrive as index.html#chat.
+if (window.location.hash === "#chat") focusChat();
 
 // Suggestion chips - click to send, remove on use.
 suggestionsEl?.querySelectorAll(".chip").forEach((chip) => {
@@ -2967,8 +2993,6 @@ function startUpload() {
   startFit();
   jdFileInput?.click();
 }
-
-document.getElementById("hero-heat-cta")?.addEventListener("click", startUpload);
 
 // The sample is a saved analysis of an invented role (built by
 // scripts/build_sample_fitmap.py from real Jev answers). Its link stays
