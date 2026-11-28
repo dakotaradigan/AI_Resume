@@ -502,7 +502,10 @@ summary:focus-visible,
   text-transform: uppercase;
 }
 
-.hero-tagline { max-width: 560px; }
+.hero-tagline {
+  max-width: 560px;
+  text-wrap: balance;
+}
 .poster-place { text-align: right; }
 
 /* A short city band for secondary pages (How it works). */
