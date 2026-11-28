@@ -26,10 +26,10 @@ from app.schemas import JDMatchRequest
 from app.session_store import get_session_store
 from app.telemetry import (
     chat_span,
-    record_agent_output,
+    record_workflow_output,
     record_chat_response,
     record_conversation,
-    start_agent_span,
+    start_workflow_span,
     traced_stream,
 )
 
@@ -109,7 +109,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
             reply_text = await finish_jd_turn(
                 settings, turn, prompt.stored_user_text, reply_text, usage_record(final)
             )
-            record_agent_output(turn_span, reply_text)
+            record_workflow_output(turn_span, reply_text)
             yield sse("done", {
                 "reply": reply_text, "mode": turn.mode,
                 "session_id": turn.session_id, "used_rag": False, "sources": [],
@@ -138,7 +138,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
 
     # The turn's root span starts after the guardrails passed and ends with
     # the stream (traced_stream).
-    turn_span = start_agent_span("fit_analysis", turn.sanitized)
+    turn_span = start_workflow_span("fit_analysis", turn.sanitized)
     record_conversation(turn_span, turn.session_id, settings)
     streaming_response = StreamingResponse(
         traced_stream(turn_span, event_gen()),

@@ -1,4 +1,4 @@
-"""OpenTelemetry tracing for the resume agent.
+"""OpenTelemetry tracing for the resume assistant.
 
 Off unless OTEL_TRACES_EXPORTER is set:
 - "console" prints each finished span to stdout (local learning, no account).
@@ -13,11 +13,15 @@ call: Anthropic, OpenAI, Qdrant and TypeSafe all send over httpx).
 Manual spans, named per the OpenTelemetry GenAI semantic conventions, so an
 LLM backend (Datadog LLM Observability) can draw one tree per turn:
 
-    invoke_agent resume-assistant   one chat turn or fit analysis (web routes)
-    execute_tool <name>             one MCP tool call (the root for MCP callers)
-      retrieval resume              the RAG search: query, documents, scores
-      route_model                   which model, and why (Jev probability)
-      chat <model>                  one Claude call: tokens, cost, finish reason
+    invoke_workflow resume-assistant  one chat turn or fit analysis (web routes)
+    execute_tool <name>               one MCP tool call (the root for MCP callers)
+      retrieval resume                the RAG search: query, documents, scores
+      route_model                     which model, and why (Jev probability)
+      chat <model>                    one Claude call: tokens, cost, finish reason
+
+A workflow, not an agent: code runs the same steps every turn (retrieve,
+route, answer); Claude is given no tools and chooses nothing. If it is ever
+given tools, the root becomes invoke_agent and each call an execute_tool span.
 
 Visitor content (questions, replies, tool arguments and results) is recorded
 only when OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true, always
@@ -49,7 +53,7 @@ from app.logging_setup import redact
 logger = logging.getLogger(__name__)
 
 SERVICE_NAME = "resume-assistant"
-AGENT_NAME = "resume-assistant"
+WORKFLOW_NAME = "resume-assistant"
 EXPORTERS = {"console", "otlp"}
 
 # Longest content string a span may hold. Backends cap span size, and
@@ -234,25 +238,25 @@ def _mark_failed(span: Span, exc: BaseException) -> None:
     span.set_status(StatusCode.ERROR)
 
 
-# --- invoke_agent: one turn of the resume agent -----------------------------
+# --- invoke_workflow: one turn of the resume assistant -----------------------
 
 
-def start_agent_span(kind: str, question: str) -> Span:
+def start_workflow_span(kind: str, question: str) -> Span:
     """Start (not enter) the root span of one turn. ``kind`` is "chat" or
-    "fit_analysis". Use agent_span for a plain request, or traced_stream for
+    "fit_analysis". Use workflow_span for a plain request, or traced_stream for
     a streamed one."""
-    span = _tracer.start_span(f"invoke_agent {AGENT_NAME}")
-    span.set_attribute("gen_ai.operation.name", "invoke_agent")
-    span.set_attribute("gen_ai.agent.name", AGENT_NAME)
+    span = _tracer.start_span(f"invoke_workflow {WORKFLOW_NAME}")
+    span.set_attribute("gen_ai.operation.name", "invoke_workflow")
+    span.set_attribute("gen_ai.workflow.name", WORKFLOW_NAME)
     span.set_attribute("app.turn.kind", kind)
     _set_content(span, "gen_ai.input.messages", lambda: _messages_attribute("user", question))
     return span
 
 
 @contextmanager
-def agent_span(kind: str, question: str) -> Iterator[Span]:
+def workflow_span(kind: str, question: str) -> Iterator[Span]:
     """The turn's root span, current for the block (non-streaming routes)."""
-    span = start_agent_span(kind, question)
+    span = start_workflow_span(kind, question)
     with trace.use_span(
         span, end_on_exit=True, record_exception=False, set_status_on_exception=False
     ):
@@ -290,7 +294,7 @@ async def traced_stream(span: Span, body: AsyncIterator[str]) -> AsyncIterator[s
 
 
 @_side_channel
-def record_agent_output(span: Span, reply: str) -> None:
+def record_workflow_output(span: Span, reply: str) -> None:
     _set_content(span, "gen_ai.output.messages", lambda: _messages_attribute("assistant", reply))
 
 

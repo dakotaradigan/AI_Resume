@@ -129,7 +129,7 @@ class TestToolErrors(TracingTestCase):
 
 
 class TestChatTurnTrace(TracingTestCase):
-    """One web chat turn: invoke_agent at the root, routing and the Claude
+    """One web chat turn: invoke_workflow at the root, routing and the Claude
     call under it, tokens on the chat span."""
 
     QUESTION = "Walk me through Dakota's AI product leadership."
@@ -154,12 +154,12 @@ class TestChatTurnTrace(TracingTestCase):
     def test_a_streamed_turn_is_one_tree(self) -> None:
         self.stream_turn()
         spans = self.spans_by_name()
-        agent = spans["invoke_agent resume-assistant"]
+        workflow = spans["invoke_workflow resume-assistant"]
         route = spans["route_model"]
         chat = spans["chat"]
-        self.assertEqual(agent.attributes["app.turn.kind"], "chat")
-        self.assertEqual(route.parent.span_id, agent.context.span_id)
-        self.assertEqual(chat.parent.span_id, agent.context.span_id)
+        self.assertEqual(workflow.attributes["app.turn.kind"], "chat")
+        self.assertEqual(route.parent.span_id, workflow.context.span_id)
+        self.assertEqual(chat.parent.span_id, workflow.context.span_id)
         self.assertEqual(route.attributes["app.route.model"], chat.attributes["gen_ai.request.model"])
 
     def test_the_chat_span_carries_tokens_in_the_genai_shape(self) -> None:
@@ -175,24 +175,24 @@ class TestChatTurnTrace(TracingTestCase):
 
     def test_the_conversation_id_is_hashed_never_the_live_session_id(self) -> None:
         session_id = self.stream_turn()
-        agent = self.spans_by_name()["invoke_agent resume-assistant"]
-        conversation_id = agent.attributes["gen_ai.conversation.id"]
+        workflow = self.spans_by_name()["invoke_workflow resume-assistant"]
+        conversation_id = workflow.attributes["gen_ai.conversation.id"]
         self.assertTrue(conversation_id)
         self.assertNotEqual(conversation_id, session_id)
 
     def test_question_and_reply_are_recorded_only_with_capture_on(self) -> None:
         self.stream_turn()
-        agent = self.spans_by_name()["invoke_agent resume-assistant"]
-        self.assertNotIn("gen_ai.input.messages", agent.attributes)
+        workflow = self.spans_by_name()["invoke_workflow resume-assistant"]
+        self.assertNotIn("gen_ai.input.messages", workflow.attributes)
 
         EXPORTER.clear()
         self.capture(True)
         self.stream_turn()
         spans = self.spans_by_name()
-        agent = spans["invoke_agent resume-assistant"]
+        workflow = spans["invoke_workflow resume-assistant"]
         chat = spans["chat"]
-        self.assertIn(self.QUESTION, agent.attributes["gen_ai.input.messages"])
-        self.assertIn("Dakota leads AI work.", agent.attributes["gen_ai.output.messages"])
+        self.assertIn(self.QUESTION, workflow.attributes["gen_ai.input.messages"])
+        self.assertIn("Dakota leads AI work.", workflow.attributes["gen_ai.output.messages"])
         self.assertIn("Dakota leads AI work.", chat.attributes["gen_ai.output.messages"])
 
 
