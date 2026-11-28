@@ -22,9 +22,11 @@
 .hiw-point-title {
   margin: 0 0 8px;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 500;
+  font-family: var(--font-poster);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .hiw-point p {
@@ -36,16 +38,18 @@
 
 .hiw-section { margin-bottom: clamp(44px, 5vw, 64px); }
 
-/* The hairline section heading: a rule, then thin Manrope. */
+/* The section heading: a navy rule, then poster capitals. */
 .hiw-section-title {
   margin: 0;
   padding-top: 22px;
-  border-top: 1px solid var(--hairline-strong);
+  border-top: 1.5px solid var(--ink);
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 26px;
-  font-weight: 400;
-  line-height: 1.2;
+  font-family: var(--font-poster);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  line-height: 1.3;
+  text-transform: uppercase;
 }
 
 .hiw-section > p {
@@ -149,9 +153,11 @@
 .hiw-aside-title {
   margin: 0 0 8px;
   color: var(--ink);
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 500;
+  font-family: var(--font-poster);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
 }
 
 .hiw-aside p {
@@ -168,10 +174,10 @@
   align-items: center;
   gap: 10px;
   padding: 15px 24px;
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   background: var(--ink);
   color: #ffffff;
-  font-family: var(--font-display);
+  font-family: var(--font-body);
   font-size: 15.5px;
   font-weight: 600;
   transition: background 160ms ease, transform 160ms ease;

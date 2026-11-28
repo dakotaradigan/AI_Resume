@@ -27,17 +27,13 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <a class="skip-link" href="#chat">Skip to chat</a>
+  <a class="skip-link" href="#ask-bar">Skip to Ask my AI</a>
   <main>
-  <section id="home" class="hero">
-    <div class="hero-city city-photo" aria-hidden="true"></div>
-    <div class="hero-wash" aria-hidden="true"></div>
-
+  <!-- Poster hero: the name in spaced capitals, the painting framed in the
+       middle with the ask bar on its lower edge, captions below. -->
+  <section id="home" class="hero hero--poster">
     <header id="site-header" class="site-header">
-      <a class="brand" href="#home" aria-label="Back to the top">
-        <span class="brand-photo" aria-hidden="true"></span>
-        <span id="brand-title" class="brand-title">DAKOTA RADIGAN</span>
-      </a>
+      <span class="poster-tagline">A resume you can talk to</span>
       <nav id="nav-links" class="nav-links" aria-label="Page navigation">
         <a href="#projects" class="nav-secondary">Projects</a>
         <a href="#resume-drawer" id="nav-resume">Resume</a>
@@ -46,110 +42,45 @@
       </nav>
     </header>
 
-    <div class="hero-grid">
-      <div class="hero-copy">
-        <div class="hero-portrait-ring">
-          <div id="hero-portrait" class="hero-portrait" role="img" aria-label="Portrait of Dakota Radigan" aria-describedby="portrait-help" tabindex="0">
-            <img class="hero-portrait-poses" src="./portrait-poses.webp" width="1254" height="1254" alt="" aria-hidden="true" fetchpriority="high" draggable="false" />
-          </div>
-        </div>
-        <span id="portrait-help" class="sr-only">Move your mouse or drag across the portrait to turn Dakota's head. When focused, use the arrow keys; Home returns to center. Reduced motion keeps the portrait still.</span>
-        <div class="hero-kicker">AI Strategy, Senior Product Manager @ Morgan Stanley</div>
+    <div class="poster-frame">
+      <div class="poster-title">
         <h1 id="hero-name" class="hero-name">
           <span class="hero-name-line hero-name-first">Dakota</span>
           <span class="hero-name-line hero-name-last">Radigan</span>
         </h1>
-        <p id="hero-tagline" class="hero-tagline">I turn emerging AI capabilities into products, workflows, and systems people actually use.</p>
-        <div class="hero-actions" role="group" aria-label="Ways to explore this resume">
-          <a href="#resume-drawer" id="hero-resume-cta" class="hero-action hero-action--primary">
-            View resume
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-          </a>
-          <a href="#mcp" class="hero-action hero-action--secondary">Bring your own AI</a>
-        </div>
-        <div class="hero-heat">
-          <button id="hero-heat-cta" class="hero-heat-cta" type="button">
-            <span class="hero-heat-tiles" aria-hidden="true"><i data-level="3"></i><i data-level="3"></i><i data-level="3"></i><i data-level="3"></i><i data-level="2"></i><i data-level="2"></i><i data-level="2"></i><i data-level="1"></i><i data-level="1"></i><i data-level="0"></i></span>
-            <span>Upload a JD for a <span class="hero-heat-extra">quick visual </span>heat map</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-          </button>
-          <button id="hero-sample" class="hero-heat-sample" type="button" aria-haspopup="dialog" hidden>See a sample</button>
+        <div class="poster-meta">
+          <span class="palette-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <p class="poster-role">AI Strategy<br>Morgan Stanley</p>
         </div>
       </div>
 
-      <section id="chat" class="chat-section" aria-labelledby="chat-section-title">
-        <div id="chat-card" class="chat-card">
-          <div class="chat-header">
-            <span class="chat-header-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"/></svg>
+      <!-- Asking anything here opens the full chat panel (#chat-panel). -->
+      <div class="hero-art">
+        <img class="hero-art-img" src="./seattle-summer.webp" width="1792" height="768" alt="Painted summer view over Elliott Bay in Seattle: a rooftop pool and terrace, a ferry on the water, the Space Needle, the downtown skyline and Mount Rainier." fetchpriority="high">
+        <form id="ask-bar" class="ask-bar" aria-label="Ask my AI">
+          <div class="ask-field">
+            <span class="ask-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"/></svg>
             </span>
-            <div class="chat-header-copy">
-              <h2 id="chat-section-title" class="chat-header-title">Ask about my experience</h2>
-              <p class="ai-disclaimer">Dakota's AI &middot; Claude + Jev &middot; may make mistakes</p>
-            </div>
-            <button id="chat-size-toggle" class="chat-size-toggle" type="button" aria-controls="chat-card" aria-expanded="false">Expand chat</button>
-          </div>
-          <div id="composer-mode-bar" class="composer-mode-bar" hidden>
-            <span class="composer-mode-title">Check fit for a role</span>
-            <button id="back-to-chat" class="composer-back" type="button">Back to chat</button>
-          </div>
-          <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
-          <div id="step-announcer" class="sr-only" role="status" aria-live="polite"></div>
-          <div id="suggestions" class="chat-suggestions">
-            <div class="chips">
-              <button class="chip" type="button" data-action="upload">Upload a JD for a heat map</button>
-              <button class="chip" type="button">What's Dakota's background?</button>
-              <button class="chip" type="button">Tell me about Dakota's AI projects</button>
-              <button class="chip" type="button">What can Dakota do for my company?</button>
-              <button class="chip" type="button">How was this site built?</button>
-            </div>
-          </div>
-          <form id="chat-form" class="chat-form" data-mode="chat">
-            <label id="chat-input-label" class="sr-only" for="chat-input">Question about Dakota</label>
-            <textarea id="chat-input" rows="1" placeholder="Ask about skills, projects, or impact..." autocomplete="off" aria-describedby="composer-hint" required></textarea>
-            <button type="submit" class="send-button" aria-label="Send message">
-              <span class="send-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
-              </span>
-              <span class="send-label" hidden>Analyze fit</span>
+            <label class="sr-only" for="ask-input">Ask my AI about Dakota</label>
+            <input id="ask-input" class="ask-input" type="text" placeholder="Ask my AI anything…" autocomplete="off" enterkeyhint="send">
+            <button type="submit" class="ask-send" aria-label="Ask">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
             </button>
-            <div class="composer-foot">
-              <button id="jd-upload" class="composer-upload" type="button" hidden>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>
-                Upload PDF
-              </button>
-              <input id="jd-file" class="sr-only" type="file" accept=".pdf,.txt,application/pdf,text/plain" tabindex="-1" aria-hidden="true">
-              <p id="composer-hint" class="composer-hint">Enter to send &middot; Shift + Enter for a new line</p>
-            </div>
-            <p id="jd-file-status" class="composer-file-status" role="status" hidden></p>
-          </form>
-        </div>
-        <p class="chat-disclosure">
-          Chats are saved for Dakota to review, anonymized, with no account or
-          email attached to you. Job descriptions aren&#39;t kept; only the
-          analysis is. An uploaded file is read in your browser, and only its
-          text is sent.
-        </p>
-      </section>
-    </div>
+          </div>
+          <div id="ask-chips" class="ask-chips">
+            <button class="chip" type="button" data-action="upload">Upload a JD for a heat map</button>
+            <button class="chip" type="button" data-question="What's Dakota's background?">What's Dakota's background?</button>
+            <button class="chip" type="button" data-question="Tell me about Dakota's AI projects">Tell me about Dakota's AI projects</button>
+            <button id="hero-sample" class="chip" type="button" aria-haspopup="dialog" hidden>See a sample heat map</button>
+          </div>
+        </form>
+      </div>
 
-    <div id="hero-contact" class="hero-contact">
-      <a id="hero-email" class="hero-contact-item" href="mailto:dakotaradigan@gmail.com">
-        <span class="hero-contact-label">Email</span>
-        <span class="hero-contact-text">dakotaradigan@gmail.com</span>
-      </a>
-      <span id="hero-location" class="hero-contact-item">
-        <span class="hero-contact-label">Based in</span>
-        <span class="hero-contact-text">Seattle, WA</span>
-      </span>
-      <a id="hero-linkedin" class="hero-contact-item" href="https://linkedin.com/in/dakota-radigan" target="_blank" rel="noopener">
-        <span class="hero-contact-label">LinkedIn</span>
-        <span class="hero-contact-text">linkedin.com/in/dakota-radigan</span>
-      </a>
-      <a id="hero-github" class="hero-contact-item" href="https://github.com/dakotaradigan" target="_blank" rel="noopener">
-        <span class="hero-contact-label">GitHub</span>
-        <span class="hero-contact-text">github.com/dakotaradigan</span>
-      </a>
+      <div class="poster-captions">
+        <p id="hero-tagline" class="hero-tagline">Turning emerging AI capabilities into solutions and systems</p>
+        <p class="poster-place">Seattle,<br>Washington</p>
+      </div>
     </div>
   </section>
 
@@ -288,6 +219,67 @@
   </div>
   </main>
 
+  <!-- The full chat, as a modal dialog. The ask bar, the Explore cards,
+       project rows and the resume drawer open it (app.js openChatPanel). -->
+  <dialog id="chat-panel" class="chat-panel" aria-labelledby="chat-section-title">
+    <section id="chat" class="chat-section" aria-labelledby="chat-section-title">
+      <div id="chat-card" class="chat-card">
+        <div class="chat-header">
+          <span class="chat-header-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"/></svg>
+          </span>
+          <div class="chat-header-copy">
+            <h2 id="chat-section-title" class="chat-header-title">Ask about my experience</h2>
+            <p class="ai-disclaimer">Dakota's AI &middot; Claude + Jev &middot; may make mistakes</p>
+          </div>
+          <button id="chat-close" class="chat-close" type="button" aria-label="Close chat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+          </button>
+        </div>
+        <div id="composer-mode-bar" class="composer-mode-bar" hidden>
+          <span class="composer-mode-title">Check fit for a role</span>
+          <button id="back-to-chat" class="composer-back" type="button">Back to chat</button>
+        </div>
+        <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
+        <div id="step-announcer" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="suggestions" class="chat-suggestions">
+          <div class="chips">
+            <button class="chip" type="button" data-action="upload">Upload a JD for a heat map</button>
+            <button class="chip" type="button">What's Dakota's background?</button>
+            <button class="chip" type="button">Tell me about Dakota's AI projects</button>
+            <button class="chip" type="button">What can Dakota do for my company?</button>
+            <button class="chip" type="button">How was this site built?</button>
+          </div>
+        </div>
+        <form id="chat-form" class="chat-form" data-mode="chat">
+          <label id="chat-input-label" class="sr-only" for="chat-input">Question about Dakota</label>
+          <textarea id="chat-input" rows="1" placeholder="Ask about skills, projects, or impact..." autocomplete="off" aria-describedby="composer-hint" required></textarea>
+          <button type="submit" class="send-button" aria-label="Send message">
+            <span class="send-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
+            </span>
+            <span class="send-label" hidden>Analyze fit</span>
+          </button>
+          <div class="composer-foot">
+            <button id="jd-upload" class="composer-upload" type="button" hidden>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 20h14"/></svg>
+              Upload PDF
+            </button>
+            <input id="jd-file" class="sr-only" type="file" accept=".pdf,.txt,application/pdf,text/plain" tabindex="-1" aria-hidden="true">
+            <p id="composer-hint" class="composer-hint">Enter to send &middot; Shift + Enter for a new line</p>
+          </div>
+          <p id="jd-file-status" class="composer-file-status" role="status" hidden></p>
+        </form>
+        <p class="chat-disclosure">
+          Chats are saved for Dakota to review, anonymized, with no account or
+          email attached to you. Job descriptions aren&#39;t kept; only the
+          analysis is. An uploaded file is read in your browser, and only its
+          text is sent.
+        </p>
+      </div>
+    </section>
+  </dialog>
+
   <button id="resume-tab" class="resume-tab" type="button" aria-label="View my resume" aria-haspopup="dialog" aria-controls="resume-drawer" aria-expanded="false">
     <span class="resume-tab-label">RESUME</span>
   </button>
@@ -373,7 +365,6 @@
     </form>
   </dialog>
 
-  <script src="./portrait.js" defer></script>
   <script src="./vendor/thinking-orbs.js"></script>
   <script src="./thinking-orb.js"></script>
   <script src="./app.js"></script>
