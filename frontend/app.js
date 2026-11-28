@@ -1105,6 +1105,93 @@ async function streamChat(url, body, handlers) {
   return { ok: true, res };
 }
 
+// ===== Paced reveal =====
+// Tokens, and above all cached answers, can arrive far faster than anyone
+// reads, so a whole paragraph lands in one frame and the page looks like it
+// glitched. The reveal draws the received text a word at a time at a calm,
+// steady pace. A long backlog raises the pace just enough to finish within
+// REVEAL_MAX_LAG_MS, and the pace never drops mid-reveal, so the flow stays
+// even. It only delays text that has arrived; it never invents any.
+const REVEAL_CHARS_PER_SEC = 90;
+const REVEAL_MAX_LAG_MS = 6000;
+
+/**
+ * @param {(visibleText: string) => void} render draws the visible prefix.
+ * @returns {{update(text: string): void, finish(text?: string): Promise<void>, cancel(): void}}
+ */
+function createPacedReveal(render) {
+  const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let target = "";
+  let shown = 0; // characters drawn: always ends on a word boundary
+  let pos = 0; // where the pace has reached, in characters (fractional)
+  let rate = REVEAL_CHARS_PER_SEC;
+  let lastTick = 0;
+  let frame = 0;
+  let finishing = false;
+  let resolveDone;
+  const done = new Promise((resolve) => {
+    resolveDone = resolve;
+  });
+
+  // Words appear whole: the last word boundary the pace has reached.
+  function lastBoundary(upTo) {
+    if (upTo >= target.length) return target.length;
+    for (let i = Math.floor(upTo); i > shown; i -= 1) {
+      if (/\s/.test(target[i])) return i;
+    }
+    return shown;
+  }
+
+  function tick(now) {
+    frame = 0;
+    const elapsed = lastTick ? Math.min(now - lastTick, 100) : 16;
+    lastTick = now;
+    const backlog = target.length - pos;
+    if (backlog > 0) {
+      rate = Math.max(rate, (backlog * 1000) / REVEAL_MAX_LAG_MS);
+      pos = instant ? target.length : Math.min(target.length, pos + (rate * elapsed) / 1000);
+      const next = lastBoundary(pos);
+      if (next !== shown) {
+        shown = next;
+        render(target.slice(0, shown));
+      }
+    }
+    if (shown < target.length) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    // Caught up: the next burst starts again from the calm base pace.
+    lastTick = 0;
+    rate = REVEAL_CHARS_PER_SEC;
+    if (finishing) resolveDone();
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  return {
+    /** Everything received so far; the reveal catches up at its own pace. */
+    update(text) {
+      target = text;
+      schedule();
+    },
+    /** Resolves once all of `text` has been shown. */
+    finish(text = target) {
+      target = text;
+      finishing = true;
+      schedule();
+      return done;
+    },
+    /** Stop drawing (errors, the unlock wall); resolves any waiting finish. */
+    cancel() {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      resolveDone();
+    },
+  };
+}
+
 /**
  * Event-driven status steps. Real pipeline events can arrive faster than the
  * entrance transition plays, so DOM insertion is paced through a short display
@@ -1392,12 +1479,11 @@ async function sendMessage(message, { isRetry = false } = {}) {
   const topic = extractQueryTopic(message);
   steps?.addStep(topic ? `Searching for "${topic}"...` : "Searching Dakota's experience...");
 
-  // Streaming render state: throttled re-parse of the accumulated markdown.
+  // Streaming render state: the paced reveal re-parses the visible markdown.
   const FOLLOWUPS_MARKER = "FOLLOWUPS:";
   const startedAt = Date.now();
   let accumulated = "";
   let answerDiv = null;
-  let renderPending = false;
   let maxAnswerHeight = 0;
   let finalData = null;
   let streamError = null;
@@ -1426,23 +1512,18 @@ async function sendMessage(message, { isRetry = false } = {}) {
     return stripUnpairedEmphasis(out);
   }
 
-  function scheduleRender() {
-    if (renderPending || !answerDiv) return;
-    renderPending = true;
-    requestAnimationFrame(() => {
-      renderPending = false;
-      if (!answerDiv) return;
-      answerDiv.innerHTML = parseMarkdown(streamRenderText(accumulated));
-      // Height ratchet: rendered content only grows during streaming, so the
-      // bubble never bounces and autoscroll stays stable.
-      const height = answerDiv.offsetHeight;
-      if (height > maxAnswerHeight) {
-        maxAnswerHeight = height;
-        answerDiv.style.minHeight = `${height}px`;
-      }
-      requestScrollToBottom();
-    });
-  }
+  const reveal = createPacedReveal((visible) => {
+    if (!answerDiv) return;
+    answerDiv.innerHTML = parseMarkdown(streamRenderText(visible));
+    // Height ratchet: rendered content only grows during streaming, so the
+    // bubble never bounces and autoscroll stays stable.
+    const height = answerDiv.offsetHeight;
+    if (height > maxAnswerHeight) {
+      maxAnswerHeight = height;
+      answerDiv.style.minHeight = `${height}px`;
+    }
+    requestScrollToBottom();
+  });
 
   function sourceItemsFrom(sources) {
     return safeArray(sources).map((s) => {
@@ -1490,7 +1571,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
         onDelta(data) {
           ensureAnswerDiv();
           accumulated += data.text || "";
-          scheduleRender();
+          reveal.update(accumulated);
         },
         onDone(data) {
           finalData = data;
@@ -1502,6 +1583,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
     );
 
     if (!result.ok) {
+      reveal.cancel();
       const errorData = await result.res.json().catch(() => ({}));
       if (result.res.status === 403) {
         unlockShown = true;
@@ -1519,6 +1601,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
     }
 
     if (streamError || !finalData) {
+      reveal.cancel();
       const body = thinkingEl.querySelector(".msg-body");
       if (body) {
         thinkingEl.classList.remove("is-thinking");
@@ -1530,10 +1613,15 @@ async function sendMessage(message, { isRetry = false } = {}) {
       return;
     }
 
-    // Finalize: authoritative render of the stripped reply, then the step
-    // summary, citations, follow-up chips, and feedback UI.
+    // The answer is in. Let the reveal finish showing it at its calm pace (a
+    // cached reply may arrive whole, in done only) before the final render.
+    const answeredAt = Date.now();
     thinkingEl.classList.remove("is-thinking");
     ensureAnswerDiv();
+    await reveal.finish(accumulated || String(finalData.reply ?? ""));
+
+    // Finalize: authoritative render of the stripped reply, then the step
+    // summary, citations, follow-up chips, and feedback UI.
     if (answerDiv) {
       answerDiv.innerHTML = parseMarkdown(finalData.reply ?? "No response received.");
       answerDiv.style.minHeight = "";
@@ -1551,7 +1639,8 @@ async function sendMessage(message, { isRetry = false } = {}) {
         finalData.router ? `${finalData.router} → ${finalData.model}` : finalData.model
       );
     }
-    summaryParts.push(`${((Date.now() - startedAt) / 1000).toFixed(1)}s`);
+    // The time to the full answer, not including the reveal's pacing.
+    summaryParts.push(`${((answeredAt - startedAt) / 1000).toFixed(1)}s`);
     steps?.collapse(summaryParts.join(" · "), finalData.used_rag ? sourceItems : null);
 
     if (thinkingBody) {
@@ -1577,6 +1666,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
 
     requestScrollToBottom();
   } catch (err) {
+    reveal.cancel();
     const body = thinkingEl.querySelector(".msg-body");
     if (body) {
       thinkingEl.classList.remove("is-thinking");
@@ -2132,7 +2222,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
 
   let accumulated = "";
   let answerDiv = null;
-  let renderPending = false;
   let maxAnswerHeight = 0;
   let finalData = null;
   let streamError = null;
@@ -2144,21 +2233,16 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     streamHost.appendChild(answerDiv);
   }
 
-  function scheduleRender() {
-    if (renderPending || !answerDiv) return;
-    renderPending = true;
-    requestAnimationFrame(() => {
-      renderPending = false;
-      if (!answerDiv) return;
-      answerDiv.innerHTML = parseMarkdown(stripUnpairedEmphasis(accumulated));
-      const height = answerDiv.offsetHeight;
-      if (height > maxAnswerHeight) {
-        maxAnswerHeight = height;
-        answerDiv.style.minHeight = `${height}px`;
-      }
-      requestScrollToBottom();
-    });
-  }
+  const reveal = createPacedReveal((visible) => {
+    if (!answerDiv) return;
+    answerDiv.innerHTML = parseMarkdown(stripUnpairedEmphasis(visible));
+    const height = answerDiv.offsetHeight;
+    if (height > maxAnswerHeight) {
+      maxAnswerHeight = height;
+      answerDiv.style.minHeight = `${height}px`;
+    }
+    requestScrollToBottom();
+  });
 
   try {
     const result = await streamChat(
@@ -2180,7 +2264,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         onDelta(data) {
           ensureAnswerDiv();
           accumulated += data.text || "";
-          scheduleRender();
+          reveal.update(accumulated);
         },
         onDone(data) {
           finalData = data;
@@ -2192,6 +2276,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     );
 
     if (!result.ok || streamError || !finalData) {
+      reveal.cancel();
       let detail = streamError?.detail;
       if (!result.ok) {
         const errorData = await result.res.json().catch(() => ({}));
@@ -2216,6 +2301,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     }
 
     ensureAnswerDiv();
+    // Show the rest of the analysis at the reveal's calm pace first.
+    await reveal.finish(accumulated || String(finalData.reply ?? ""));
     answerDiv.innerHTML = parseMarkdown(finalData.reply ?? "");
     answerDiv.style.minHeight = "";
     steps.collapse(mode === "brief" ? "Screening brief ready" : "Analysis complete");
@@ -2239,6 +2326,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     }
     requestScrollToBottom();
   } catch (err) {
+    reveal.cancel();
     console.error(err);
     steps.flush();
     streamHost.append(
