@@ -419,7 +419,7 @@ function composerSubmission(value, mode) {
   if (text.length > CHAT_MAX_CHARS) {
     return {
       kind: "error",
-      error: "Keep chat messages under 2,000 characters, or choose Check fit for a role to analyze a job description.",
+      error: "Keep chat messages under 2,000 characters. To analyze a job description, choose Upload a JD for a heat map.",
     };
   }
   return { kind: "chat", text };
@@ -891,7 +891,7 @@ if (mcpCopyBtn) {
   });
 }
 
-// ===== "Things I've built" rows =====
+// ===== "Projects" rows =====
 // Display copy is tightened for the homepage (problem → built → why it
 // matters), but every row is keyed to a project in the /api/resume payload
 // and only renders when that project exists — rows can't outlive or drift
