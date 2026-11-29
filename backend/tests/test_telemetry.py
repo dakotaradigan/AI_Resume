@@ -1,0 +1,267 @@
+"""Tracing for MCP tool calls (app/telemetry.py).
+
+Spans are collected in memory: one SDK provider for the whole run, with an
+InMemorySpanExporter behind a SimpleSpanProcessor (synchronous, so a span can
+be read as soon as it ends). Tool calls go through the real MCP endpoint, as
+in test_mcp_tools.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import os
+import unittest
+from unittest.mock import patch
+
+# Prevent importing app.main from initializing an external RAG connection.
+os.environ["USE_RAG"] = "false"
+
+from app import chat_service, mcp_server, telemetry
+from app.chat_service import UNEXPECTED_ERROR_MESSAGE
+from app.constants import CHAT_LIMIT_MESSAGE
+from app.telemetry import MAX_CONTENT_CHARS, TRUNCATION_MARKER, content_attribute
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import StatusCode
+
+from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, make_settings
+from tests.test_mcp_tools import REPLY, McpTestCase, mcp_call, tool_json, tool_result
+
+EXPORTER = InMemorySpanExporter()
+IP = "203.0.113.9"
+QUESTION = "Does Dakota know Python?"
+
+
+def setUpModule() -> None:
+    provider = trace.get_tracer_provider()
+    if not isinstance(provider, TracerProvider):
+        provider = TracerProvider()
+        trace.set_tracer_provider(provider)
+    provider.add_span_processor(SimpleSpanProcessor(EXPORTER))
+
+
+class TracingTestCase(McpTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        EXPORTER.clear()
+
+    def capture(self, on: bool) -> None:
+        patcher = patch.object(telemetry, "_capture_content", on)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def only_tool_span(self):
+        spans = [s for s in EXPORTER.get_finished_spans() if s.name.startswith("execute_tool")]
+        self.assertEqual(len(spans), 1, [s.name for s in spans])
+        return spans[0]
+
+    def ask(self, question: str = QUESTION, **settings_overrides) -> None:
+        with self.build_client(self.trusted(**settings_overrides)) as client:
+            tool_json(mcp_call(client, "ask", {"question": question}, ip=IP))
+
+
+class TestToolSpans(TracingTestCase):
+    def test_a_tool_call_is_one_execute_tool_span(self) -> None:
+        self.ask()
+        span = self.only_tool_span()
+        self.assertEqual(span.name, "execute_tool ask")
+        self.assertEqual(span.attributes["gen_ai.operation.name"], "execute_tool")
+        self.assertEqual(span.attributes["gen_ai.tool.name"], "ask")
+        self.assertEqual(span.status.status_code, StatusCode.UNSET)
+
+    def test_get_resume_is_traced_too(self) -> None:
+        with self.build_client(self.trusted()) as client:
+            tool_json(mcp_call(client, "get_resume", {}))
+        self.assertEqual(self.only_tool_span().name, "execute_tool get_resume")
+
+    def test_content_is_not_recorded_by_default(self) -> None:
+        self.capture(False)
+        self.ask()
+        attributes = self.only_tool_span().attributes
+        self.assertNotIn("gen_ai.tool.call.arguments", attributes)
+        self.assertNotIn("gen_ai.tool.call.result", attributes)
+
+    def test_capture_records_what_the_agent_sent_and_got_back(self) -> None:
+        self.capture(True)
+        self.ask()
+        attributes = self.only_tool_span().attributes
+        self.assertIn(QUESTION, attributes["gen_ai.tool.call.arguments"])
+        self.assertIn(REPLY, attributes["gen_ai.tool.call.result"])
+
+    def test_a_failure_while_recording_never_fails_the_tool_call(self) -> None:
+        # Tracing is a side channel: a bug in it may cost an attribute, never
+        # the caller's answer.
+        self.capture(True)
+        with patch.object(telemetry, "content_attribute", side_effect=TypeError("bug")):
+            self.ask()
+        self.assertNotIn("gen_ai.tool.call.arguments", self.only_tool_span().attributes)
+
+
+class TestToolErrors(TracingTestCase):
+    def test_a_refusal_marks_the_span_failed_with_the_message_the_caller_saw(self) -> None:
+        # The security signal: a caller hitting the quota is visible in the
+        # trace even with content capture off.
+        with self.build_client(self.trusted(free_chat_limit=1)) as client:
+            tool_result(mcp_call(client, "ask", {"question": "Hello?"}, ip=IP))
+            EXPORTER.clear()
+            is_error, _ = tool_result(mcp_call(client, "ask", {"question": "Again?"}, ip=IP))
+        self.assertTrue(is_error)
+        span = self.only_tool_span()
+        self.assertEqual(span.status.status_code, StatusCode.ERROR)
+        self.assertIn(CHAT_LIMIT_MESSAGE, span.status.description)
+        self.assertEqual(span.attributes["error.type"], "403")
+
+    def test_an_internal_error_leaves_no_exception_text_on_the_span(self) -> None:
+        # The default span behavior records the exception message and
+        # traceback; an upstream error's text can carry a credential.
+        boom = RuntimeError("upstream said sk-ant-SECRETSECRETSECRET")
+        with self.build_client(self.trusted()) as client:
+            with patch.object(mcp_server, "run_json_chat_turn", side_effect=boom):
+                tool_result(mcp_call(client, "ask", {"question": "Hello?"}, ip=IP))
+        span = self.only_tool_span()
+        self.assertEqual(span.status.description, UNEXPECTED_ERROR_MESSAGE)
+        self.assertEqual(span.attributes["error.type"], "RuntimeError")
+        self.assertEqual(len(span.events), 0)
+        self.assertNotIn("SECRET", repr(dict(span.attributes)))
+
+
+class TestChatTurnTrace(TracingTestCase):
+    """One web chat turn: invoke_workflow at the root, routing and the Claude
+    call under it, tokens on the chat span."""
+
+    QUESTION = "Walk me through Dakota's AI product leadership."
+
+    def setUp(self) -> None:
+        super().setUp()
+        FakeAnthropic.messages_api = FakeStreamingMessages(["Dakota ", "leads AI work."])
+
+    def stream_turn(self) -> str:
+        """Run one streamed turn; return the session id the visitor got."""
+        with self.build_client(make_settings()) as client:
+            events = self.stream_events(client, self.QUESTION)
+        return dict(events)["session"]["session_id"]
+
+    def spans_by_name(self) -> dict:
+        """Finished spans by name; the chat span also as "chat" (its name
+        carries whichever model the router picked)."""
+        spans = {s.name: s for s in EXPORTER.get_finished_spans()}
+        spans["chat"] = next(s for name, s in spans.items() if name.startswith("chat "))
+        return spans
+
+    def test_a_streamed_turn_is_one_tree(self) -> None:
+        self.stream_turn()
+        spans = self.spans_by_name()
+        workflow = spans["invoke_workflow resume-assistant"]
+        route = spans["route_model"]
+        chat = spans["chat"]
+        self.assertEqual(workflow.attributes["app.turn.kind"], "chat")
+        self.assertEqual(route.parent.span_id, workflow.context.span_id)
+        self.assertEqual(chat.parent.span_id, workflow.context.span_id)
+        self.assertEqual(route.attributes["app.route.model"], chat.attributes["gen_ai.request.model"])
+
+    def test_the_chat_span_carries_tokens_in_the_genai_shape(self) -> None:
+        self.stream_turn()
+        chat = self.spans_by_name()["chat"]
+        self.assertEqual(chat.attributes["gen_ai.operation.name"], "chat")
+        self.assertEqual(chat.attributes["gen_ai.provider.name"], "anthropic")
+        # FAKE_USAGE: 120 uncached + 3900 cache-read input tokens. The
+        # convention's input count includes the cached part.
+        self.assertEqual(chat.attributes["gen_ai.usage.input_tokens"], 4020)
+        self.assertEqual(chat.attributes["gen_ai.usage.cache_read.input_tokens"], 3900)
+        self.assertEqual(chat.attributes["gen_ai.usage.output_tokens"], 40)
+
+    def test_the_conversation_id_is_hashed_never_the_live_session_id(self) -> None:
+        session_id = self.stream_turn()
+        workflow = self.spans_by_name()["invoke_workflow resume-assistant"]
+        conversation_id = workflow.attributes["gen_ai.conversation.id"]
+        self.assertTrue(conversation_id)
+        self.assertNotEqual(conversation_id, session_id)
+
+    def test_question_and_reply_are_recorded_only_with_capture_on(self) -> None:
+        self.stream_turn()
+        workflow = self.spans_by_name()["invoke_workflow resume-assistant"]
+        self.assertNotIn("gen_ai.input.messages", workflow.attributes)
+
+        EXPORTER.clear()
+        self.capture(True)
+        self.stream_turn()
+        spans = self.spans_by_name()
+        workflow = spans["invoke_workflow resume-assistant"]
+        chat = spans["chat"]
+        self.assertIn(self.QUESTION, workflow.attributes["gen_ai.input.messages"])
+        self.assertIn("Dakota leads AI work.", workflow.attributes["gen_ai.output.messages"])
+        self.assertIn("Dakota leads AI work.", chat.attributes["gen_ai.output.messages"])
+
+
+class TestMcpTurnTrace(TracingTestCase):
+    def test_the_model_call_hangs_under_the_tool_span(self) -> None:
+        self.ask()
+        spans = {s.name: s for s in EXPORTER.get_finished_spans()}
+        tool = spans["execute_tool ask"]
+        chat = next(s for name, s in spans.items() if name.startswith("chat "))
+        self.assertEqual(chat.parent.span_id, tool.context.span_id)
+        self.assertIn("gen_ai.conversation.id", tool.attributes)
+
+    def test_the_session_id_never_appears_in_recorded_content(self) -> None:
+        # Sent in the arguments and echoed in the result: hidden in both.
+        self.capture(True)
+        with self.build_client(self.trusted()) as client:
+            tool_json(mcp_call(
+                client, "ask", {"question": QUESTION, "session_id": "session-1"}, ip=IP,
+            ))
+        attributes = self.only_tool_span().attributes
+        for key in ("gen_ai.tool.call.arguments", "gen_ai.tool.call.result"):
+            with self.subTest(key=key):
+                self.assertNotIn("session-1", attributes[key])
+                self.assertIn("<hidden>", attributes[key])
+
+
+class TestRetrievalSpan(TracingTestCase):
+    def test_retrieval_records_the_documents_it_found(self) -> None:
+        class FakePipeline:
+            def search(self, query, limit, score_threshold):
+                return [{"title": "Parametric", "text": "AI strategy", "score": 0.81}]
+
+        settings = dataclasses.replace(make_settings(), use_rag=True)
+        chat_service.build_chat_context(QUESTION, FakePipeline(), settings)
+        [span] = [s for s in EXPORTER.get_finished_spans() if s.name == "retrieval resume"]
+        self.assertEqual(span.attributes["gen_ai.operation.name"], "retrieval")
+        self.assertIs(span.attributes["app.retrieval.used_rag"], True)
+        self.assertIn("Parametric", span.attributes["gen_ai.retrieval.documents"])
+
+
+class TestContentAttribute(unittest.TestCase):
+    """The contract for content_attribute, whatever its implementation."""
+
+    def test_returns_a_readable_string_for_tool_arguments(self) -> None:
+        out = content_attribute({"question": QUESTION, "session_id": None})
+        self.assertIsInstance(out, str)
+        self.assertIn(QUESTION, out)
+
+    def test_is_never_longer_than_the_cap(self) -> None:
+        out = content_attribute({"job_description": "x" * 50_000})
+        self.assertLessEqual(len(out), MAX_CONTENT_CHARS)
+        self.assertTrue(out.endswith(TRUNCATION_MARKER))
+
+    def test_a_key_cut_by_the_cap_is_still_redacted(self) -> None:
+        # Cutting before redacting would leave "sk-ant-" plus a few key
+        # characters at the end: too short for the pattern, so they leak.
+        key = "sk-ant-" + "Z" * 40
+        room = MAX_CONTENT_CHARS - len(TRUNCATION_MARKER)
+        # Place the key so a cut-first implementation keeps 5 of its
+        # characters. The space matters: redact() needs a word boundary
+        # before "sk-ant-", as in real text.
+        text = "x" * (room - len('{"q": "') - len("sk-ant-") - 5 - 1) + " " + key
+        out = content_attribute({"q": text})
+        self.assertNotIn("Z", out)
+
+    def test_credentials_are_redacted(self) -> None:
+        # A caller can paste anything into a tool argument, a key included.
+        out = content_attribute({"question": "my key is sk-ant-abcdefghijklmnop"})
+        self.assertNotIn("abcdefghijklmnop", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
