@@ -38,6 +38,10 @@ class Settings:
     typesafe_model: str = "jev-latest"
     typesafe_base_url: str = "https://api.typesafe.ai"
 
+    # Optional Google-only landmark lookup for the hometown showcase.
+    google_maps_api_key: str = ""
+    places_daily_limit: int = 20
+
     # Scalability settings (configurable via environment variables)
     rate_limit_requests_per_minute: int = 20  # Max requests per session per minute
     session_max_age_seconds: int = 3600  # 1 hour - sessions older than this are cleaned up
@@ -146,6 +150,8 @@ def get_settings() -> Settings:
         typesafe_api_key=os.getenv("TYPESAFE_API_KEY", ""),
         typesafe_model=os.getenv("TYPESAFE_MODEL", "jev-latest"),
         typesafe_base_url=os.getenv("TYPESAFE_BASE_URL", "https://api.typesafe.ai"),
+        google_maps_api_key=os.getenv("GOOGLE_MAPS_API_KEY", ""),
+        places_daily_limit=max(0, _to_int(os.getenv("PLACES_DAILY_LIMIT"), 20)),
         environment=os.getenv("ENVIRONMENT", "development"),
         data_dir=data_dir,
         # Scalability settings (use defaults if not set)

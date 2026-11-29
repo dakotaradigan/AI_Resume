@@ -21,6 +21,8 @@ from app.request_context import RequestContextFilter
 # Credential shapes, replaced wholesale. One tuple, so the test suite and the
 # CI secret scan (gitleaks) speak the same list.
 _REDACTIONS: tuple[tuple[re.Pattern[str], str], ...] = (
+    # Google geocoding puts both the key and visitor's input in the URL.
+    (re.compile(r"(maps\.googleapis\.com/maps/api/geocode/json\?)[^\s\"']+"), r"\1***"),
     # user:password@ inside any URL / DSN (redis://, postgres://, https://).
     (re.compile(r"(://)[^/\s@:]+:[^/\s@]+@"), r"\1***:***@"),
     # Query-string or key=value credentials.
