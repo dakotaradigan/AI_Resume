@@ -38,13 +38,13 @@ from app.llm import (
 from app.schemas import ChatRequest, ChatResponse
 from app.session_store import get_session_store
 from app.telemetry import (
-    workflow_span,
     chat_span,
-    record_workflow_output,
     record_chat_response,
     record_conversation,
+    record_workflow_output,
     start_workflow_span,
     traced_stream,
+    workflow_span,
 )
 
 logger = logging.getLogger(__name__)

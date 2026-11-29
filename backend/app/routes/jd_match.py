@@ -26,9 +26,9 @@ from app.schemas import JDMatchRequest
 from app.session_store import get_session_store
 from app.telemetry import (
     chat_span,
-    record_workflow_output,
     record_chat_response,
     record_conversation,
+    record_workflow_output,
     start_workflow_span,
     traced_stream,
 )

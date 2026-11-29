@@ -16,16 +16,15 @@ from unittest.mock import patch
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
 
+from app import chat_service, mcp_server, telemetry
+from app.chat_service import UNEXPECTED_ERROR_MESSAGE
+from app.constants import CHAT_LIMIT_MESSAGE
+from app.telemetry import MAX_CONTENT_CHARS, TRUNCATION_MARKER, content_attribute
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
-
-from app import chat_service, mcp_server, telemetry
-from app.chat_service import UNEXPECTED_ERROR_MESSAGE
-from app.constants import CHAT_LIMIT_MESSAGE
-from app.telemetry import MAX_CONTENT_CHARS, TRUNCATION_MARKER, content_attribute
 
 from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, make_settings
 from tests.test_mcp_tools import REPLY, McpTestCase, mcp_call, tool_json, tool_result
