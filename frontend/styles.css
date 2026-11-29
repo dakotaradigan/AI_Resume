@@ -264,7 +264,8 @@ summary:focus-visible,
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: #ffffff url("./portrait-poses.webp") 50% 50% / 300% 300% no-repeat;
+  /* The centre pose alone (6 KB), not the 273 KB pose sheet. */
+  background: #ffffff url("./portrait-center.webp") 50% 50% / cover no-repeat;
 }
 
 .brand-title {
@@ -2321,7 +2322,9 @@ body.chat-open { overflow: hidden; }
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  background: #ffffff url("./portrait-poses.webp") 50% 50% / 300% 300% no-repeat;
+  /* The centre pose alone (6 KB): the closed drawer used to pull the whole
+     273 KB pose sheet on every visit. */
+  background: #ffffff url("./portrait-center.webp") 50% 50% / cover no-repeat;
 }
 
 .paper-name {
@@ -2821,9 +2824,11 @@ body.chat-open { overflow: hidden; }
   .paper-skill-line { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .paper-entry-meta { padding-top: 0; }
   .paper-signoff { align-items: flex-start; padding: 20px; }
-  .footer-link-row { gap: 12px; }
-  .footer-link-label { font-size: 18px; }
-  .footer-link-meta { max-width: 48%; }
+  /* Phones: smaller poster-caps labels, and the note wraps under its label
+     when a row runs out of room, so nothing is cut with an ellipsis. */
+  .footer-link-row { flex-wrap: wrap; gap: 4px 12px; }
+  .footer-link-label { font-size: 13px; letter-spacing: 0.16em; }
+  .footer-link-meta { max-width: 100%; }
   .footer-bottom { align-items: flex-start; flex-direction: column; }
   .feedback-dialog { max-height: calc(100dvh - 32px); overflow-y: auto; }
 }
