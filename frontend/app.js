@@ -926,7 +926,7 @@ const PROJECT_CARDS = [
     standalone: true,
     title: "Nearby3D",
     blurb:
-      "Bring real places into your next game or social app. Nearby3D turns map outlines into little clay-style 3D models you can spin, download, and build with — from neighborhood quests and travel collectibles to playful social check-ins. A reusable package with a simple demo and opt-in location; no API keys required.",
+      "Bring real places into your next game or social app. Nearby3D turns map outlines into little clay-style 3D models you can spin, download, and build with — from neighborhood quests and travel collectibles to playful social check-ins. A reusable building block with a small demo, ready to connect to your own data and services.",
     tags: ["3D models", "location services", "Three.js", "OpenStreetMap"],
     link: "https://github.com/dakotaradigan/Nearby3D",
     actionLabel: "Build with Nearby3D",
