@@ -154,8 +154,8 @@
       <div class="mcp-panel">
         <div class="mcp-copy">
           <h2 id="mcp-title" class="section-title">Built for humans and agents</h2>
-          <p class="mcp-lede">Most resumes are documents designed for people to read. This one is also available as structured data through MCP, so compatible AI tools can evaluate my experience directly.</p>
-          <p class="mcp-note">Your AI gets three tools: read my resume as structured data, ask my assistant a question, or analyze my fit for a job description. It does its own reasoning on top.</p>
+          <p class="mcp-lede">Connect your AI over MCP and it can read my resume, ask my assistant, or check my fit for a role.</p>
+          <p class="mcp-how"><a class="home-link" href="./how-it-works.html">See how it works &rarr;</a></p>
         </div>
         <div class="mcp-endpoint-card">
           <span class="mcp-panel-label">Remote MCP server &middot; streamable HTTP &middot; no auth</span>
@@ -163,43 +163,20 @@
             <code class="mcp-endpoint" id="mcp-endpoint">https://www.dakotaradigan.io/mcp</code>
             <button id="mcp-copy" class="mcp-copy-btn" type="button">Copy</button>
           </div>
-          <div class="mcp-steps">
-            <h3 class="mcp-steps-title">Add to Claude.ai</h3>
-            <ol class="mcp-steps-list">
-              <li>Go to <strong>Customize &rarr; Connectors &rarr; + &rarr; Add custom connector</strong>.</li>
-              <li>Paste the URL above.</li>
-            </ol>
-            <p class="mcp-steps-note">Free plans allow one custom connector. Paid plans allow more.</p>
-          </div>
-          <a class="home-link" href="./how-it-works.html#connect-mcp">Claude Code and other clients &rarr;</a>
+          <!-- Setup detail stays one tap away: most visitors only need the URL. -->
+          <details class="mcp-more">
+            <summary>How to connect</summary>
+            <div class="mcp-steps">
+              <h3 class="mcp-steps-title">Add to Claude.ai</h3>
+              <ol class="mcp-steps-list">
+                <li>Go to <strong>Customize &rarr; Connectors &rarr; + &rarr; Add custom connector</strong>.</li>
+                <li>Paste the URL above.</li>
+              </ol>
+              <p class="mcp-steps-note">Free plans allow one custom connector. Paid plans allow more.</p>
+              <a class="home-link" href="./how-it-works.html#connect-mcp">Claude Code and other clients &rarr;</a>
+            </div>
+          </details>
         </div>
-      </div>
-    </section>
-
-    <!-- Under the hood: teaser only; the detail lives on How it works. -->
-    <section id="under-the-hood" class="home-section" aria-labelledby="hood-title">
-      <span class="section-kicker">Under the hood</span>
-      <h2 id="hood-title" class="section-title">Honest answers, by design</h2>
-      <div class="hood-grid">
-        <div class="hood-item">
-          <h3 class="hood-title">Hybrid retrieval</h3>
-          <p class="hood-text">Semantic + lexical search to find better context.</p>
-        </div>
-        <div class="hood-item">
-          <h3 class="hood-title">Typed judgments</h3>
-          <p class="hood-text">Jev picks the Claude model for each question and scores every job requirement against the résumé: probabilities, not prose.</p>
-        </div>
-        <div class="hood-item">
-          <h3 class="hood-title">Evaluations</h3>
-          <p class="hood-text">Human-grounded testing instead of vibe-based evaluation.</p>
-        </div>
-        <div class="hood-item">
-          <h3 class="hood-title">Guardrails</h3>
-          <p class="hood-text">Validation, quotas, fallbacks, and production safety.</p>
-        </div>
-      </div>
-      <div class="hood-cta">
-        <a class="home-link" href="./how-it-works.html">See how it works &rarr;</a>
       </div>
     </section>
 

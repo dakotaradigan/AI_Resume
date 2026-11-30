@@ -246,7 +246,6 @@ summary:focus-visible,
 /* The shared kicker: small caps that label a section or a column. */
 .kicker,
 .hero-kicker,
-.section-kicker,
 .paper-heading,
 .resume-drawer-note,
 .answer-citations-label {
@@ -1258,13 +1257,6 @@ body.chat-open { overflow: hidden; }
 
 .page > .home-section:last-child { padding-bottom: clamp(80px, 10vw, 136px); }
 
-.section-kicker {
-  display: block;
-  color: var(--label);
-  font-size: 11px;
-  letter-spacing: 0.22em;
-}
-
 /* Section titles are poster capitals, like the name and captions. */
 .section-title {
   max-width: 28ch;
@@ -1278,8 +1270,6 @@ body.chat-open { overflow: hidden; }
   text-transform: uppercase;
   text-wrap: balance;
 }
-
-.section-kicker + .section-title { margin-top: 18px; }
 
 .section-sub {
   max-width: 56ch;
@@ -1490,13 +1480,7 @@ body.chat-open { overflow: hidden; }
   text-wrap: pretty;
 }
 
-.mcp-note {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 14.5px;
-  line-height: 1.65;
-  text-wrap: pretty;
-}
+.mcp-how { margin: 18px 0 0; }
 
 .mcp-endpoint-card {
   display: flex;
@@ -1555,11 +1539,46 @@ body.chat-open { overflow: hidden; }
 .mcp-copy-btn:hover { background: var(--ink-hover); }
 .mcp-copy-btn.is-copied { background: var(--tint); color: var(--tint-ink); }
 
-/* Add-to-Claude steps under the endpoint. */
+/* "How to connect": a native <details> dropdown under the endpoint, so the
+   setup steps stay one tap away. The summary is a 44px row in the site's
+   spaced capitals; + turns to × when open. */
+.mcp-more { border-top: 1px solid var(--hairline-strong); }
+
+.mcp-more > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-poster);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.mcp-more > summary::-webkit-details-marker { display: none; }
+
+.mcp-more > summary::after {
+  content: "+";
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  transition: transform 160ms ease;
+}
+
+.mcp-more[open] > summary::after { transform: rotate(45deg); }
+
+/* Add-to-Claude steps inside the dropdown. */
 .mcp-steps {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  padding: 4px 0 6px;
 }
 
 .mcp-steps-title {
@@ -1590,32 +1609,6 @@ body.chat-open { overflow: hidden; }
   font-size: 12.5px;
 }
 
-/* Under the hood: four terse columns; the detail lives on How it works. */
-.hood-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px;
-  margin-top: clamp(32px, 4vw, 48px);
-}
-
-.hood-title {
-  margin: 0 0 6px;
-  color: var(--ink);
-  font-family: var(--font-poster);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.hood-text {
-  margin: 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.55;
-}
-
-.hood-cta,
 .focus-cta { margin-top: 32px; }
 
 /* Where I do my best work. */
@@ -2801,10 +2794,6 @@ body.chat-open { overflow: hidden; }
   .paint .hero { background: var(--bg) url("./paint-tile.webp") center top / calc(92vw * 1536 / 1792) auto repeat; }
 }
 
-@media (max-width: 900px) {
-  .hood-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
 @media (max-width: 720px), (max-height: 500px) {
   /* On a narrow or short screen (a phone either way up) the tab would sit
      on the hero's text; the header's Resume link opens the same drawer. */
@@ -2914,7 +2903,6 @@ body.chat-open { overflow: hidden; }
     align-items: center;
   }
   .fit-level { justify-self: end; margin-top: 0; }
-  .hood-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .paper-head { align-items: flex-start; }
   .paper-photo::before { width: 64px; height: 64px; }
   .paper-entry,
