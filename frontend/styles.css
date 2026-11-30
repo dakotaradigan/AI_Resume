@@ -1490,14 +1490,6 @@ body.chat-open { overflow: hidden; }
   text-wrap: pretty;
 }
 
-.mcp-note {
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 14.5px;
-  line-height: 1.65;
-  text-wrap: pretty;
-}
-
 .mcp-endpoint-card {
   display: flex;
   flex-direction: column;
@@ -1555,11 +1547,46 @@ body.chat-open { overflow: hidden; }
 .mcp-copy-btn:hover { background: var(--ink-hover); }
 .mcp-copy-btn.is-copied { background: var(--tint); color: var(--tint-ink); }
 
-/* Add-to-Claude steps under the endpoint. */
+/* "How to connect": a native <details> dropdown under the endpoint, so the
+   setup steps stay one tap away. The summary is a 44px row in the site's
+   spaced capitals; + turns to × when open. */
+.mcp-more { border-top: 1px solid var(--hairline-strong); }
+
+.mcp-more > summary {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  cursor: pointer;
+  font-family: var(--font-poster);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.mcp-more > summary::-webkit-details-marker { display: none; }
+
+.mcp-more > summary::after {
+  content: "+";
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  transition: transform 160ms ease;
+}
+
+.mcp-more[open] > summary::after { transform: rotate(45deg); }
+
+/* Add-to-Claude steps inside the dropdown. */
 .mcp-steps {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
+  padding: 4px 0 6px;
 }
 
 .mcp-steps-title {
