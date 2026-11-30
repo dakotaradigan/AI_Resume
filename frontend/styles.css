@@ -1,6 +1,6 @@
 /* Dakota Radigan's resume site.
    City-pop poster theme: a cream page framed like a print, the name and
-   captions in spaced Jost capitals, a painted Seattle summer scene as the
+   captions in spaced Jost capitals, a palette-knife ski-slope painting as the
    hero, and accent colours taken from that painting (no pink). Jost for
    every heading and label, Inter for body and UI text. The chat opens as a modal from
    the ask bar on the painting. The page is light only. Everything shared
@@ -127,22 +127,10 @@ body {
 
 body.resume-drawer-open { overflow: hidden; }
 
-/* The painted wall (home page): one fixed, viewport-sized layer of palette-knife
-   paint behind everything, so one image covers the screen with no tiling seams.
-   paint-texture.webp is colour-matched to the hero painting so the two blend. */
-body.paint { position: relative; z-index: 0; }
-body.paint::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--bg) url("./paint-texture.webp") center / cover;
-}
-.paint .hero { background: transparent; }
-/* Below the hero a cream veil eases in, so body text sits on calmer paint. */
-.paint .page { background: linear-gradient(rgba(246, 241, 233, 0), rgba(246, 241, 233, 0.5) 260px); }
-.paint .site-footer { background: rgba(246, 241, 233, 0.5); }
+/* The painted hero (home page): palette-knife paint behind the hero only; the
+   rest of the page stays plain cream. paint-texture.webp is colour-matched to
+   the ski-slope painting, so the painting's faded edges melt into it. */
+.paint .hero { background: var(--bg) url("./paint-texture.webp") center / cover; }
 
 button,
 input,
@@ -410,7 +398,7 @@ summary:focus-visible,
   overflow: hidden;
 }
 
-/* No frame: the painting's edges fade into the painted wall behind it. */
+/* No frame: the painting's edges fade into the hero's paint behind it. */
 .hero-art-img {
   position: absolute;
   inset: 0;
@@ -1449,6 +1437,7 @@ body.chat-open { overflow: hidden; }
 }
 
 .project-action { margin-top: 14px; }
+.project-more { margin: 24px 0 0; }
 
 /* Built for humans. And agents: the MCP endpoint in a navy panel. */
 .mcp-panel {
@@ -2778,6 +2767,11 @@ body.chat-open { overflow: hidden; }
   }
   .hero-art-img { position: static; display: block; height: auto; }
   .ask-bar { position: static; margin: 16px auto 0; transform: none; }
+  /* The hero is tall and narrow here, so a stretched texture would have far
+     bigger strokes than the painting: repeat the seamless tile at the
+     painting's stroke size instead (painting 92vw wide here, 1792px at
+     source; tile 1536px). */
+  .paint .hero { background: var(--bg) url("./paint-tile.webp") center top / calc(92vw * 1536 / 1792) auto repeat; }
 }
 
 @media (max-width: 900px) {
@@ -2820,13 +2814,10 @@ body.chat-open { overflow: hidden; }
   .poster-role { font-size: 13px; letter-spacing: 0.22em; }
   .palette-dots { gap: 7px; }
   .palette-dots i { width: 14px; height: 14px; }
-  /* The painting runs edge to edge (its faded edges melt into the wall), and
-     the wall behind uses a seamless tile at the painting's stroke size
-     (the painting is 1792px wide at source, the tile 1536px). */
+  /* The painting runs edge to edge (its faded edges melt into the paint), so
+     the tile behind it matches a full-width painting's stroke size. */
   .hero-art-img { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); }
-  body.paint::before {
-    background: var(--bg) url("./paint-tile.webp") center top / calc(100vw * 1536 / 1792) auto repeat;
-  }
+  .paint .hero { background-size: calc(100vw * 1536 / 1792) auto; }
   /* Ask bar: 48px tall; the input keeps 16px text so iPhones do not zoom on tap. */
   .ask-bar { width: auto; margin-top: 12px; }
   .ask-field { padding: 1px 1px 1px 16px; }
