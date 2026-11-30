@@ -109,7 +109,14 @@
 /* ===== Base ===== */
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+/* text-size-adjust stops iPhone Safari's text autosizing, which enlarged
+   some blocks (the resume drawer's job history) and not others. Pinch zoom
+   and Safari's own text-size setting still work. */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
@@ -2798,10 +2805,20 @@ body.chat-open { overflow: hidden; }
   .hood-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 720px) {
-  /* The tab would sit on the hero's text; the header's Resume link opens
-     the same drawer. */
+@media (max-width: 720px), (max-height: 500px) {
+  /* On a narrow or short screen (a phone either way up) the tab would sit
+     on the hero's text; the header's Resume link opens the same drawer. */
   .resume-tab { display: none; }
+}
+
+/* iOS zooms into any text field under 16px when it is tapped, at every
+   width: a phone turned sideways is wider than the phone layout, so the
+   floor follows the touch screen, not the width. */
+@media (pointer: coarse) {
+  .chat-form textarea,
+  .ask-input,
+  .unlock-input,
+  .feedback-textarea { font-size: 16px; }
 }
 
 @media (max-width: 700px) {
@@ -2879,11 +2896,6 @@ body.chat-open { overflow: hidden; }
   .chat-log { padding-inline: 16px; }
   .chat-suggestions { padding-inline: 16px; }
   .chat-form { margin-inline: 12px; }
-  /* A 16px floor keeps iOS from zooming the page on focus. */
-  .chat-form textarea,
-  .ask-input,
-  .unlock-input,
-  .feedback-textarea { font-size: 16px; }
   .msg-body { max-width: 94%; }
   .chat-suggestions .chips,
   .msg-followups .chips {
