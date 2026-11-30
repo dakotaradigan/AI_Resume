@@ -12,11 +12,11 @@ faces (frontend/fonts) into TrueType files Pillow can read, in a temporary
 directory. None of the three is a runtime dependency of the app; the PNG is
 committed and served as a static file.
 
-The layout mirrors the hero: the city photograph under the navy wash of
-styles.css `.hero-wash`, Manrope at weight 200 for the name, Inter for the
-rest, white type, 80px side and 72px top/bottom padding (the same frame the
-OfferBirds social card uses). Link unfurlers want 1200x630; LinkedIn,
-Slack, iMessage and X all read this size.
+The layout mirrors the hero: the ski-slope painting under a cream wash
+from the left (so the type sits on calm paint and the skiers show on the
+right), the name in spaced Jost capitals, the six palette dots, navy type,
+80px side and 72px top/bottom padding. Link unfurlers want 1200x630;
+LinkedIn, Slack, iMessage and X all read this size.
 """
 
 from __future__ import annotations
@@ -30,31 +30,31 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 OUTPUT = FRONTEND / "share-card.png"
-CITY_PHOTO = FRONTEND / "city-window.webp"
-FONT_DISPLAY_WOFF2 = FRONTEND / "fonts" / "manrope-200-800-latin.woff2"
+SLOPE_PAINTING = FRONTEND / "ski-slope.webp"
+FONT_DISPLAY_WOFF2 = FRONTEND / "fonts" / "jost-100-900-latin.woff2"
 FONT_BODY_WOFF2 = FRONTEND / "fonts" / "inter-100-900-latin.woff2"
 
 WIDTH, HEIGHT = 1200, 630
 PAD_X, PAD_Y = 80, 72
-CONTENT_WIDTH = WIDTH - 2 * PAD_X
 
-# styles.css tokens: --ink and the hero wash stops.
-NAVY = (11, 19, 40)
-WASH_STOPS = ((0.0, 0.74), (0.55, 0.40), (1.0, 0.22))
-WHITE = (255, 255, 255)
+# styles.css tokens: --ink, --bg and the six --pc-* palette dots.
+INK = (27, 43, 69)
+CREAM = (246, 241, 233)
+PALETTE = (
+    (47, 69, 131), (19, 119, 195), (109, 182, 220),
+    (42, 207, 213), (57, 93, 54), (211, 195, 169),
+)
+# Cream wash over the painting, by horizontal position: solid behind the
+# type, clear by two thirds across so the skiers on the right show.
+WASH_STOPS = ((0.0, 0.97), (0.46, 0.95), (0.7, 0.0), (1.0, 0.0))
 
-# Copy. The kicker and tagline match the hero in index.html.
-KICKER = "AI Strategy, Senior Product Manager @ Morgan Stanley"
+# Copy. Matches the hero in index.html.
+KICKER = "A resume you can talk to"
 NAME_LINES = ("Dakota", "Radigan")
-TAGLINE = (
-    "I turn emerging AI capabilities into products, workflows, "
-    "and systems people actually use."
-)
-FOOTER = (
-    "dakotaradigan.io  ·  Chat with the resume  ·  Compare a role  ·  "
-    "Connect your agent over MCP"
-)
-
+ROLE = "AI Strategy  ·  Morgan Stanley"
+# Two set lines, like the hero (a greedy wrap ignores letter spacing).
+TAGLINE_LINES = ("Turning emerging AI capabilities", "into solutions and systems")
+FOOTER = "dakotaradigan.io"
 
 def unpack_font(woff2: Path, out_dir: Path) -> Path:
     """Write the TrueType form of a woff2 face; Pillow cannot open woff2."""
@@ -92,24 +92,6 @@ def draw_tracked(
         x += draw.textlength(char, font=font) + tracking
 
 
-def wrap(
-    draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_width: int,
-) -> list[str]:
-    """Greedy word wrap."""
-    lines: list[str] = []
-    current = ""
-    for word in text.split():
-        candidate = f"{current} {word}".strip()
-        if current and draw.textlength(candidate, font=font) > max_width:
-            lines.append(current)
-            current = word
-        else:
-            current = candidate
-    if current:
-        lines.append(current)
-    return lines
-
-
 def cover(photo: Image.Image, size: tuple[int, int]) -> Image.Image:
     """Scale to fill ``size`` and crop the centre, like background-size: cover."""
     width, height = size
@@ -123,7 +105,7 @@ def cover(photo: Image.Image, size: tuple[int, int]) -> Image.Image:
 
 
 def wash(size: tuple[int, int]) -> Image.Image:
-    """The hero's left-to-right navy gradient as an RGBA layer."""
+    """A left-to-right cream gradient as an RGBA layer (see WASH_STOPS)."""
     width, height = size
     alphas = bytearray()
     for x in range(width):
@@ -135,12 +117,12 @@ def wash(size: tuple[int, int]) -> Image.Image:
                 break
         alphas.append(round(alpha * 255))
     mask = Image.frombytes("L", (width, 1), bytes(alphas)).resize((width, height))
-    layer = Image.new("RGBA", size, NAVY + (255,))
+    layer = Image.new("RGBA", size, CREAM + (255,))
     layer.putalpha(mask)
     return layer
 
 
-def star(size: int) -> Image.Image:
+def star(size: int, fill: tuple[int, int, int]) -> Image.Image:
     """The favicon's four-point star, from the same cubic curves as its SVG
     path, drawn at 4x and downsampled for smooth edges."""
     scale = 4 * size / 32
@@ -160,44 +142,57 @@ def star(size: int) -> Image.Image:
             y = u**3 * p0[1] + 3 * u**2 * t * p1[1] + 3 * u * t**2 * p2[1] + t**3 * p3[1]
             points.append((x * scale, y * scale))
     big = Image.new("RGBA", (4 * size, 4 * size), (0, 0, 0, 0))
-    ImageDraw.Draw(big).polygon(points, fill=WHITE + (255,))
+    ImageDraw.Draw(big).polygon(points, fill=fill + (255,))
     return big.resize((size, size), Image.LANCZOS)
 
 
 def build_card(display_ttf: Path, body_ttf: Path) -> Image.Image:
-    card = cover(Image.open(CITY_PHOTO).convert("RGB"), (WIDTH, HEIGHT)).convert("RGBA")
+    card = cover(Image.open(SLOPE_PAINTING).convert("RGB"), (WIDTH, HEIGHT)).convert("RGBA")
     card = Image.alpha_composite(card, wash((WIDTH, HEIGHT)))
     draw = ImageDraw.Draw(card)
 
-    # Kicker: small caps-style label, tracked out, like the hero's.
-    kicker_font = font_at(body_ttf, 22, 500)
+    # Kicker: the hero's small spaced capitals.
+    kicker_size = 19
+    kicker_font = font_at(display_ttf, kicker_size, 600)
     y = PAD_Y
-    draw_tracked(draw, (PAD_X, y), KICKER.upper(), kicker_font, WHITE + (209,), 2.6)
-    y += 22 + 26
+    draw_tracked(draw, (PAD_X, y), KICKER.upper(), kicker_font, INK + (255,), 0.26 * kicker_size)
+    y += kicker_size + 34
 
-    # Name: Manrope 200, -0.05em tracking, 0.94 line height, two lines like the hero.
-    name_size = 136
-    name_font = font_at(display_ttf, name_size, 200)
-    ascent, _ = name_font.getmetrics()
+    # Name: Jost 700 in spaced capitals, two lines like the hero.
+    name_size = 86
+    name_font = font_at(display_ttf, name_size, 700)
     for line in NAME_LINES:
-        draw_tracked(draw, (PAD_X - 6, y), line, name_font, WHITE + (255,), -0.05 * name_size)
-        y += round(name_size * 0.94)
-    y += 48
+        draw_tracked(draw, (PAD_X - 4, y), line.upper(), name_font, INK + (255,), 0.3 * name_size)
+        y += round(name_size * 1.08)
+    y += 26
 
-    # Tagline: Inter 400, wrapped to the hero's measure.
-    tagline_font = font_at(body_ttf, 30, 400)
-    for line in wrap(draw, TAGLINE, tagline_font, 760):
-        draw.text((PAD_X, y), line, font=tagline_font, fill=WHITE + (235,))
-        y += 44
+    # The palette key: six dots, the painting's colours.
+    dot, gap = 22, 10
+    for i, colour in enumerate(PALETTE):
+        x = PAD_X + i * (dot + gap)
+        draw.ellipse((x, y, x + dot, y + dot), fill=colour + (255,))
+    y += dot + 24
 
-    # Footer: the star mark and the address line, on the bottom padding line.
-    footer_font = font_at(body_ttf, 22, 500)
-    mark = star(26)
-    footer_y = HEIGHT - PAD_Y - 26
+    # Role, then the tagline, in smaller spaced capitals.
+    role_size = 22
+    role_font = font_at(display_ttf, role_size, 600)
+    draw_tracked(draw, (PAD_X, y), ROLE.upper(), role_font, INK + (255,), 0.24 * role_size)
+    y += role_size + 30
+
+    tagline_size = 16
+    tagline_font = font_at(display_ttf, tagline_size, 600)
+    tracking = 0.2 * tagline_size
+    for line in TAGLINE_LINES:
+        draw_tracked(draw, (PAD_X, y), line.upper(), tagline_font, INK + (225,), tracking)
+        y += 28
+
+    # Footer: the star mark and the address, on the bottom padding line.
+    footer_font = font_at(body_ttf, 20, 500)
+    mark = star(22, INK)
+    footer_y = HEIGHT - PAD_Y - 22
     card.alpha_composite(mark, (PAD_X, footer_y))
-    draw.text((PAD_X + 26 + 16, footer_y + 1), FOOTER, font=footer_font, fill=WHITE + (199,))
+    draw.text((PAD_X + 22 + 12, footer_y - 1), FOOTER, font=footer_font, fill=INK + (215,))
     return card.convert("RGB")
-
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:

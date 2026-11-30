@@ -193,10 +193,12 @@ summary:focus-visible,
    text link grows what a finger can hit (21-26px tall → 45px or more)
    without moving the link or its underline. */
 .home-link,
-.nav-links a { position: relative; }
+.nav-links a,
+.mcp-copy-btn { position: relative; }
 
 .home-link::after,
-.nav-links a::after {
+.nav-links a::after,
+.mcp-copy-btn::after {
   content: "";
   position: absolute;
   inset: -12px -6px;
@@ -453,9 +455,11 @@ summary:focus-visible,
 
 .ask-icon svg { width: 16px; height: 16px; }
 
+/* The input fills the pill's full height, so a tap anywhere on it focuses. */
 .ask-input {
   min-width: 0;
   flex: 1;
+  align-self: stretch;
   padding: 0;
   border: 0;
   outline: 0;
@@ -616,7 +620,7 @@ body.chat-open { overflow: hidden; }
   overflow: clip;
   border-radius: var(--radius-chat);
   background: var(--card);
-  box-shadow: -16px 16px 0 rgba(6, 18, 40, 0.35);
+  box-shadow: 0 40px 90px -40px rgba(6, 18, 40, 0.6);
   color: var(--ink);
 }
 
@@ -628,16 +632,15 @@ body.chat-open { overflow: hidden; }
   border-bottom: 1px solid var(--hairline);
 }
 
+/* The same plain blue sparkle as the ask bar on the hero. */
 .chat-header-icon {
   display: flex;
-  width: 34px;
-  height: 34px;
+  width: 18px;
+  height: 18px;
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  background: var(--pc-pool);
-  color: var(--ink);
+  color: var(--pc-bay);
 }
 
 .chat-header-icon svg { width: 18px; height: 18px; display: block; }
@@ -651,8 +654,8 @@ body.chat-open { overflow: hidden; }
   margin-left: auto;
   padding: 0;
   border: 1px solid var(--hairline-strong);
-  border-radius: 12px;
-  background: #ffffff;
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
 }
@@ -940,38 +943,23 @@ body.chat-open { overflow: hidden; }
 .chat-suggestions { padding: 0 22px 16px; }
 .chat-suggestions .chip { flex: none; white-space: nowrap; }
 
-/* Suggestion and follow-up chips take the painting's colours in turn,
-   like the ask bar on the hero. */
-.chat-suggestions .chip,
-.msg-followups .chip { border-width: 1.5px; }
-.chat-suggestions .chip:nth-child(4n+1),
-.msg-followups .chip:nth-child(4n+1) { border-color: var(--pc-bay); }
-.chat-suggestions .chip:nth-child(4n+2),
-.msg-followups .chip:nth-child(4n+2) { border-color: var(--pc-pool); }
-.chat-suggestions .chip:nth-child(4n+3),
-.msg-followups .chip:nth-child(4n+3) { border-color: var(--pc-fir); }
-.chat-suggestions .chip:nth-child(4n+4),
-.msg-followups .chip:nth-child(4n+4) { border-color: var(--pc-ultramarine); }
-.chat-suggestions .chip:hover,
-.msg-followups .chip:hover { border-color: var(--ink); }
-
+/* The composer matches the ask bar on the hero: a hairline, a soft shadow,
+   a round send button. Suggestion and follow-up chips stay neutral pills. */
 .chat-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 4px 10px;
   margin: 0 16px 16px;
-  padding: 8px 8px 7px 16px;
-  border: 1.5px solid var(--ink);
-  border-radius: 14px;
-  background: #ffffff;
+  padding: 6px 6px 7px 18px;
+  border: 1px solid rgba(27, 43, 69, 0.2);
+  border-radius: 24px;
+  background: #fbfaf7;
+  box-shadow: 0 14px 34px -18px rgba(27, 43, 69, 0.45);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.chat-form:focus-within {
-  border-color: var(--ink);
-  box-shadow: var(--focus-halo);
-}
+.chat-form:focus-within { box-shadow: 0 0 0 3px rgba(22, 90, 150, 0.28); }
 
 .chat-form textarea {
   width: 100%;
@@ -999,7 +987,7 @@ body.chat-open { overflow: hidden; }
   gap: 8px;
   padding: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: 999px;
   background: var(--ink);
   color: #ffffff;
   cursor: pointer;
