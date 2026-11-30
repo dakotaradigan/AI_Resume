@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="./fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
+<body class="paint">
   <a class="skip-link" href="#ask-bar">Skip to Ask my AI</a>
   <main>
   <!-- Poster hero: the name in spaced capitals, the painting framed in the
@@ -56,7 +56,7 @@
 
       <!-- Asking anything here opens the full chat panel (#chat-panel). -->
       <div class="hero-art">
-        <img class="hero-art-img" src="./seattle-summer.webp" srcset="./seattle-summer-900.webp 900w, ./seattle-summer-1200.webp 1200w, ./seattle-summer.webp 1792w" sizes="(max-width: 1320px) calc(100vw - 40px), 1208px" width="1792" height="768" alt="Painted summer view over Elliott Bay in Seattle: a rooftop pool and terrace, a ferry on the water, the Space Needle, the downtown skyline and Mount Rainier." fetchpriority="high">
+        <img class="hero-art-img" src="./ski-slope.webp" srcset="./ski-slope-900.webp 900w, ./ski-slope-1200.webp 1200w, ./ski-slope.webp 1792w" sizes="(max-width: 1320px) calc(100vw - 40px), 1208px" width="1792" height="768" alt="Thick white palette-knife paint shaped like a ski slope seen from above, with small skiers and snowboarders in blue, green and sand jackets." fetchpriority="high">
         <form id="ask-bar" class="ask-bar" aria-label="Ask my AI">
           <div class="ask-field">
             <span class="ask-icon" aria-hidden="true">
@@ -69,10 +69,10 @@
             </button>
           </div>
           <div id="ask-chips" class="ask-chips">
-            <button class="chip" type="button" data-action="upload">Upload a JD for a heat map</button>
-            <button class="chip" type="button" data-question="What's Dakota's background?">What's Dakota's background?</button>
-            <button class="chip" type="button" data-question="Tell me about Dakota's AI projects">Tell me about Dakota's AI projects</button>
-            <button id="hero-sample" class="chip" type="button" aria-haspopup="dialog" hidden>See a sample heat map</button>
+            <button class="chip" type="button" data-action="upload">Upload a JD</button>
+            <button class="chip" type="button" data-question="What's Dakota's background?">Dakota's background</button>
+            <button class="chip" type="button" data-question="Tell me about Dakota's AI projects">AI projects</button>
+            <button id="hero-sample" class="chip" type="button" aria-haspopup="dialog" hidden>Sample heat map</button>
           </div>
         </form>
       </div>
