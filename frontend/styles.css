@@ -131,6 +131,38 @@ body.resume-drawer-open { overflow: hidden; }
    rest of the page stays plain cream. paint-texture.webp is colour-matched to
    the ski-slope painting, so the painting's faded edges melt into it. */
 .paint .hero { background: var(--bg) url("./paint-texture.webp") center / cover; }
+/* The paint dissolves into the cream below instead of stopping at a line.
+   The stops follow an ease-in-out curve, so the fade has no visible start
+   or end band (a straight linear fade shows one on a texture). It sits over
+   the paint but under the hero's text and painting (the hero isolates). */
+.paint .hero::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  height: clamp(160px, 36%, 340px);
+  pointer-events: none;
+  background: linear-gradient(
+    rgba(246, 241, 233, 0),
+    rgba(246, 241, 233, 0.013) 8.1%,
+    rgba(246, 241, 233, 0.049) 15.5%,
+    rgba(246, 241, 233, 0.104) 22.5%,
+    rgba(246, 241, 233, 0.175) 29%,
+    rgba(246, 241, 233, 0.259) 35.3%,
+    rgba(246, 241, 233, 0.352) 41.2%,
+    rgba(246, 241, 233, 0.45) 47.1%,
+    rgba(246, 241, 233, 0.55) 52.9%,
+    rgba(246, 241, 233, 0.648) 58.8%,
+    rgba(246, 241, 233, 0.741) 64.7%,
+    rgba(246, 241, 233, 0.825) 71%,
+    rgba(246, 241, 233, 0.896) 77.5%,
+    rgba(246, 241, 233, 0.951) 84.5%,
+    rgba(246, 241, 233, 0.987) 91.9%,
+    var(--bg)
+  );
+}
 
 button,
 input,
