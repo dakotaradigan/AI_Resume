@@ -109,7 +109,14 @@
 /* ===== Base ===== */
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+/* text-size-adjust stops iPhone Safari's text autosizing, which enlarged
+   some blocks (the resume drawer's job history) and not others. Pinch zoom
+   and Safari's own text-size setting still work. */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
