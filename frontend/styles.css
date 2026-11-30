@@ -1480,6 +1480,8 @@ body.chat-open { overflow: hidden; }
   text-wrap: pretty;
 }
 
+.mcp-how { margin: 18px 0 0; }
+
 .mcp-endpoint-card {
   display: flex;
   flex-direction: column;
