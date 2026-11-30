@@ -926,10 +926,10 @@ const PROJECT_CARDS = [
     standalone: true,
     title: "Nearby3D",
     blurb:
-      "A map pin shows where a place is, not what it looks like. Nearby3D is a playful toolkit for small clay-style 3D landmarks you can drop into check-ins, travel collectibles and location games. The spinnable viewer and a Seattle Space Needle work today; models of the places right beside you are next.",
-    tags: ["three.js", "3D viewer", "Google Places", "Jev", "text-to-3D"],
+      "Bring real places into your next game or social app. Nearby3D turns map outlines into little clay-style 3D models you can spin, download, and build with — from neighborhood quests and travel collectibles to playful social check-ins. A reusable package with a simple demo and opt-in location; no API keys required.",
+    tags: ["3D models", "location services", "Three.js", "OpenStreetMap"],
     link: "https://github.com/dakotaradigan/Nearby3D",
-    actionLabel: "See the code",
+    actionLabel: "Build with Nearby3D",
   },
 ];
 
