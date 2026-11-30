@@ -1,6 +1,6 @@
 /* Dakota Radigan's resume site.
    City-pop poster theme: a cream page framed like a print, the name and
-   captions in spaced Jost capitals, a painted Seattle summer scene as the
+   captions in spaced Jost capitals, a palette-knife ski-slope painting as the
    hero, and accent colours taken from that painting (no pink). Jost for
    every heading and label, Inter for body and UI text. The chat opens as a modal from
    the ask bar on the painting. The page is light only. Everything shared
@@ -127,6 +127,43 @@ body {
 
 body.resume-drawer-open { overflow: hidden; }
 
+/* The painted hero (home page): palette-knife paint behind the hero only; the
+   rest of the page stays plain cream. paint-texture.webp is colour-matched to
+   the ski-slope painting, so the painting's faded edges melt into it. */
+.paint .hero { background: var(--bg) url("./paint-texture.webp") center / cover; }
+/* The paint dissolves into the cream below instead of stopping at a line.
+   The stops follow an ease-in-out curve, so the fade has no visible start
+   or end band (a straight linear fade shows one on a texture). It sits over
+   the paint but under the hero's text and painting (the hero isolates). */
+.paint .hero::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  height: clamp(160px, 36%, 340px);
+  pointer-events: none;
+  background: linear-gradient(
+    rgba(246, 241, 233, 0),
+    rgba(246, 241, 233, 0.013) 8.1%,
+    rgba(246, 241, 233, 0.049) 15.5%,
+    rgba(246, 241, 233, 0.104) 22.5%,
+    rgba(246, 241, 233, 0.175) 29%,
+    rgba(246, 241, 233, 0.259) 35.3%,
+    rgba(246, 241, 233, 0.352) 41.2%,
+    rgba(246, 241, 233, 0.45) 47.1%,
+    rgba(246, 241, 233, 0.55) 52.9%,
+    rgba(246, 241, 233, 0.648) 58.8%,
+    rgba(246, 241, 233, 0.741) 64.7%,
+    rgba(246, 241, 233, 0.825) 71%,
+    rgba(246, 241, 233, 0.896) 77.5%,
+    rgba(246, 241, 233, 0.951) 84.5%,
+    rgba(246, 241, 233, 0.987) 91.9%,
+    var(--bg)
+  );
+}
+
 button,
 input,
 textarea { font: inherit; }
@@ -188,10 +225,12 @@ summary:focus-visible,
    text link grows what a finger can hit (21-26px tall → 45px or more)
    without moving the link or its underline. */
 .home-link,
-.nav-links a { position: relative; }
+.nav-links a,
+.mcp-copy-btn { position: relative; }
 
 .home-link::after,
-.nav-links a::after {
+.nav-links a::after,
+.mcp-copy-btn::after {
   content: "";
   position: absolute;
   inset: -12px -6px;
@@ -391,9 +430,9 @@ summary:focus-visible,
   justify-content: flex-end;
   padding: clamp(16px, 2.4vw, 28px);
   overflow: hidden;
-  background: var(--pc-sky);
 }
 
+/* No frame: the painting's edges fade into the hero's paint behind it. */
 .hero-art-img {
   position: absolute;
   inset: 0;
@@ -401,87 +440,114 @@ summary:focus-visible,
   height: 100%;
   object-fit: cover;
   object-position: center bottom;
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 12%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(transparent, #000 12%, #000 86%, transparent);
+  mask-composite: intersect;
 }
 
 /* The ask bar: the chat's front door. Asking anything opens the full chat
-   panel (app.js), so the painting is never covered by the conversation. */
+   panel (app.js), so the painting is never covered by the conversation.
+   It sits on the smooth trail band that crosses the painting about 60% down. */
 .ask-bar {
-  position: relative;
-  width: 100%;
-  max-width: 680px;
-  padding: 16px;
-  border-radius: 18px;
-  background: var(--card);
-  box-shadow: var(--shadow-sun);
+  position: absolute;
+  top: 60%;
+  left: 50%;
+  width: min(560px, 90%);
+  transform: translateX(-50%);
 }
 
 .ask-field {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 6px 6px 14px;
-  border: 1.5px solid var(--ink);
-  border-radius: 14px;
-  background: #ffffff;
+  gap: 10px;
+  padding: 4px 4px 4px 18px;
+  border: 1px solid rgba(27, 43, 69, 0.2);
+  border-radius: 999px;
+  background: rgba(251, 250, 247, 0.9);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  backdrop-filter: blur(12px) saturate(1.1);
+  box-shadow: 0 14px 34px -18px rgba(27, 43, 69, 0.45);
 }
 
 .ask-field:focus-within { box-shadow: 0 0 0 3px rgba(22, 90, 150, 0.28); }
 
 .ask-icon {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 16px;
+  height: 16px;
   flex: none;
   place-items: center;
-  border-radius: 999px;
-  background: var(--pc-pool);
-  color: var(--ink);
+  color: var(--pc-bay);
 }
 
-.ask-icon svg { width: 14px; height: 14px; }
+.ask-icon svg { width: 16px; height: 16px; }
 
+/* The input fills the pill's full height, so a tap anywhere on it focuses. */
 .ask-input {
   min-width: 0;
   flex: 1;
+  align-self: stretch;
   padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font: 15px/1.4 var(--font-body);
+  font: 14px/1.4 var(--font-body);
+  letter-spacing: 0.01em;
 }
 
-.ask-input::placeholder { color: var(--label); }
+.ask-input::placeholder { color: var(--muted); }
 
 .ask-send {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 38px;
+  height: 38px;
   flex: none;
   place-items: center;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: var(--ink);
   color: var(--card);
   cursor: pointer;
 }
 
 .ask-send:hover { background: var(--ink-hover); }
-.ask-send svg { width: 16px; height: 16px; }
+.ask-send svg { width: 14px; height: 14px; }
 
+/* Suggestions: small spaced capitals like the nav, with a faint underline so
+   they still read as links; one centred line under the bar. */
 .ask-chips {
+  position: relative;
+  left: 50%;
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  width: max-content;
+  margin-top: 8px;
+  transform: translateX(-50%);
 }
 
-.ask-chips .chip { border-width: 1.5px; }
-.ask-chips .chip:nth-child(1) { border-color: var(--pc-bay); }
-.ask-chips .chip:nth-child(2) { border-color: var(--pc-pool); }
-.ask-chips .chip:nth-child(3) { border-color: var(--pc-fir); }
-.ask-chips .chip:nth-child(4) { border-color: var(--pc-ultramarine); }
-.ask-chips .chip:hover { border-color: var(--ink); }
+.ask-chips .chip {
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font: 500 10.5px/1.6 var(--font-poster);
+  letter-spacing: 0.16em;
+  text-decoration: underline;
+  text-decoration-color: rgba(27, 43, 69, 0.28);
+  text-decoration-thickness: 1px;
+  text-transform: uppercase;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+
+.ask-chips .chip:not([hidden]) + .chip:not([hidden]) { border-left: 1px solid rgba(27, 43, 69, 0.25); }
+.ask-chips .chip:hover { text-decoration-color: var(--ink); }
 
 .poster-captions {
   display: flex;
@@ -586,7 +652,7 @@ body.chat-open { overflow: hidden; }
   overflow: clip;
   border-radius: var(--radius-chat);
   background: var(--card);
-  box-shadow: -16px 16px 0 rgba(6, 18, 40, 0.35);
+  box-shadow: 0 40px 90px -40px rgba(6, 18, 40, 0.6);
   color: var(--ink);
 }
 
@@ -598,16 +664,15 @@ body.chat-open { overflow: hidden; }
   border-bottom: 1px solid var(--hairline);
 }
 
+/* The same plain blue sparkle as the ask bar on the hero. */
 .chat-header-icon {
   display: flex;
-  width: 34px;
-  height: 34px;
+  width: 18px;
+  height: 18px;
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 999px;
-  background: var(--pc-pool);
-  color: var(--ink);
+  color: var(--pc-bay);
 }
 
 .chat-header-icon svg { width: 18px; height: 18px; display: block; }
@@ -621,8 +686,8 @@ body.chat-open { overflow: hidden; }
   margin-left: auto;
   padding: 0;
   border: 1px solid var(--hairline-strong);
-  border-radius: 12px;
-  background: #ffffff;
+  border-radius: 999px;
+  background: transparent;
   color: var(--ink);
   cursor: pointer;
 }
@@ -910,38 +975,23 @@ body.chat-open { overflow: hidden; }
 .chat-suggestions { padding: 0 22px 16px; }
 .chat-suggestions .chip { flex: none; white-space: nowrap; }
 
-/* Suggestion and follow-up chips take the painting's colours in turn,
-   like the ask bar on the hero. */
-.chat-suggestions .chip,
-.msg-followups .chip { border-width: 1.5px; }
-.chat-suggestions .chip:nth-child(4n+1),
-.msg-followups .chip:nth-child(4n+1) { border-color: var(--pc-bay); }
-.chat-suggestions .chip:nth-child(4n+2),
-.msg-followups .chip:nth-child(4n+2) { border-color: var(--pc-pool); }
-.chat-suggestions .chip:nth-child(4n+3),
-.msg-followups .chip:nth-child(4n+3) { border-color: var(--pc-fir); }
-.chat-suggestions .chip:nth-child(4n+4),
-.msg-followups .chip:nth-child(4n+4) { border-color: var(--pc-ultramarine); }
-.chat-suggestions .chip:hover,
-.msg-followups .chip:hover { border-color: var(--ink); }
-
+/* The composer matches the ask bar on the hero: a hairline, a soft shadow,
+   a round send button. Suggestion and follow-up chips stay neutral pills. */
 .chat-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: 4px 10px;
   margin: 0 16px 16px;
-  padding: 8px 8px 7px 16px;
-  border: 1.5px solid var(--ink);
-  border-radius: 14px;
-  background: #ffffff;
+  padding: 6px 6px 7px 18px;
+  border: 1px solid rgba(27, 43, 69, 0.2);
+  border-radius: 24px;
+  background: #fbfaf7;
+  box-shadow: 0 14px 34px -18px rgba(27, 43, 69, 0.45);
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-.chat-form:focus-within {
-  border-color: var(--ink);
-  box-shadow: var(--focus-halo);
-}
+.chat-form:focus-within { box-shadow: 0 0 0 3px rgba(22, 90, 150, 0.28); }
 
 .chat-form textarea {
   width: 100%;
@@ -969,7 +1019,7 @@ body.chat-open { overflow: hidden; }
   gap: 8px;
   padding: 0;
   border: 0;
-  border-radius: 11px;
+  border-radius: 999px;
   background: var(--ink);
   color: #ffffff;
   cursor: pointer;
@@ -1407,6 +1457,7 @@ body.chat-open { overflow: hidden; }
 }
 
 .project-action { margin-top: 14px; }
+.project-more { margin: 24px 0 0; }
 
 /* Built for humans. And agents: the MCP endpoint in a navy panel. */
 .mcp-panel {
@@ -2726,6 +2777,21 @@ body.chat-open { overflow: hidden; }
 @media (max-width: 1000px) {
   .mcp-panel { grid-template-columns: 1fr; }
   .interface-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Below this width the painting's trail band is too short to hold the ask
+     bar, so the painting shows whole and the bar sits under it. */
+  .hero-art {
+    display: block;
+    aspect-ratio: auto;
+    padding: 0;
+    overflow: visible;
+  }
+  .hero-art-img { position: static; display: block; height: auto; }
+  .ask-bar { position: static; margin: 16px auto 0; transform: none; }
+  /* The hero is tall and narrow here, so a stretched texture would have far
+     bigger strokes than the painting: repeat the seamless tile at the
+     painting's stroke size instead (painting 92vw wide here, 1792px at
+     source; tile 1536px). */
+  .paint .hero { background: var(--bg) url("./paint-tile.webp") center top / calc(92vw * 1536 / 1792) auto repeat; }
 }
 
 @media (max-width: 900px) {
@@ -2758,30 +2824,49 @@ body.chat-open { overflow: hidden; }
   /* Poster on a phone: the nav alone on top, the title block stacked. */
   .poster-tagline { display: none; }
   .hero--poster .nav-links { margin-left: auto; }
-  .hero-name { font-size: clamp(30px, 10vw, 44px); letter-spacing: 0.26em; }
-  .poster-meta { align-items: flex-start; }
+  /* Phone scale: the name leads, everything else steps down to one quiet
+     label size (12-13px capitals), so the painting has room to be seen. */
+  .hero-name { font-size: clamp(28px, 8.4vw, 34px); letter-spacing: 0.22em; }
+  .poster-title { gap: 14px; padding-bottom: 18px; }
+  .poster-meta { align-items: flex-start; gap: 10px; }
   .poster-role,
   .poster-place { text-align: left; }
-  .palette-dots i { width: 20px; height: 20px; }
-  /* The painting shows whole, and the ask bar sits just under it,
-     overlapping its lower edge, so the bar never covers the scene. */
-  .hero-art {
-    display: block;
-    aspect-ratio: auto;
-    padding: 0;
-    overflow: visible;
-    background: none;
-  }
-  .hero-art-img { position: static; display: block; height: auto; }
-  .ask-bar { width: auto; margin: -20px 10px 0; padding: 12px; }
-  /* One swipeable row of chips, like the chat's own suggestions. */
+  .poster-role { font-size: 13px; letter-spacing: 0.22em; }
+  .palette-dots { gap: 7px; }
+  .palette-dots i { width: 14px; height: 14px; }
+  /* The painting runs edge to edge (its faded edges melt into the paint), so
+     the tile behind it matches a full-width painting's stroke size. */
+  .hero-art-img { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); }
+  .paint .hero { background-size: calc(100vw * 1536 / 1792) auto; }
+  /* Ask bar: 48px tall; the input keeps 16px text so iPhones do not zoom on tap. */
+  .ask-bar { width: auto; margin-top: 12px; }
+  .ask-field { padding: 1px 1px 1px 16px; }
+  .ask-icon,
+  .ask-icon svg { width: 14px; height: 14px; }
+  .ask-send { width: 44px; height: 44px; }
+  /* Suggestions: two left-aligned columns of 44px-tall tap targets,
+     on the same left edge as the name and the tagline. */
   .ask-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
+    left: 0;
+    width: auto;
+    margin-top: 4px;
+    transform: none;
   }
-  .ask-chips .chip { flex: 0 0 auto; white-space: nowrap; }
+  .ask-chips .chip {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 0;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+  }
+  .poster-captions { gap: 12px; padding-top: 14px; }
+  .hero-tagline,
+  .poster-place { font-size: 12px; letter-spacing: 0.18em; line-height: 1.6; }
+  .ask-chips .chip:not([hidden]) + .chip:not([hidden]) { border-left: 0; }
   /* The open chat is a sheet from the bottom with the page peeking above. */
   .chat-panel {
     width: 100%;

@@ -924,12 +924,12 @@ const PROJECT_CARDS = [
   },
   {
     standalone: true,
-    title: "Solution Manager Toolkit",
+    title: "Nearby3D",
     blurb:
-      "PM thinking work is structured — but the structure usually lives in scattered templates. This Claude Code plugin turns it into guided workflows for solution and product managers, down to a five-perspective AI stakeholder review panel.",
-    tags: ["Claude Code plugin", "agent workflows", "multi-agent review", "PM tooling"],
-    link: "https://github.com/dakotaradigan/Solution-Manager-Plugin",
-    actionLabel: "Get the plugin",
+      "A map pin shows where a place is, not what it looks like. Nearby3D is a playful toolkit for small clay-style 3D landmarks you can drop into check-ins, travel collectibles and location games. The spinnable viewer and a Seattle Space Needle work today; models of the places right beside you are next.",
+    tags: ["three.js", "3D viewer", "Google Places", "Jev", "text-to-3D"],
+    link: "https://github.com/dakotaradigan/Nearby3D",
+    actionLabel: "See the code",
   },
 ];
 
