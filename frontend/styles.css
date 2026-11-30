@@ -2810,36 +2810,51 @@ body.chat-open { overflow: hidden; }
   /* Poster on a phone: the nav alone on top, the title block stacked. */
   .poster-tagline { display: none; }
   .hero--poster .nav-links { margin-left: auto; }
-  .hero-name { font-size: clamp(30px, 10vw, 44px); letter-spacing: 0.26em; }
-  .poster-meta { align-items: flex-start; }
+  /* Phone scale: the name leads, everything else steps down to one quiet
+     label size (12-13px capitals), so the painting has room to be seen. */
+  .hero-name { font-size: clamp(28px, 8.4vw, 34px); letter-spacing: 0.22em; }
+  .poster-title { gap: 14px; padding-bottom: 18px; }
+  .poster-meta { align-items: flex-start; gap: 10px; }
   .poster-role,
   .poster-place { text-align: left; }
-  .palette-dots i { width: 20px; height: 20px; }
-  /* The hero painting is only the column wide here, so its strokes are small:
-     use a seamless tile of the wall at the same stroke size (the painting is
-     1792px wide at source, the tile 1536px). */
+  .poster-role { font-size: 13px; letter-spacing: 0.22em; }
+  .palette-dots { gap: 7px; }
+  .palette-dots i { width: 14px; height: 14px; }
+  /* The painting runs edge to edge (its faded edges melt into the wall), and
+     the wall behind uses a seamless tile at the painting's stroke size
+     (the painting is 1792px wide at source, the tile 1536px). */
+  .hero-art-img { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); }
   body.paint::before {
-    background: var(--bg) url("./paint-tile.webp") center top / calc((100vw - 40px) * 1536 / 1792) auto repeat;
+    background: var(--bg) url("./paint-tile.webp") center top / calc(100vw * 1536 / 1792) auto repeat;
   }
-  .ask-bar { width: auto; }
+  /* Ask bar: 48px tall; the input keeps 16px text so iPhones do not zoom on tap. */
+  .ask-bar { width: auto; margin-top: 12px; }
+  .ask-field { padding: 1px 1px 1px 16px; }
+  .ask-icon,
+  .ask-icon svg { width: 14px; height: 14px; }
   .ask-send { width: 44px; height: 44px; }
-  /* Suggestions: a 2 x 2 grid of 44px-tall tap targets. */
+  /* Suggestions: two left-aligned columns of 44px-tall tap targets,
+     on the same left edge as the name and the tagline. */
   .ask-chips {
     display: grid;
     grid-template-columns: 1fr 1fr;
+    column-gap: 16px;
     left: 0;
     width: auto;
+    margin-top: 4px;
     transform: none;
   }
   .ask-chips .chip {
     display: flex;
     min-height: 44px;
     align-items: center;
-    justify-content: center;
-    padding: 0 4px;
-    font-size: 11px;
-    letter-spacing: 0.1em;
+    padding: 0;
+    font-size: 12px;
+    letter-spacing: 0.14em;
   }
+  .poster-captions { gap: 12px; padding-top: 14px; }
+  .hero-tagline,
+  .poster-place { font-size: 12px; letter-spacing: 0.18em; line-height: 1.6; }
   .ask-chips .chip:not([hidden]) + .chip:not([hidden]) { border-left: 0; }
   /* The open chat is a sheet from the bottom with the page peeking above. */
   .chat-panel {
