@@ -480,7 +480,10 @@ summary:focus-visible,
   box-shadow: 0 14px 34px -18px rgba(27, 43, 69, 0.45);
 }
 
-.ask-field:focus-within { box-shadow: 0 0 0 3px rgba(22, 90, 150, 0.28); }
+.ask-field:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
 
 .ask-icon {
   display: grid;
@@ -500,13 +503,13 @@ summary:focus-visible,
   align-self: stretch;
   padding: 0;
   border: 0;
-  outline: 0;
   background: transparent;
   color: var(--ink);
   font: 14px/1.4 var(--font-body);
   letter-spacing: 0.01em;
 }
 
+.ask-input:focus { outline: none; }
 .ask-input::placeholder { color: var(--muted); }
 
 .ask-send {
