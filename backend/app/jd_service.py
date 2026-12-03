@@ -27,6 +27,7 @@ from fastapi import HTTPException, Request
 
 from app.chat_service import (
     UNEXPECTED_ERROR_MESSAGE,
+    log_refusal,
     persist_chat,
     run_chat_guardrails,
     split_followups,
@@ -44,13 +45,14 @@ from app.identity import get_client_ip
 from app.llm import (
     build_api_messages,
     make_anthropic_client,
+    prompt_fingerprint,
     sampling_kwargs,
     system_blocks,
     usage_record,
 )
 from app.schemas import ChatRequest, JDMatchRequest
 from app.session_store import SessionStore
-from app.telemetry import chat_span, record_chat_response
+from app.telemetry import chat_span, record_chat_response, record_injection_signal
 
 logger = logging.getLogger(__name__)
 
@@ -82,6 +84,8 @@ class JDTurn:
     history: list[dict]
     today: str
     jd_unit_reserved: bool
+    # Prompt-injection rules the raw posting matched (log-only, never blocks).
+    injection_rules: tuple[str, ...] = ()
 
     async def release_budgets(self) -> None:
         # A generation that failed on our side must return BOTH budget units:
@@ -102,6 +106,8 @@ class JDPrompt:
     user_text: str
     stored_user_text: str
     resume_context: str
+    # prompt_fingerprint of the system and JD prompts this turn sends.
+    version: str
 
 
 async def prepare_jd_turn(
@@ -121,15 +127,16 @@ async def prepare_jd_turn(
     )
     today = date.today().isoformat()
 
-    async def _reject(exc: HTTPException) -> None:
+    async def _reject(reason: str, exc: HTTPException) -> None:
         # Return the daily unit reserved in the guardrails.
         await store.release_daily_conversation(today)
+        log_refusal(reason, exc.status_code, request, settings, ctx.visitor_id)
         raise exc
 
     # Token-heavy endpoint: extra per-IP limit on top of the global one
     jd_rate_key = f"jd:{get_client_ip(request, settings)}"
     if not await store.check_rate_limit(jd_rate_key, max_requests=3, window=600.0):
-        await _reject(HTTPException(
+        await _reject("jd_rate_limited", HTTPException(
             status_code=429,
             detail="Too many fit analyses at once. Please wait a few minutes and try again.",
         ))
@@ -141,7 +148,10 @@ async def prepare_jd_turn(
         # able to unlock the quota-free brief by typing a sentinel into an
         # ordinary chat message that shares this session's history.
         if not await store.has_jd_analysis(ctx.conversation_key):
-            await _reject(HTTPException(status_code=409, detail="Run a fit analysis first."))
+            await _reject(
+                "brief_without_analysis",
+                HTTPException(status_code=409, detail="Run a fit analysis first."),
+            )
     jd_unit_reserved = False
     if payload.mode != "brief":
         # Unlimited (password-unlocked) identities bypass the JD budget.
@@ -153,7 +163,9 @@ async def prepare_jd_turn(
                 ctx.visitor_id, "jd", settings.jd_daily_limit, today
             )
             if not allowed:
-                await _reject(HTTPException(status_code=403, detail=JD_LIMIT_MESSAGE))
+                await _reject(
+                    "jd_daily_limit", HTTPException(status_code=403, detail=JD_LIMIT_MESSAGE)
+                )
             jd_unit_reserved = True
 
     return JDTurn(
@@ -161,6 +173,7 @@ async def prepare_jd_turn(
         conversation_key=ctx.conversation_key, visitor_id=ctx.visitor_id,
         mode=payload.mode, sanitized=sanitize_jd_text(ctx.message),
         history=history, today=today, jd_unit_reserved=jd_unit_reserved,
+        injection_rules=ctx.injection_rules,
     )
 
 
@@ -168,11 +181,12 @@ def build_jd_prompt(mode: str, sanitized: str) -> JDPrompt:
     """The system blocks and user turn for an analysis or a brief. Raises
     RuntimeError when the prompt or resume files cannot be read."""
     resume_context = load_resume_context()
+    system_prompt, jd_prompt = load_system_prompt(), load_jd_match_prompt()
     # The first block is byte-identical to the chat path's, so a JD
     # analysis and a chat turn share one cache entry for the prompt.
     system = system_blocks(
-        load_system_prompt(),
-        f"{load_jd_match_prompt()}\n\n[RESUME DATA]\n{resume_context}",
+        system_prompt,
+        f"{jd_prompt}\n\n[RESUME DATA]\n{resume_context}",
         context_is_static=True,
     )
     if mode == "brief":
@@ -196,6 +210,7 @@ def build_jd_prompt(mode: str, sanitized: str) -> JDPrompt:
     return JDPrompt(
         system=system, user_text=user_text,
         stored_user_text=stored_user_text, resume_context=resume_context,
+        version=prompt_fingerprint(system_prompt, jd_prompt),
     )
 
 
@@ -230,6 +245,7 @@ async def finish_jd_turn(
     stored_user_text: str,
     reply_text: str,
     usage: dict[str, int] | None,
+    prompt_version: str = "",
 ) -> str:
     """Persist the turn and unlock brief mode. Returns the cleaned reply."""
     if not reply_text:
@@ -239,6 +255,7 @@ async def finish_jd_turn(
         turn.store, settings, turn.conversation_key, stored_user_text, reply_text,
         history_was_empty=False, cache_key="",
         model_id=settings.anthropic_model, route_reason="jd-match", usage=usage,
+        prompt_version=prompt_version,
     )
     if turn.mode != "brief":
         # Unlock brief mode for this session via a server-owned flag.
@@ -257,6 +274,8 @@ async def run_json_jd_turn(
     """One complete non-streaming fit analysis for the MCP tool. Returns
     (analysis, session_id, requirement map or None)."""
     turn = await prepare_jd_turn(payload, request, store, settings, visitor_id=visitor_id)
+    # The MCP tool's execute_tool span is the turn's root here.
+    record_injection_signal(turn.injection_rules)
     try:
         prompt = build_jd_prompt(turn.mode, turn.sanitized)
     except RuntimeError as exc:
@@ -270,7 +289,8 @@ async def run_json_jd_turn(
     api_response = None
     try:
         with chat_span(
-            settings.anthropic_model, settings.anthropic_max_tokens, prompt.user_text
+            settings.anthropic_model, settings.anthropic_max_tokens, prompt.user_text,
+            prompt.version,
         ) as span:
             api_response = await client.messages.create(
                 model=settings.anthropic_model,
@@ -303,6 +323,7 @@ async def run_json_jd_turn(
         block.text for block in api_response.content if block.type == "text"
     )
     reply_text = await finish_jd_turn(
-        settings, turn, prompt.stored_user_text, reply_text, usage_record(api_response)
+        settings, turn, prompt.stored_user_text, reply_text, usage_record(api_response),
+        prompt.version,
     )
     return reply_text, turn.session_id, fit_map
