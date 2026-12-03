@@ -16,7 +16,7 @@ LLM backend (Datadog LLM Observability) can draw one tree per turn:
     invoke_workflow resume-assistant  one chat turn or fit analysis (web routes)
     execute_tool <name>               one MCP tool call (the root for MCP callers)
       retrieval resume                the RAG search: query, documents, scores
-      route_model                     which model, and why (Jev probability)
+      route_model                     which model, and why (APM only; copied to the root)
       chat <model>                    one Claude call: tokens, cost, finish reason
 
 A workflow, not an agent: code runs the same steps every turn (retrieve,
@@ -381,13 +381,30 @@ def record_retrieval(span: Span, used_rag: bool, sources: list[dict[str, Any]]) 
 
 @contextmanager
 def route_span() -> Iterator[Span]:
-    """The router's decision. Not a model call, but it carries a gen_ai
-    operation name so an LLM backend keeps it in the turn's tree."""
+    """The router's decision, timed as its own span (APM shows its latency).
+
+    No gen_ai operation name: the GenAI conventions have none for a routing
+    step, and Datadog LLM Observability shows a span with an unknown one as a
+    "workflow". Without one, LLM Observability leaves the span out, so the
+    decision (every app.route.* attribute) is also copied onto the span that
+    was current when routing started: the turn's root (invoke_workflow, or
+    execute_tool for MCP callers), where it shows as tags.
+    """
+    parent = trace.get_current_span()
     with _tracer.start_as_current_span(
         "route_model", record_exception=False, set_status_on_exception=False
     ) as span:
-        span.set_attribute("gen_ai.operation.name", "route_model")
         yield span
+    _copy_route_attributes(span, parent)
+
+
+@_side_channel
+def _copy_route_attributes(route: Span, parent: Span) -> None:
+    # A recording SDK span exposes its attributes, even after it ends; the
+    # no-op span used when tracing is off has none, so nothing is copied.
+    for key, value in (getattr(route, "attributes", None) or {}).items():
+        if key.startswith("app.route."):
+            parent.set_attribute(key, value)
 
 
 @_side_channel
@@ -425,10 +442,46 @@ def chat_span(model: str, max_tokens: int, user_text: str) -> Iterator[Span]:
         span.end()
 
 
+@contextmanager
+def record_usage_if_cut_short(span: Span, stream: Any) -> Iterator[None]:
+    """Wrap the loop that reads a messages stream (``stream`` is the object
+    ``client.messages.stream()`` yields).
+
+    If the loop ends early (the visitor hung up, or the stream failed), the
+    tokens used so far are still billed, so record them before the chat span
+    ends. Input and cache tokens are exact: the stream's first event reports
+    them. Output tokens are a floor: Anthropic sends the final output count
+    only at the end of the stream. ``app.usage.partial`` marks the span, so a
+    cost query can tell a floor from a full count.
+    """
+    try:
+        yield
+    except BaseException:  # includes CancelledError and GeneratorExit
+        _record_partial_chat_response(span, stream)
+        raise
+
+
+@_side_channel
+def _record_partial_chat_response(span: Span, stream: Any) -> None:
+    try:
+        # The SDK builds this snapshot from the stream's events; reading it
+        # before the first event arrives raises.
+        snapshot = stream.current_message_snapshot
+    except Exception:
+        return  # no event yet: no usage reported, nothing to record
+    record_chat_response(span, snapshot)
+    span.set_attribute("app.usage.partial", True)
+
+
 @_side_channel
 def record_chat_response(span: Span, message: Any) -> None:
     """Model, finish reason, tokens, estimated cost, and (with capture on)
-    the reply text, from one messages response."""
+    the reply text, from one messages response.
+
+    The reply is recorded as the model wrote it, FOLLOWUPS line included:
+    this span is the model's raw output, which is what a prompt-format bug
+    shows up in. The turn's root span records the cleaned reply the visitor
+    saw."""
     model = getattr(message, "model", None)
     if isinstance(model, str):
         span.set_attribute("gen_ai.response.model", model)

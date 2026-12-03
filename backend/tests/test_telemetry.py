@@ -8,10 +8,11 @@ in test_mcp_tools.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
@@ -26,7 +27,12 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, make_settings
+from tests.test_chat_stream import (
+    FakeAnthropic,
+    FakeStreamContext,
+    FakeStreamingMessages,
+    make_settings,
+)
 from tests.test_mcp_tools import REPLY, McpTestCase, mcp_call, tool_json, tool_result
 
 EXPORTER = InMemorySpanExporter()
@@ -172,6 +178,38 @@ class TestChatTurnTrace(TracingTestCase):
         self.assertEqual(chat.attributes["gen_ai.usage.cache_read.input_tokens"], 3900)
         self.assertEqual(chat.attributes["gen_ai.usage.output_tokens"], 40)
 
+    def test_the_routing_decision_is_on_the_root_not_a_fake_workflow(self) -> None:
+        # Datadog shows a span with an unknown gen_ai operation name as a
+        # "workflow". route_model has none, so its decision is on the root.
+        self.stream_turn()
+        spans = self.spans_by_name()
+        workflow = spans["invoke_workflow resume-assistant"]
+        route = spans["route_model"]
+        self.assertNotIn("gen_ai.operation.name", route.attributes)
+        for key in ("app.route.model", "app.route.reason"):
+            with self.subTest(key=key):
+                self.assertEqual(workflow.attributes[key], route.attributes[key])
+
+    def test_a_hang_up_mid_answer_still_records_the_tokens_used(self) -> None:
+        FakeAnthropic.messages_api = FakeStreamingMessages(
+            ["Dakota ", "leads AI work."], error_kind="cancel", error_at=1
+        )
+        try:
+            self.stream_turn()
+        except Exception:
+            pass  # the hang-up may surface as a transport error; that's fine
+        chat = self.spans_by_name()["chat"]
+        self.assertEqual(chat.attributes["error.type"], "cancelled")
+        self.assertIs(chat.attributes["app.usage.partial"], True)
+        # Input is exact (120 uncached + 3900 cache-read); output is the
+        # stream's placeholder, a floor for what was billed.
+        self.assertEqual(chat.attributes["gen_ai.usage.input_tokens"], 4020)
+        self.assertEqual(chat.attributes["gen_ai.usage.output_tokens"], 1)
+
+    def test_a_full_answer_is_not_marked_partial(self) -> None:
+        self.stream_turn()
+        self.assertNotIn("app.usage.partial", self.spans_by_name()["chat"].attributes)
+
     def test_the_conversation_id_is_hashed_never_the_live_session_id(self) -> None:
         session_id = self.stream_turn()
         workflow = self.spans_by_name()["invoke_workflow resume-assistant"]
@@ -204,6 +242,10 @@ class TestMcpTurnTrace(TracingTestCase):
         self.assertEqual(chat.parent.span_id, tool.context.span_id)
         self.assertIn("gen_ai.conversation.id", tool.attributes)
 
+    def test_the_routing_decision_is_on_the_tool_span(self) -> None:
+        self.ask()
+        self.assertIn("app.route.reason", self.only_tool_span().attributes)
+
     def test_the_session_id_never_appears_in_recorded_content(self) -> None:
         # Sent in the arguments and echoed in the result: hidden in both.
         self.capture(True)
@@ -216,6 +258,17 @@ class TestMcpTurnTrace(TracingTestCase):
             with self.subTest(key=key):
                 self.assertNotIn("session-1", attributes[key])
                 self.assertIn("<hidden>", attributes[key])
+
+
+class TestPartialUsage(unittest.TestCase):
+    def test_a_stream_cut_before_its_first_event_records_nothing(self) -> None:
+        stream = FakeStreamContext(["never sent"], None, 0)  # no event read yet
+        span = MagicMock()
+        with self.assertNoLogs("app.telemetry", "WARNING"):
+            with self.assertRaises(asyncio.CancelledError):
+                with telemetry.record_usage_if_cut_short(span, stream):
+                    raise asyncio.CancelledError()
+        span.set_attribute.assert_not_called()
 
 
 class TestRetrievalSpan(TracingTestCase):

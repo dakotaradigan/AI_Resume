@@ -28,6 +28,7 @@ from app.telemetry import (
     chat_span,
     record_chat_response,
     record_conversation,
+    record_usage_if_cut_short,
     record_workflow_output,
     start_workflow_span,
     traced_stream,
@@ -87,11 +88,12 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
                     system=prompt.system,
                     messages=build_api_messages(turn.history, prompt.user_text),
                 ) as stream:
-                    async for text in stream.text_stream:
-                        yield sse("delta", {"text": text})
-                        fit_map = _take_fit_map()
-                        if fit_map:
-                            yield sse("fitmap", fit_map)
+                    with record_usage_if_cut_short(span, stream):
+                        async for text in stream.text_stream:
+                            yield sse("delta", {"text": text})
+                            fit_map = _take_fit_map()
+                            if fit_map:
+                                yield sse("fitmap", fit_map)
                     final = await stream.get_final_message()
                 record_chat_response(span, final)
 

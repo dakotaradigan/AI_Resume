@@ -41,6 +41,7 @@ from app.telemetry import (
     chat_span,
     record_chat_response,
     record_conversation,
+    record_usage_if_cut_short,
     record_workflow_output,
     start_workflow_span,
     traced_stream,
@@ -165,9 +166,10 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                             system=system,
                             messages=build_api_messages(history, message),
                         ) as stream:
-                            async for text in stream.text_stream:
-                                streamed_any = True
-                                yield sse("delta", {"text": text})
+                            with record_usage_if_cut_short(span, stream):
+                                async for text in stream.text_stream:
+                                    streamed_any = True
+                                    yield sse("delta", {"text": text})
                             final = await stream.get_final_message()
                         record_chat_response(span, final)
                     used_model = attempt_model
