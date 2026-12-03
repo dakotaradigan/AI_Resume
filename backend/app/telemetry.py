@@ -28,6 +28,9 @@ only when OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true, always
 redacted and capped (safe_text). Everything else (models, tokens, timings,
 résumé source titles, refusals) is recorded whenever tracing is on.
 
+Spans are batched in memory; flush_tracing sends the last of them when the
+app shuts down.
+
 Tracing is a side channel: a failure in it may cost an attribute, never the
 caller's answer.
 """
@@ -154,6 +157,30 @@ def configure_tracing(settings: Settings) -> bool:
         "Tracing on: exporter=%s, content capture=%s", exporter_name, _capture_content
     )
     return True
+
+
+def flush_tracing(timeout_millis: int = 2_000) -> None:
+    """Send the spans still queued in the batch processor. Call on shutdown.
+
+    The SDK's own flush runs from an atexit hook, which can't be counted on.
+    uvicorn re-raises the stop signal once it has shut down. As PID 1 (the
+    container) the kernel ignores that signal and atexit runs; anywhere else
+    (a local run, a start command that leaves a shell in front of uvicorn)
+    the process ends on the signal and the last spans are lost. Where atexit
+    does run, its flush may wait up to 30 seconds, past the platform's stop
+    window. This flush runs either way and is capped at ``timeout_millis``.
+    """
+    provider = trace.get_tracer_provider()
+    # Only the SDK provider has force_flush; the no-op proxy used while
+    # tracing is off does not, and has nothing queued.
+    force_flush = getattr(provider, "force_flush", None)
+    if force_flush is None:
+        return
+    try:
+        if not force_flush(timeout_millis):
+            logger.warning("Span flush on shutdown timed out after %d ms", timeout_millis)
+    except Exception:
+        logger.warning("Span flush on shutdown failed", exc_info=True)
 
 
 # --- Content: what visitor text may leave the app -----------------------------

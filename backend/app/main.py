@@ -5,6 +5,8 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
+import pwd
 from pathlib import Path
 
 from analytics.analytics import prune_analytics
@@ -21,7 +23,7 @@ from app.request_context import RequestContextMiddleware
 from app.retrieval import initialize_rag
 from app.routes import admin, chat, feedback, health, jd_match, resume, unlock
 from app.session_store import get_session_store
-from app.telemetry import FASTAPI_TELEMETRY, configure_tracing
+from app.telemetry import FASTAPI_TELEMETRY, configure_tracing, flush_tracing
 
 logger = logging.getLogger(__name__)
 
@@ -40,6 +42,28 @@ async def _retention_loop(retention_days: int) -> None:
         if any(dropped.values()):
             logger.info("Analytics retention (%d days): dropped %s", retention_days, dropped)
         await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
+
+
+def _log_process_user() -> None:
+    """Log which user the app runs as, and warn when that is root.
+
+    The image's entrypoint (docker-entrypoint.sh) drops to appuser before the
+    app starts. A Railway Custom Start Command replaces that entrypoint, and
+    the app then runs as root without saying so; this line makes it visible
+    in the deploy logs. (POSIX only, like the fcntl locks in analytics.)
+    """
+    uid = os.geteuid()
+    try:
+        user = pwd.getpwuid(uid).pw_name
+    except KeyError:  # a uid with no passwd entry, e.g. docker run --user 4242
+        user = "unknown"
+    logger.info("Running as user %s (uid %d)", user, uid)
+    if uid == 0:
+        logger.warning(
+            "Running as root. The image's entrypoint drops to appuser, so "
+            "something replaced it: on Railway, clear Settings > Deploy > "
+            "Custom Start Command."
+        )
 
 
 def _log_startup_warnings(settings: Settings) -> None:
@@ -113,13 +137,20 @@ def build_app() -> FastAPI:
     async def lifespan(app: FastAPI):
         # The MCP session manager requires a running lifespan; the retention
         # task and the session store are stopped on shutdown.
+        _log_process_user()
         retention = asyncio.create_task(_retention_loop(settings.analytics_retention_days))
         async with mcp_server.session_manager.run():
             yield
-        retention.cancel()
-        with contextlib.suppress(asyncio.CancelledError):
-            await retention
-        await get_session_store().close()
+        try:
+            retention.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await retention
+            await get_session_store().close()
+        finally:
+            # Last, so the spans of the final requests are all queued. The
+            # SDK's exit-time flush is skipped when uvicorn isn't PID 1, and
+            # has no short cap when it does run (flush_tracing says why).
+            flush_tracing()
 
     app = FastAPI(
         title="Resume Assistant",
