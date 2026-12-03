@@ -298,8 +298,8 @@ async def route_model(
             logger.warning("TypeSafe router classification failed; using primary model")
             return settings.anthropic_model, "router-error"
         logger.info("Jev route p_complex=%.2f", p_complex)
-        # Lands on the route_model span (telemetry.route_span); a no-op when
-        # tracing is off.
+        # Lands on the route_model span, and route_span copies it to the
+        # turn's root span; a no-op when tracing is off.
         trace.get_current_span().set_attribute("app.route.p_complex", p_complex)
         if p_complex >= _ROUTE_COMPLEX_MIN_PROBABILITY:
             return settings.anthropic_model, "complex"

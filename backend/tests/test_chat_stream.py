@@ -77,6 +77,7 @@ class FakeStreamContext:
         self._error_kind = error_kind
         self._error_at = error_at
         self._usage = usage
+        self._sent: list[str] | None = None  # None until the first event
 
     async def __aenter__(self) -> "FakeStreamContext":
         return self
@@ -87,14 +88,30 @@ class FakeStreamContext:
     @property
     def text_stream(self):
         async def gen():
+            self._sent = []  # message_start: the SDK's snapshot now exists
             for idx, chunk in enumerate(self._chunks):
                 if self._error_kind is not None and idx == self._error_at:
                     if self._error_kind == "cancel":
                         raise asyncio.CancelledError()
                     raise AnthropicError("simulated mid-stream failure")
+                self._sent.append(chunk)
                 yield chunk
 
         return gen()
+
+    @property
+    def current_message_snapshot(self) -> SimpleNamespace:
+        # Like the SDK: unreadable before the first event; mid-stream it has
+        # message_start's usage (the real input count, a placeholder output
+        # count of 1) and the text sent so far.
+        assert self._sent is not None
+        usage = None
+        if self._usage is not None:
+            usage = SimpleNamespace(**{**vars(self._usage), "output_tokens": 1})
+        return SimpleNamespace(
+            content=[SimpleNamespace(type="text", text="".join(self._sent))],
+            usage=usage,
+        )
 
     async def get_final_message(self) -> SimpleNamespace:
         return SimpleNamespace(
