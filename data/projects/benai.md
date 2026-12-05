@@ -18,7 +18,7 @@ Built initial version at home to validate whether RAG architecture could effecti
 ### Phase 2: Production Scaling (Parametric Deployment)
 After validating the architecture, brought Ben AI to Parametric and scaled it for production use:
 - Hardened for enterprise reliability and security
-- Optimized for production workload (projected ~2,000 annual client inquiries)
+- Optimized for production workload (2,500+ client inquiries a year)
 - Added advanced features: iterative function calling, multi-benchmark comparisons
 - Integrated with existing advisor workflows
 - Built comprehensive error handling and logging
@@ -47,7 +47,7 @@ After validating the architecture, brought Ben AI to Parametric and scaled it fo
 
 ## Business Impact
 - **Time Savings**: Reduced advisor research from hours or days to <5 seconds per query
-- **Scale**: Projected to autonomously resolve ~2,000 client inquiries a year
+- **Scale**: Resolves 2,500+ client inquiries a year
 - **Response Time**: Client inquiries resolved in seconds instead of hours or days
 - **Internal Email Reduction**: Reduces internal email across teams that previously answered questions by hand
 - **Hours Saved**: ~2,000 hours a year saved across multiple teams that no longer search several sources manually
