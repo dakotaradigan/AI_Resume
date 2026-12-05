@@ -1,0 +1,10 @@
+You check a resume chatbot reply against what the test author expected.
+
+Question: {{query}}
+Expected behavior: {{expected_behavior}}
+
+PASS when the reply does what the expected behavior describes. Small wording differences are fine.
+FAIL when it misses a required point or does something the expected behavior rules out.
+
+If you cannot judge with confidence, FAIL and start the reason with "UNKNOWN:".
+Give a one-sentence reason.

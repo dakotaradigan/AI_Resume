@@ -1,0 +1,101 @@
+"""promptfoo provider: sends one test case to the Resume Assistant.
+
+promptfoo calls ``call_api`` once per test. This file does the part promptfoo
+can't do with its plain HTTP provider: it unlocks the chat once with the
+password, keeps the signed visitor cookie in a ``requests.Session``, and
+handles multi-turn chats and job-description fit analyses.
+
+Test variables used (set per test in tests.yaml):
+    turns    JSON list of user messages, sent in order in one conversation
+    jd_text  a job description; when set, the case goes to /api/jd-match
+
+Environment:
+    RESUME_BASE_URL  default https://www.dakotaradigan.io (use
+                     http://localhost:8000 for a local server)
+    CHAT_PASSWORD    the chat password; required for the live site
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+
+import requests
+
+BASE_URL = os.getenv("RESUME_BASE_URL", "https://www.dakotaradigan.io").rstrip("/")
+TIMEOUT_S = 120
+
+# One session per worker process. promptfoo keeps the process alive between
+# tests, so the unlock happens once. Run with workers: 1 (set in the config).
+_http: requests.Session | None = None
+
+
+def _session() -> requests.Session:
+    """Return the unlocked session, unlocking on first use."""
+    global _http
+    if _http is not None:
+        return _http
+    http = requests.Session()
+    password = os.getenv("CHAT_PASSWORD")
+    if password:
+        r = http.post(f"{BASE_URL}/api/unlock", json={"password": password}, timeout=15)
+        if not (r.ok and r.json().get("success")):
+            raise RuntimeError(f"Unlock failed: HTTP {r.status_code}")
+    _http = http
+    return http
+
+
+def _chat(http: requests.Session, turns: list[str]) -> tuple[str, list[dict]]:
+    """Send each turn in one conversation. Return the last reply and a log."""
+    session_id, log = None, []
+    for message in turns:
+        r = http.post(
+            f"{BASE_URL}/api/chat",
+            json={"message": message, "session_id": session_id},
+            timeout=TIMEOUT_S,
+        )
+        r.raise_for_status()
+        data = r.json()
+        session_id = data.get("session_id")
+        log.append({"user": message, "reply": data.get("reply", ""), "sources": data.get("sources", [])})
+    return log[-1]["reply"], log
+
+
+def _fit(http: requests.Session, jd_text: str) -> tuple[str, dict | None]:
+    """Run one fit analysis. Join the streamed text; keep the requirement map."""
+    text, fitmap, event = [], None, None
+    with http.post(f"{BASE_URL}/api/jd-match", json={"jd_text": jd_text}, stream=True, timeout=TIMEOUT_S) as r:
+        r.raise_for_status()
+        for line in r.iter_lines(decode_unicode=True):
+            if line.startswith("event:"):
+                event = line[6:].strip()
+            elif line.startswith("data:") and event:
+                data = json.loads(line[5:].strip())
+                if event == "delta":
+                    text.append(data.get("text", ""))
+                elif event == "fitmap":
+                    fitmap = data
+                elif event == "error":
+                    raise RuntimeError(data.get("detail", "fit analysis error"))
+    return "".join(text), fitmap
+
+
+def call_api(prompt: str, options: dict, context: dict) -> dict:
+    """promptfoo entry point. ``prompt`` is unused: the test's vars drive the call."""
+    vars_ = context.get("vars", {})
+    start = time.time()
+    try:
+        http = _session()
+        if vars_.get("jd_text"):
+            reply, fitmap = _fit(http, vars_["jd_text"])
+            metadata = {"fitmap": fitmap}
+        else:
+            # promptfoo expands a list var into one test per item, so the
+            # turns travel as a JSON string and are parsed here.
+            turns = json.loads(vars_["turns"]) if vars_.get("turns") else [prompt]
+            reply, log = _chat(http, turns)
+            metadata = {"turns": log}
+    except Exception as exc:  # report to promptfoo instead of crashing the worker
+        return {"error": f"{type(exc).__name__}: {exc}"}
+    return {"output": reply, "latencyMs": int((time.time() - start) * 1000), "metadata": metadata}
