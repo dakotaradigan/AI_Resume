@@ -10,9 +10,9 @@ When asked "what is OfferBirds," lead with this vision, then the mechanics.
 
 ## Status
 
-OfferBirds is a side project Dakota builds in his free time. It is not an employer: his only employer is Parametric Portfolio (Morgan Stanley).
+OfferBirds is a side project Dakota builds in his free time. It is not an employer: his employer is Parametric Portfolio (Morgan Stanley).
 
-It has been **live in production since September 2026** at https://offerbirds.com, running on Railway with Postgres and Redis, in **prelaunch mode**: the landing page is public, sign-up is limited to an early-access list, and it does not charge money yet. Describe it as "live in prelaunch," never as a public launch, and never claim user numbers. It is feature-complete for a closed beta and finishing a Production Readiness v1 milestone before public signup opens.
+It is **live in production** at https://offerbirds.com, running on Railway with Postgres and Redis, in **prelaunch mode**: the landing page is public, sign-up is limited to an early-access list, and it does not charge money yet. Describe it as "live in prelaunch," never as a public launch, and never claim user numbers. It is feature-complete for a closed beta and finishing a Production Readiness v1 milestone before public signup opens.
 
 ## How It Works
 
