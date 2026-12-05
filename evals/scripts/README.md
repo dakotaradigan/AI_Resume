@@ -8,6 +8,10 @@ Eval runner scripts and code-based graders live here. See
 - `run_retrieval_eval.py` — Hybrid-retrieval evaluator (hit-rate@k, recall@k,
   MRR, per-category results, and misses against an approved golden dataset)
 - `run_judges.py` — LLM judge executor (auto-discovers judges, runs them on responses)
+- `judge_datadog_traces.py` — Runs the same judges on real production turns pulled
+  from Datadog LLM Observability and, with `--submit`, sends verdicts back as
+  external evaluations (needs `DD_API_KEY`, `DD_APP_KEY`, `ANTHROPIC_API_KEY`).
+  Dry run by default. Offline tests: `test_judge_datadog_traces.py`
 - `build_review_xlsx.py` — Generate Excel for human review
 - `parse_review.py` — Parse human labels from Excel back to JSONL
 - `validate_judges.py` — Compare judge verdicts to human labels (TPR/TNR)
