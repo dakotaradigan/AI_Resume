@@ -37,7 +37,6 @@ from app.prompt_injection import detect_injection
 from app.retrieval import retrieve_rag_context
 from app.schemas import ChatRequest
 from app.session_store import SessionStore
-from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwargs
 from app.telemetry import (
     chat_span,
     record_chat_response,
@@ -48,6 +47,7 @@ from app.telemetry import (
     retrieval_span,
     route_span,
 )
+from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwargs
 
 logger = logging.getLogger(__name__)
 

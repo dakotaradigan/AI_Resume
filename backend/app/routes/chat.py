@@ -38,7 +38,6 @@ from app.llm import (
 )
 from app.schemas import ChatRequest, ChatResponse
 from app.session_store import get_session_store
-from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwargs
 from app.telemetry import (
     chat_span,
     record_chat_response,
@@ -50,6 +49,7 @@ from app.telemetry import (
     traced_stream,
     workflow_span,
 )
+from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwargs
 
 logger = logging.getLogger(__name__)
 
