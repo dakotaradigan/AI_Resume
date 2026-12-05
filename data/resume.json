@@ -105,6 +105,26 @@
         "Built SQL-based rule systems and Excel models to validate complex logic prior to implementation, reducing errors and provided onboarding metrics"
       ],
       "technologies": ["SQL", "Excel", "Team Leadership", "QA", "Operations"]
+    },
+    {
+      "company": "Parametric Portfolio (Morgan Stanley)",
+      "role": "Associate, Account Onboarding",
+      "duration": "Jul 2018 - Jul 2019",
+      "location": "Seattle, WA",
+      "type": "Full-time",
+      "description": "Client service and account onboarding.",
+      "achievements": [],
+      "technologies": ["Client Service"]
+    },
+    {
+      "company": "Parametric Portfolio (Morgan Stanley)",
+      "role": "Associate, Oversight Management",
+      "duration": "Jan 2018 - Jul 2018",
+      "location": "Seattle, WA",
+      "type": "Full-time",
+      "description": "First role at Parametric.",
+      "achievements": [],
+      "technologies": []
     }
   ],
 
