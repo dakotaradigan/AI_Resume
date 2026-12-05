@@ -25,6 +25,7 @@ import httpx
 from app.config import Settings
 from app.fit_matrix import build_fit_matrix
 from app.llm import typesafe_http_client
+from app.systemone import post_systemone
 
 logger = logging.getLogger(__name__)
 
@@ -309,14 +310,14 @@ async def _request_fit_map(
     """The requirement-map request itself: two questions per candidate line
     against the whole résumé. None on any failure."""
     try:
-        response = await client.post(
-            f"{settings.typesafe_base_url.rstrip('/')}/v1/systemone",
-            json=fit_map_payload(lines, resume_context, settings),
-            headers={"Authorization": f"Bearer {settings.typesafe_api_key}"},
+        body = await post_systemone(
+            client,
+            settings,
+            fit_map_payload(lines, resume_context, settings),
+            purpose="fit_map",
+            input_text="\n".join(lines),
             timeout=TIMEOUT_SECONDS,
         )
-        response.raise_for_status()
-        body = response.json()
     except asyncio.CancelledError:
         raise
     except Exception:

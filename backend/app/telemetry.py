@@ -17,6 +17,7 @@ LLM backend (Datadog LLM Observability) can draw one tree per turn:
     execute_tool <name>               one MCP tool call (the root for MCP callers)
       retrieval resume                the RAG search: query, documents, scores
       route_model                     which model, and why (APM only; copied to the root)
+        text_completion jev-latest    the router's TypeSafe Jev call: tokens, cost
       chat <model>                    one Claude call: tokens, cost, finish reason
 
 A workflow, not an agent: code runs the same steps every turn (retrieve,
@@ -54,7 +55,7 @@ from opentelemetry import context, trace
 from opentelemetry.trace import Span, SpanKind, StatusCode
 
 from app.config import Settings
-from app.llm import estimate_cost_usd, usage_record
+from app.llm import estimate_cost_usd, estimate_jev_cost_usd, usage_record
 from app.logging_setup import redact
 
 logger = logging.getLogger(__name__)
@@ -467,6 +468,74 @@ def _copy_route_attributes(route: Span, parent: Span) -> None:
 def record_route(span: Span, model_id: str, reason: str) -> None:
     span.set_attribute("app.route.model", model_id)
     span.set_attribute("app.route.reason", reason)
+
+
+# --- text_completion: one TypeSafe Jev call -------------------------------------
+
+
+@contextmanager
+def jev_span(purpose: str, model: str, input_text: str) -> Iterator[Span]:
+    """An LLM span around one TypeSafe System One request. Pass the parsed
+    response body to record_jev_response.
+
+    ``purpose`` says which feature asked: "route" (the model router),
+    "fit_map" or "fit_matrix" (the JD requirement map and its grid).
+    ``input_text`` is the visitor text Jev judged (the question, or the job
+    posting lines), recorded only with content capture on.
+
+    gen_ai.operation.name is what makes Datadog LLM Observability draw the
+    span as an LLM call, and so count it on the cost page. Jev returns typed
+    probabilities, not chat, so text_completion is the closest GenAI
+    operation; Datadog maps chat, text_completion and generate_content alike.
+    """
+    with _tracer.start_as_current_span(
+        f"text_completion {model}",
+        kind=SpanKind.CLIENT,
+        record_exception=False,
+        set_status_on_exception=False,
+    ) as span:
+        span.set_attribute("gen_ai.operation.name", "text_completion")
+        span.set_attribute("gen_ai.provider.name", "typesafe")
+        span.set_attribute("gen_ai.request.model", model)
+        span.set_attribute("app.jev.purpose", purpose)
+        _set_content(span, "gen_ai.input.messages", lambda: _messages_attribute("user", input_text))
+        try:
+            yield span
+        except BaseException as exc:
+            _mark_failed(span, exc)
+            raise
+
+
+@_side_channel
+def record_jev_response(span: Span, body: Any) -> None:
+    """Resolved model, tokens, cost and (with capture on) Jev's answers, from
+    one /v1/systemone response body.
+
+    The cost goes in gen_ai.usage.cost.amount, which Datadog keeps as the
+    span's cost (it has no TypeSafe prices of its own), and in
+    app.cost_usd_estimate, as on the chat span.
+    """
+    if not isinstance(body, dict):
+        return
+    model = body.get("model")
+    if isinstance(model, str):
+        span.set_attribute("gen_ai.response.model", model)  # e.g. jev-1.14.0
+    usage = body.get("usage")
+    if isinstance(usage, dict):
+        input_tokens = int(usage.get("input_tokens") or 0)
+        span.set_attribute("gen_ai.usage.input_tokens", input_tokens)
+        span.set_attribute("gen_ai.usage.output_tokens", int(usage.get("output_tokens") or 0))
+        cost = estimate_jev_cost_usd(input_tokens)
+        span.set_attribute("gen_ai.usage.cost.amount", cost)
+        span.set_attribute("gen_ai.usage.cost.currency", "USD")
+        span.set_attribute("app.cost_usd_estimate", cost)
+    _set_content(
+        span,
+        "gen_ai.output.messages",
+        lambda: _messages_attribute(
+            "assistant", json.dumps(body.get("answers"), ensure_ascii=False, default=str)
+        ),
+    )
 
 
 # --- chat: one Claude call ----------------------------------------------------
