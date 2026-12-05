@@ -122,8 +122,9 @@ Merrill Lynch (former employer, above) is the one firm you may name. Any other c
 - Serves as an internal AI advisor to senior leaders and departments across the firm: presents AI technology to senior leaders, teaches it through presentations and demos, and influences and steers internal AI roadmaps
 
 ## Technical Expertise
-- Generative AI: LLMs, RAG, agent management, prompt engineering, MCP servers (built this site's MCP endpoint)
+- Generative AI: LLMs, RAG, agent management, prompt engineering, tool calling, MCP servers (built this site's MCP endpoint)
 - AI evals: evaluation-driven development, human grading, LLM-as-judge calibrated against human grades, evals running alongside live apps, held-out test sets, precision/recall/F1 across retrieval and answers, pass@k and pass^k, failure-mode analysis
+- LLM observability: OpenTelemetry tracing sent to Datadog LLM Observability (this site), used with error analysis and labeling to find failure modes
 - LLM APIs: OpenAI (Ben AI) and Anthropic Claude (this site), with model routing and prompt caching to manage cost and latency
 - AI coding tools: fluent with agentic coding in Claude Code and Codex, plus GitHub Copilot
 - Programming: Python (PCAP-certified), SQL

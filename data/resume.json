@@ -156,7 +156,7 @@
     {
       "name": "Resume Assistant: AI-Powered Professional Portfolio",
       "tagline": "Interactive chatbot reimagining how recruiters discover talent through conversational AI",
-      "tech_stack": ["Claude (Opus 4.8 + Sonnet 5, Haiku router)", "SSE Streaming", "Hybrid RAG (Vector + Keyword Search)", "Qdrant Vector DB", "FastAPI", "Python", "OpenAI Embeddings", "MCP", "JavaScript", "Custom CSS"],
+      "tech_stack": ["Claude (Opus 4.8 + Sonnet 5, Haiku router)", "SSE Streaming", "Hybrid RAG (Vector + Keyword Search)", "Qdrant Vector DB", "FastAPI", "Python", "OpenAI Embeddings", "Tool Calling", "MCP", "OpenTelemetry", "Datadog LLM Observability", "JavaScript", "Custom CSS"],
       "description": "Built an AI-powered chatbot that transforms the traditional resume into an interactive conversation. Recruiters can ask natural language questions ('What's your AI experience?') and receive contextual answers powered by RAG architecture. The portfolio piece itself demonstrates the technical capabilities it showcases—proving AI/ML expertise through a working AI product.",
       "highlights": [
         "Reimagined professional discovery: shifted from passive document to interactive conversation",
@@ -164,13 +164,15 @@
         "Built search that finds relevant resume and project details by matching both keywords and the meaning of a recruiter’s question.",
         "Recruiter tools: paste-a-job-description fit analysis with honest gaps, screening-brief generator, and a password-gated PDF resume download",
         "Production hardening: server-minted HttpOnly visitor identity for quotas, atomic daily budgets, prompt-injection firewall, strict CSP, HMAC-anonymized analytics, CI test gate, Docker deploy",
-        "Open interfaces: /llms.txt rendered live from resume data and an MCP endpoint exposing a data-only get_resume tool",
+        "Open interfaces: /llms.txt rendered live from resume data and an MCP endpoint with get_resume, ask, and analyze_fit tools",
+        "Tool calling: a deterministic calculate_experience tool lets Claude do date math over the resume data instead of guessing years of experience",
+        "Observability and evals: OpenTelemetry traces every chat turn (retrieval, model routing, tool calls, model calls) into Datadog LLM Observability; error analysis on hand-labeled conversations drives LLM-as-judge evals and prompt fixes",
         "Warm editorial UI with dark mode and a custom CSS design system (no frameworks, no build step)"
       ],
       "problem_solved": "Traditional resumes are static, one-size-fits-all documents that force recruiters to linearly parse dense text, often missing relevant details. For candidates with diverse technical backgrounds, the best-fit information gets overlooked in seconds-long skims.",
       "impact": "Transforms resume experience from passive reading to interactive discovery. Demonstrates forward-thinking product development and provides working proof of AI/ML engineering expertise. Creates memorable differentiation and interview conversation starters.",
       "context": "Personal portfolio project deployed as public-facing chatbot accessible from LinkedIn profile",
-      "timeframe": "2024-2025",
+      "timeframe": "2024-Present",
       "repo_url": "",
       "demo_url": "",
       "images": [],
@@ -204,8 +206,9 @@
       "Investment Operations"
     ],
     "technical": [
-      "AI Product Development (LLMs, RAG, AI Agents, MCP Servers)",
-      "AI Evals (Human Grading, Calibrated LLM-as-Judge, Precision/Recall/F1, pass@k, pass^k)",
+      "AI Product Development (LLMs, RAG, AI Agents, Tool Calling, MCP Servers)",
+      "AI Evals (Error Analysis & Labeling, Human Grading, Calibrated LLM-as-Judge, Precision/Recall/F1, pass@k, pass^k)",
+      "LLM Observability & Tracing (OpenTelemetry, Datadog LLM Observability)",
       "LLM APIs & Optimization (OpenAI, Anthropic Claude, Model Routing, Prompt Caching)",
       "Agentic & AI-Assisted Coding (Claude Code, Codex, GitHub Copilot)",
       "Python & SQL",
