@@ -226,7 +226,7 @@ class TestAnalyzeFit(McpTestCase):
         self.assertEqual(history[0]["content"][0]["text"], JD_SENTINEL)
 
     def test_daily_jd_unit_binds_per_client_ip(self) -> None:
-        with self.build_client(self.trusted()) as client:  # jd_daily_limit defaults to 1
+        with self.build_client(self.trusted(jd_daily_limit=1)) as client:
             first = tool_result(mcp_call(client, "analyze_fit", {"job_description": REALISTIC_JD}, ip="203.0.113.9"))
             second = tool_result(mcp_call(client, "analyze_fit", {"job_description": REALISTIC_JD}, ip="203.0.113.9"))
             other = tool_result(mcp_call(client, "analyze_fit", {"job_description": REALISTIC_JD}, ip="203.0.113.10"))

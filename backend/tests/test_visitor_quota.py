@@ -187,7 +187,7 @@ class TestQuotaRekeyedToVisitor(VisitorQuotaTestCase):
     def test_jd_budget_keyed_to_visitor_not_session(self) -> None:
         jd = "Requirements: 5+ years of experience in product management, SQL. " * 5
         with (
-            self.build_client(make_settings()) as client,
+            self.build_client(dataclasses.replace(make_settings(), jd_daily_limit=1)) as client,
             patch.object(chat_service, "log_query"),
         ):
             # Default budget: ONE free analysis per visitor per day.

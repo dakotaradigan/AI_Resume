@@ -135,7 +135,7 @@ async def prepare_jd_turn(
 
     # Token-heavy endpoint: extra per-IP limit on top of the global one
     jd_rate_key = f"jd:{get_client_ip(request, settings)}"
-    if not await store.check_rate_limit(jd_rate_key, max_requests=3, window=600.0):
+    if not await store.check_rate_limit(jd_rate_key, max_requests=settings.jd_rate_limit_per_10min, window=600.0):
         await _reject("jd_rate_limited", HTTPException(
             status_code=429,
             detail="Too many fit analyses at once. Please wait a few minutes and try again.",
