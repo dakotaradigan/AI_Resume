@@ -5,6 +5,6 @@
   },
   "deploy": {
     "healthcheckPath": "/health",
-    "drainingSeconds": 10
+    "drainingSeconds": 15
   }
 }

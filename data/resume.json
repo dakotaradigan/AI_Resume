@@ -112,7 +112,7 @@
     {
       "name": "OfferBirds: Agent-Native Hiring Platform",
       "tagline": "Multi-tenant platform that turns any resume into a hosted AI agent",
-      "tech_stack": ["Python", "FastAPI", "PostgreSQL", "Alembic", "Redis", "Qdrant Vector DB", "Hybrid RAG (Vector + BM25)", "Anthropic Claude", "Plan-Aware Model Routing", "Prompt Caching", "MCP", "Docker", "Railway", "GitHub Actions"],
+      "tech_stack": ["Python", "FastAPI", "PostgreSQL", "Alembic", "Redis", "Qdrant Vector DB", "Hybrid RAG (Vector + Keyword Search)", "Anthropic Claude", "Plan-Aware Model Routing", "Prompt Caching", "MCP", "Docker", "Railway", "GitHub Actions"],
       "description": "Dakota's bet that agents change hiring itself. For decades hiring has run on static documents, and most AI hiring tools still just scan the same PDF faster. OfferBirds gives every candidate a hosted AI agent at their own handle that recruiters, and recruiters' own AI tools, can question directly: chat with it, run a job description against it for an honest fit analysis, or connect to it over MCP. It turns this resume site, a single-person proof of concept, into a multi-tenant product.",
       "highlights": [
         "Live in production on Railway since September 2026 at offerbirds.com, in prelaunch mode: public landing page, early-access signup list, no payments yet",
@@ -136,12 +136,12 @@
     {
       "name": "Resume Assistant: AI-Powered Professional Portfolio",
       "tagline": "Interactive chatbot reimagining how recruiters discover talent through conversational AI",
-      "tech_stack": ["Claude (Opus 4.8 + Sonnet 5, Haiku router)", "SSE Streaming", "Hybrid RAG (Vector + BM25)", "Qdrant Vector DB", "FastAPI", "Python", "OpenAI Embeddings", "MCP", "JavaScript", "Custom CSS"],
+      "tech_stack": ["Claude (Opus 4.8 + Sonnet 5, Haiku router)", "SSE Streaming", "Hybrid RAG (Vector + Keyword Search)", "Qdrant Vector DB", "FastAPI", "Python", "OpenAI Embeddings", "MCP", "JavaScript", "Custom CSS"],
       "description": "Built an AI-powered chatbot that transforms the traditional resume into an interactive conversation. Recruiters can ask natural language questions ('What's your AI experience?') and receive contextual answers powered by RAG architecture. The portfolio piece itself demonstrates the technical capabilities it showcases—proving AI/ML expertise through a working AI product.",
       "highlights": [
         "Reimagined professional discovery: shifted from passive document to interactive conversation",
         "Real token streaming over SSE with a live status timeline, plus a model router: a Haiku classifier sends simple lookups to Sonnet 5 and synthesis to Opus 4.8 with fail-safe fallback",
-        "Hybrid retrieval: dense vectors (Qdrant + OpenAI embeddings) fused with in-process BM25 via reciprocal rank fusion; initial owner-approved baseline (25-chunk corpus, 2026-07-19): hit-rate@4 0.886, MRR 0.838",
+        "Built search that finds relevant resume and project details by matching both keywords and the meaning of a recruiter’s question.",
         "Recruiter tools: paste-a-job-description fit analysis with honest gaps, screening-brief generator, and a password-gated PDF resume download",
         "Production hardening: server-minted HttpOnly visitor identity for quotas, atomic daily budgets, prompt-injection firewall, strict CSP, HMAC-anonymized analytics, CI test gate, Docker deploy",
         "Open interfaces: /llms.txt rendered live from resume data and an MCP endpoint exposing a data-only get_resume tool",
@@ -158,7 +158,7 @@
       "architecture_details": {
         "frontend": "JavaScript with custom CSS design system, markdown rendering, theme toggle, responsive layout",
         "backend": "FastAPI with session management, rate limiting, input validation, timeout protection",
-        "ai_orchestration": "Claude Opus 4.8 (complex) + Sonnet 5 (simple) picked by a Haiku classifier; hybrid RAG (Qdrant vectors + BM25, RRF fusion); direct SDK calls, no framework",
+        "ai_orchestration": "Claude Opus 4.8 (complex) + Sonnet 5 (simple) picked by a Haiku classifier; hybrid search using Qdrant vectors and keyword matches; direct SDK calls, no framework",
         "data_layer": "Vector Store (Qdrant) with semantic chunking + metadata tagging for intelligent retrieval",
         "core_capabilities": [
           "Hybrid Search - vector + keyword retrieval over resume and project docs, evaluated against a golden dataset",
@@ -190,7 +190,7 @@
       "Agentic & AI-Assisted Coding (Claude Code, Codex, GitHub Copilot)",
       "Python & SQL",
       "Data & Storage (Snowflake, AWS DynamoDB, AWS S3)",
-      "Search & Vector Databases (Hybrid Vector + BM25 Search, Qdrant, Pinecone)",
+      "Keyword and semantic search (Qdrant, Pinecone)",
       "API & Backend Systems (FastAPI, REST, WebSockets)",
       "System Design & Application Architecture",
       "Deployment & CI/CD (Docker, GitHub Actions, AWS, Railway, Vercel)",

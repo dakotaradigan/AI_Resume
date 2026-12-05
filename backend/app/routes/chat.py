@@ -31,6 +31,7 @@ from app.llm import (
     build_api_messages,
     make_anthropic_client,
     model_short_label,
+    prompt_fingerprint,
     router_short_label,
     sampling_kwargs,
     usage_record,
@@ -42,6 +43,7 @@ from app.telemetry import (
     chat_span,
     record_chat_response,
     record_conversation,
+    record_injection_signal,
     record_usage_if_cut_short,
     record_workflow_output,
     start_workflow_span,
@@ -132,6 +134,8 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
             await _refund_on_error()
             yield sse("error", {"detail": GENERIC_CHAT_ERROR})
             return
+        # The first system block is the instruction prompt (system_blocks).
+        prompt_version = prompt_fingerprint(system[0]["text"])
         yield sse("status", {
             "stage": "rag_search", "state": "done",
             "used_rag": used_rag, "sources": sources,
@@ -166,7 +170,8 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                     for round_index in range(MAX_TOOL_ROUNDS + 1):
                         round_text = ""
                         with chat_span(
-                            attempt_model, settings.anthropic_max_tokens, message
+                            attempt_model, settings.anthropic_max_tokens, message,
+                            prompt_version,
                         ) as span:
                             async with client.messages.stream(
                                 model=attempt_model,
@@ -221,6 +226,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 history_was_empty=not history, cache_key=cache_key,
                 model_id=used_model, route_reason=route_reason,
                 cacheable=had_text, usage=usage,
+                prompt_version=prompt_version,
             )
             record_workflow_output(turn_span, reply_text)
             yield sse("done", {
@@ -230,12 +236,12 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 "followups": followups, "quota_remaining": quota_remaining,
             })
         except asyncio.CancelledError:
-            # Client disconnected: the async with closes the upstream stream on
-            # unwind, and nothing is persisted. The reserved daily unit stays
-            # spent. The model call is already billed, and returning the unit
-            # let a caller read most of an answer, hang up, and never touch
-            # the daily budget.
-            logger.info("Client disconnected mid-stream; skipping persistence")
+            # The visitor hung up, or a shutdown outlasted its grace period:
+            # the async with closes the upstream stream on unwind, and nothing
+            # is persisted. The reserved daily unit stays spent. The model call
+            # is already billed, and returning the unit let a caller read most
+            # of an answer, hang up, and never touch the daily budget.
+            logger.info("Stream cancelled mid-answer; skipping persistence")
             raise
         except RateLimitError:
             logger.warning("Anthropic rate limit or spending cap hit")
@@ -254,6 +260,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
     # with the stream (traced_stream).
     turn_span = start_workflow_span("chat", message)
     record_conversation(turn_span, session_id, settings)
+    record_injection_signal(ctx.injection_rules, turn_span)
     streaming_response = StreamingResponse(
         traced_stream(turn_span, event_gen()),
         media_type="text/event-stream",

@@ -41,6 +41,7 @@ def log_query(
     route_reason: str = "",
     usage: dict[str, int] | None = None,
     cost_usd: float | None = None,
+    prompt_version: str = "",
 ) -> None:
     """
     Log a user query for analytics.
@@ -54,6 +55,8 @@ def log_query(
         usage: Token counts for the generation call (input, output, cache
             read, cache write), when the response carried them
         cost_usd: List-price estimate for that call (cost per route evals)
+        prompt_version: Fingerprint of the instruction prompt the call sent
+            (app.llm.prompt_fingerprint), to compare prompt edits
     """
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -69,6 +72,8 @@ def log_query(
         entry["usage"] = usage
     if cost_usd is not None:
         entry["cost_usd"] = cost_usd
+    if prompt_version:
+        entry["prompt_version"] = prompt_version
 
     try:
         with open(ANALYTICS_FILE, "a", encoding="utf-8") as f:

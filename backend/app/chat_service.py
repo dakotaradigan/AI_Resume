@@ -27,11 +27,13 @@ from app.llm import (
     build_api_messages,
     estimate_cost_usd,
     make_anthropic_client,
+    prompt_fingerprint,
     route_model,
     sampling_kwargs,
     system_blocks,
     usage_record,
 )
+from app.prompt_injection import detect_injection
 from app.retrieval import retrieve_rag_context
 from app.schemas import ChatRequest
 from app.session_store import SessionStore
@@ -39,6 +41,8 @@ from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwa
 from app.telemetry import (
     chat_span,
     record_chat_response,
+    record_injection_signal,
+    record_refusal,
     record_retrieval,
     record_route,
     retrieval_span,
@@ -132,6 +136,28 @@ class ChatTurnContext:
     visitor_id: str
     message: str
     conversation_key: str
+    # Prompt-injection rules the message matched (log-only, never blocks).
+    injection_rules: tuple[str, ...] = ()
+
+
+def log_refusal(
+    reason: str, status_code: int, request: Request, settings: Settings, visitor_id: str
+) -> None:
+    """Log one refused request as an event, and tag the current span.
+
+    ``reason`` is a fixed code, never visitor text, so a log query can count
+    refusals by kind: rate_limited, daily_budget, empty_message,
+    message_too_long, not_configured, free_limit, ip_daily_cap, and for fit
+    analyses jd_rate_limited, brief_without_analysis, jd_daily_limit. The
+    visitor id is hashed the way the analytics files hash ids; the live id
+    is what the visitor's cookie carries, so it never reaches the logs.
+    """
+    logger.info(
+        "Request refused: reason=%s status=%d path=%s visitor=%s",
+        reason, status_code, request.url.path,
+        anonymize_session_id(visitor_id, settings.session_hash_secret),
+    )
+    record_refusal(reason)
 
 
 async def run_chat_guardrails(
@@ -166,6 +192,7 @@ async def run_chat_guardrails(
         max_requests=settings.rate_limit_requests_per_minute
     )
     if not allowed:
+        log_refusal("rate_limited", 429, request, settings, visitor_id)
         raise HTTPException(
             status_code=429,
             detail=(
@@ -180,26 +207,30 @@ async def run_chat_guardrails(
     # The limit is env-tunable (DAILY_CONVERSATION_LIMIT on Railway).
     today = date.today().isoformat()
     if not await store.reserve_daily_conversation(today, settings.daily_conversation_limit):
+        log_refusal("daily_budget", 503, request, settings, visitor_id)
         raise HTTPException(status_code=503, detail=BUSY_MESSAGE)
 
     # Input bounds (before consuming chat quota). Any rejection below returns
     # the reserved daily unit — client errors must not consume budget.
-    async def _reject(exc: HTTPException) -> None:
+    async def _reject(reason: str, exc: HTTPException) -> None:
         await store.release_daily_conversation(today)
+        log_refusal(reason, exc.status_code, request, settings, visitor_id)
         raise exc
 
     message = (payload.message or "").strip()
     if not message:
-        await _reject(HTTPException(status_code=400, detail="Message cannot be empty."))
+        await _reject(
+            "empty_message", HTTPException(status_code=400, detail="Message cannot be empty.")
+        )
     limit_chars = max_chars or settings.max_user_message_chars
     if len(message) > limit_chars:
-        await _reject(HTTPException(
+        await _reject("message_too_long", HTTPException(
             status_code=413,
             detail=f"Message too long (max {limit_chars} characters).",
         ))
 
     if not settings.anthropic_api_key:
-        await _reject(HTTPException(
+        await _reject("not_configured", HTTPException(
             status_code=503,
             detail="Anthropic API key not configured. Set ANTHROPIC_API_KEY.",
         ))
@@ -225,7 +256,7 @@ async def run_chat_guardrails(
             visitor_id, settings.free_chat_limit
         )
         if not allowed:
-            await _reject(HTTPException(status_code=403, detail=reason))
+            await _reject("free_limit", HTTPException(status_code=403, detail=reason))
 
     # Hard per-IP daily cap on token-spending requests. Keyed to the client IP,
     # so it survives dropping/rotating the visitor cookie — no single IP can
@@ -249,12 +280,26 @@ async def run_chat_guardrails(
                 if consume_quota:
                     await store.release_chat_limit(visitor_id)
                 await _reject(
-                    HTTPException(status_code=403, detail=IP_DAILY_LIMIT_MESSAGE)
+                    "ip_daily_cap",
+                    HTTPException(status_code=403, detail=IP_DAILY_LIMIT_MESSAGE),
                 )
+
+    # Log-only: a match never blocks or changes the turn (prompt_injection.py).
+    # The scan runs after the length check, so its input is bounded. The
+    # conversation hash is the one the analytics row carries, so an operator
+    # can find the attempt in the export; the text itself is never logged.
+    injection_rules = detect_injection(message)
+    if injection_rules:
+        logger.warning(
+            "Possible prompt injection (logged, not blocked): rules=%s path=%s "
+            "conversation=%s",
+            ",".join(injection_rules), request.url.path,
+            anonymize_session_id(conversation_key, settings.session_hash_secret),
+        )
 
     return ChatTurnContext(
         session_id=session_id, visitor_id=visitor_id, message=message,
-        conversation_key=conversation_key,
+        conversation_key=conversation_key, injection_rules=injection_rules,
     )
 
 
@@ -369,6 +414,7 @@ async def persist_chat(
     route_reason: str = "",
     cacheable: bool = True,
     usage: dict[str, int] | None = None,
+    prompt_version: str = "",
 ) -> None:
     """Post-generation bookkeeping. reply_text must already be FOLLOWUPS-stripped.
     (The daily budget was reserved up front in the guardrails.)"""
@@ -385,9 +431,9 @@ async def persist_chat(
     cost_usd = estimate_cost_usd(model_id, usage) if usage and model_id else None
     if usage:
         logger.info(
-            "Model usage: model=%s route=%s input=%d cache_read=%d cache_write=%d "
-            "output=%d est_cost_usd=%s",
-            model_id, route_reason, usage["input_tokens"],
+            "Model usage: model=%s route=%s prompt=%s input=%d cache_read=%d "
+            "cache_write=%d output=%d est_cost_usd=%s",
+            model_id, route_reason, prompt_version or "-", usage["input_tokens"],
             usage["cache_read_input_tokens"], usage["cache_creation_input_tokens"],
             usage["output_tokens"], cost_usd,
         )
@@ -403,6 +449,7 @@ async def persist_chat(
         route_reason,
         usage=usage,
         cost_usd=cost_usd,
+        prompt_version=prompt_version,
     )
 
 
@@ -432,6 +479,8 @@ async def create_with_tools(
     messages: list[dict[str, Any]],
     user_text: str,
     settings: Settings,
+    *,
+    prompt_version: str = "",
 ) -> tuple[str, dict[str, int] | None]:
     """A non-streaming answer with the manual tool-use loop.
 
@@ -445,7 +494,9 @@ async def create_with_tools(
     texts: list[str] = []
     usage: dict[str, int] | None = None
     for round_index in range(MAX_TOOL_ROUNDS + 1):
-        with chat_span(model, settings.anthropic_max_tokens, user_text) as span:
+        with chat_span(
+            model, settings.anthropic_max_tokens, user_text, prompt_version
+        ) as span:
             response = await client.messages.create(
                 model=model,
                 max_tokens=settings.anthropic_max_tokens,
@@ -496,6 +547,9 @@ async def run_json_chat_turn(
     ctx = await run_chat_guardrails(payload, request, store, settings, visitor_id=visitor_id)
     session_id, message = ctx.session_id, ctx.message
     today = date.today().isoformat()
+    # The caller's span (the route's invoke_workflow, or the MCP tool's
+    # execute_tool) is the turn's root here.
+    record_injection_signal(ctx.injection_rules)
 
     async def _refund_on_error() -> None:
         # The visitor got an error, not an answer: return the reserved daily
@@ -530,6 +584,8 @@ async def run_json_chat_turn(
         logger.exception("Failed to load prompt or resume data")
         await _refund_on_error()
         raise HTTPException(status_code=500, detail=GENERIC_CHAT_ERROR) from exc
+    # The first system block is the instruction prompt (system_blocks).
+    prompt_version = prompt_fingerprint(system[0]["text"])
 
     # Same routed-model fallback as the streaming path: a failure on the
     # cheaper model retries once on the known-good primary model.
@@ -544,6 +600,7 @@ async def run_json_chat_turn(
                 reply_text, usage = await create_with_tools(
                     client, attempt_model, system,
                     build_api_messages(history, message), message, settings,
+                    prompt_version=prompt_version,
                 )
                 model_id = attempt_model
                 break
@@ -577,6 +634,7 @@ async def run_json_chat_turn(
         history_was_empty=not history, cache_key=cache_key,
         model_id=model_id, route_reason=route_reason,
         cacheable=had_text, usage=usage,
+        prompt_version=prompt_version,
     )
     return JsonChatResult(
         reply=reply_text, session_id=session_id, visitor_id=ctx.visitor_id,
