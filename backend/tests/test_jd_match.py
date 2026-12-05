@@ -177,7 +177,7 @@ class TestJDBudgets(JDMatchTestCase):
         self.assertEqual(sum(session_store._daily_conversation_count.values()), 1)
 
     def test_jd_ip_rate_limit(self) -> None:
-        settings = jd_settings(jd_daily_limit=50)
+        settings = jd_settings(jd_daily_limit=50, jd_rate_limit_per_10min=3)
         with self.build_client(settings) as client:
             for i in range(3):
                 self.assertEqual(

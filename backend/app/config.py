@@ -39,7 +39,7 @@ class Settings:
     typesafe_base_url: str = "https://api.typesafe.ai"
 
     # Scalability settings (configurable via environment variables)
-    rate_limit_requests_per_minute: int = 20  # Max requests per session per minute
+    rate_limit_requests_per_minute: int = 30  # Max requests per session per minute
     session_max_age_seconds: int = 3600  # 1 hour - sessions older than this are cleaned up
     api_timeout_seconds: float = 30.0  # Anthropic API timeout in seconds
     max_user_message_chars: int = 2000  # Prevent token exhaustion / abuse
@@ -57,17 +57,19 @@ class Settings:
 
     # Chat limit protection
     chat_password: str = ""  # Password to unlock unlimited chat access
-    free_chat_limit: int = 2  # Number of exchanges before requiring password
-    daily_conversation_limit: int = 200  # Global model-call budget per day (all visitors)
+    free_chat_limit: int = 20  # Number of exchanges before requiring password
+    daily_conversation_limit: int = 1000  # Global model-call budget per day (all visitors)
     # Hard per-client-IP daily cap on token-spending requests (chat + JD).
     # Survives cookie rotation, so no single IP can drain the global budget;
     # password-unlocked visitors bypass it. Only enforced when trust_proxy_headers
     # is true (else every visitor shares the proxy IP). 0 disables.
-    per_ip_daily_limit: int = 40
+    per_ip_daily_limit: int = 150
 
     # JD fit analysis ("Paste a job description")
     max_jd_chars: int = 15000  # Job descriptions are much longer than chat messages
-    jd_daily_limit: int = 1  # Free analyses per visitor per day; password unlocks more
+    jd_daily_limit: int = 3  # Free analyses per visitor per day; password unlocks more
+    # Burst cap per client IP on the token-heavy fit endpoint, password or not.
+    jd_rate_limit_per_10min: int = 10
     # The heat map's matrix tab: a second Jev request per analysis (one
     # question per requirement line and résumé part). False keeps the
     # requirement map and drops the matrix, and its cost.
@@ -156,7 +158,7 @@ def get_settings() -> Settings:
         data_dir=data_dir,
         # Scalability settings (use defaults if not set)
         rate_limit_requests_per_minute=_to_int(
-            os.getenv("RATE_LIMIT_REQUESTS_PER_MINUTE"), 20
+            os.getenv("RATE_LIMIT_REQUESTS_PER_MINUTE"), 30
         ),
         session_max_age_seconds=_to_int(os.getenv("SESSION_MAX_AGE_SECONDS"), 3600),
         api_timeout_seconds=_to_float(os.getenv("API_TIMEOUT_SECONDS"), 30.0),
@@ -170,11 +172,12 @@ def get_settings() -> Settings:
         ),
         # Chat limit protection
         chat_password=os.getenv("CHAT_PASSWORD", ""),
-        free_chat_limit=_to_int(os.getenv("FREE_CHAT_LIMIT"), 2),
-        daily_conversation_limit=_to_int(os.getenv("DAILY_CONVERSATION_LIMIT"), 200),
-        per_ip_daily_limit=_to_int(os.getenv("PER_IP_DAILY_LIMIT"), 40),
+        free_chat_limit=_to_int(os.getenv("FREE_CHAT_LIMIT"), 20),
+        daily_conversation_limit=_to_int(os.getenv("DAILY_CONVERSATION_LIMIT"), 1000),
+        per_ip_daily_limit=_to_int(os.getenv("PER_IP_DAILY_LIMIT"), 150),
         max_jd_chars=_to_int(os.getenv("MAX_JD_CHARS"), 15000),
-        jd_daily_limit=_to_int(os.getenv("JD_DAILY_LIMIT"), 1),
+        jd_daily_limit=_to_int(os.getenv("JD_DAILY_LIMIT"), 3),
+        jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),
         fit_matrix_enabled=_to_bool(os.getenv("FIT_MATRIX_ENABLED"), default=True),
         visitor_cookie_name=os.getenv("VISITOR_COOKIE_NAME", "resume_assistant_visitor_id"),
         visitor_ttl_seconds=_to_int(os.getenv("VISITOR_TTL_SECONDS"), 2592000),

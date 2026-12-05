@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# First promptfoo eval for the Resume Assistant (Phase 2 start, Dec 2026).
+# Runs the 51 Phase 1b cases against the live site and grades each reply
+# with code checks (asserts.py) and LLM judges (rubrics/*.txt).
+#
+# Run from the repo root:
+#   export CHAT_PASSWORD=...        # the site's chat password
+#   export ANTHROPIC_API_KEY=...    # for the LLM judges
+#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.yaml
+#   npx promptfoo@latest view
+#
+# STATUS: the LLM judges are UNVALIDATED. Treat their verdicts as hints until
+# we compare them with Dakota's labels (metadata.dakota_label on each test).
+
+description: Resume Assistant - Phase 1b cases (51)
+
+# The "prompt" is just the question. The provider reads the real input
+# (turns or jd_text) from the test vars, so this is only a label.
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://provider.py
+    label: resume-assistant-live
+    config:
+      workers: 1          # one process keeps one unlocked session
+
+defaultTest:
+  vars:
+    source_data: file://load_sources.py   # resume + system prompt + project notes
+  options:
+    # Judge model for every llm-rubric. Same model as the repo's judges.
+    provider:
+      id: anthropic:messages:claude-haiku-4-5-20251001
+      config:
+        temperature: 0
+
+evaluateOptions:
+  maxConcurrency: 1   # the site rate-limits; one request at a time
+  delay: 3000         # ms between tests (JD fit is the slowest, ~13 s)
+
+tests: file://tests.yaml
