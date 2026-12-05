@@ -70,7 +70,7 @@ class SelectCasesTests(unittest.TestCase):
 class EvalMetricTests(unittest.TestCase):
     def test_shape_matches_evaluations_api(self):
         case = jdt.span_to_case(make_span())
-        metric = jdt.to_eval_metric(case, "conciseness", {"verdict": "fail", "reason": "Too long"})
+        metric = jdt.to_eval_metric(case, "judge_conciseness", {"verdict": "fail", "reason": "Too long"})
         self.assertEqual(metric["label"], "judge_conciseness")
         self.assertEqual(metric["metric_type"], "categorical")
         self.assertEqual(metric["assessment"], "fail")

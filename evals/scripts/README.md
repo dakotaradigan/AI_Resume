@@ -12,6 +12,9 @@ Eval runner scripts and code-based graders live here. See
   from Datadog LLM Observability and, with `--submit`, sends verdicts back as
   external evaluations (needs `DD_API_KEY`, `DD_APP_KEY`, `ANTHROPIC_API_KEY`).
   Dry run by default. Offline tests: `test_judge_datadog_traces.py`
+- `tool_checks.py` — Code checks for the `calculate_experience` tool call
+  (selection, call success, result regression, answer uses the result), run by
+  `judge_datadog_traces.py` on every chat turn. Offline tests: `test_tool_checks.py`
 - `build_review_xlsx.py` — Generate Excel for human review
 - `parse_review.py` — Parse human labels from Excel back to JSONL
 - `validate_judges.py` — Compare judge verdicts to human labels (TPR/TNR)

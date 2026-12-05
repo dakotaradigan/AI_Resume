@@ -7,9 +7,11 @@ actually asked, using the same judge prompts in evals/judges/.
 
 Flow:
     1. PULL    root `invoke_workflow` spans (one per chat turn) from Datadog
-               LLM Observability, through the Export API.
+               LLM Observability, through the Export API, plus the tool-call
+               spans (calculate_experience) inside those turns.
     2. SELECT  which of those turns to judge (skip ones already judged).
-    3. JUDGE   each turn with every judge in evals/judges/ (Claude Haiku).
+    3. CHECK   every turn with the tool-call code checks (tool_checks.py).
+       JUDGE   selected turns with every judge in evals/judges/ (Claude Haiku).
     4. SAVE    verdicts locally in evals/results/ (gitignored: visitor text).
     5. SUBMIT  verdicts to Datadog as external evaluations (only with --submit),
                where they show on each trace and can drive dashboards/monitors.
@@ -55,12 +57,14 @@ from run_judges import (  # noqa: E402
     discover_judges,
     load_source_data,
 )
+from tool_checks import run_tool_checks  # noqa: E402
 
 ML_APP = "resume-assistant"
 ROOT_SPAN_NAME = f"invoke_workflow {ML_APP}"
 # Prefix keeps our labels together in Datadog and apart from built-in evals.
 # Labels must be ASCII letters, digits or underscores.
-LABEL_PREFIX = "judge_"
+LABEL_PREFIX = "judge_"   # LLM judges from evals/judges/
+CHECK_PREFIX = "check_"   # code checks from tool_checks.py
 HTTP_TIMEOUT = 30.0
 PAGE_SIZE = 50
 
@@ -79,12 +83,8 @@ def _require_env(*names: str) -> None:
         sys.exit(f"Missing environment variables: {', '.join(missing)}")
 
 
-def fetch_root_spans(hours: int, max_spans: int, env: str) -> list[dict]:
-    """Return root chat-turn spans from the last `hours`, newest first.
-
-    Filters server-side on ml_app, span kind, name and the env tag, then
-    keeps only real roots (parent_id "undefined") client-side.
-    """
+def search_spans(filters: dict, max_spans: int, hours: int) -> list[dict]:
+    """Page through the Export API's span search. Returns span attributes."""
     now = datetime.now(timezone.utc)
     headers = {
         "DD-API-KEY": os.environ["DD_API_KEY"],
@@ -99,9 +99,7 @@ def fetch_root_spans(hours: int, max_spans: int, env: str) -> list[dict]:
                     "from": (now - timedelta(hours=hours)).isoformat(),
                     "to": now.isoformat(),
                     "ml_app": ML_APP,
-                    "span_kind": "workflow",
-                    "span_name": ROOT_SPAN_NAME,
-                    "tags": {"env": env},
+                    **filters,
                 },
                 "page": {"limit": PAGE_SIZE},
                 "sort": "-timestamp",
@@ -116,15 +114,41 @@ def fetch_root_spans(hours: int, max_spans: int, env: str) -> list[dict]:
             resp = client.post(url, headers=headers, json=body)
             resp.raise_for_status()
             payload = resp.json()
-            for item in payload.get("data", []):
-                attrs = item.get("attributes", {})
-                if attrs.get("parent_id") in (None, "undefined"):
-                    spans.append(attrs)
+            spans.extend(item.get("attributes", {}) for item in payload.get("data", []))
             cursor = (payload.get("meta") or {}).get("page", {}).get("after")
             if not cursor or not payload.get("data"):
                 break
             body["data"]["attributes"]["page"]["cursor"] = cursor
     return spans[:max_spans]
+
+
+def fetch_root_spans(hours: int, max_spans: int, env: str) -> list[dict]:
+    """Root chat-turn spans from the last `hours`, newest first.
+
+    Filters server-side on span kind, name and the env tag, then keeps only
+    real roots (parent_id "undefined") client-side.
+    """
+    spans = search_spans(
+        {"span_kind": "workflow", "span_name": ROOT_SPAN_NAME, "tags": {"env": env}},
+        max_spans, hours,
+    )
+    return [s for s in spans if s.get("parent_id") in (None, "undefined")]
+
+
+def fetch_tool_spans_by_trace(hours: int, env: str) -> dict[str, list[dict]]:
+    """Tool-call spans (calculate_experience runs) grouped by trace id.
+
+    One search for the whole window instead of one per turn. Tool spans that
+    are themselves roots (MCP `ask` / `get_resume` calls) are left out: those
+    are turns, not tool calls inside a turn.
+    """
+    spans = search_spans({"span_kind": "tool", "tags": {"env": env}}, 2000, hours)
+    by_trace: dict[str, list[dict]] = {}
+    for span in sorted(spans, key=lambda s: s.get("start_ns") or 0):
+        if span.get("parent_id") in (None, "undefined"):
+            continue
+        by_trace.setdefault(span.get("trace_id"), []).append(span)
+    return by_trace
 
 
 def _tag_value(tags: list[str], key: str) -> str | None:
@@ -156,6 +180,8 @@ def span_to_case(span: dict) -> dict | None:
         "turn_kind": _tag_value(tags, "app.turn.kind"),
         "span_id": span["span_id"],
         "trace_id": join_trace_id(span),
+        "dd_trace_id": span.get("trace_id"),  # groups spans of one turn
+        "tool_spans": [],
         "start_ns": span.get("start_ns"),
         "already_judged": set((span.get("evaluation") or {}).keys()),
     }
@@ -198,7 +224,7 @@ def select_cases(cases: list[dict], judges: list[dict], limit: int) -> list[dict
 # 5. SUBMIT
 # --------------------------------------------------------------------------
 
-def to_eval_metric(case: dict, judge_name: str, verdict: dict) -> dict:
+def to_eval_metric(case: dict, label: str, verdict: dict) -> dict:
     """One verdict in the Evaluations API's shape.
 
     categorical value + assessment: Datadog shows pass/fail on the trace, and
@@ -210,11 +236,14 @@ def to_eval_metric(case: dict, judge_name: str, verdict: dict) -> dict:
         "ml_app": ML_APP,
         "timestamp_ms": int(time.time() * 1000),
         "metric_type": "categorical",
-        "label": LABEL_PREFIX + judge_name,
+        "label": label,
         "categorical_value": verdict["verdict"],
         "assessment": verdict["verdict"],
         "reasoning": verdict.get("reason", "")[:1000],
-        "tags": ["source:otel", "evaluator:repo_judge"],
+        "tags": [
+            "source:otel",
+            "evaluator:" + ("code_check" if label.startswith(CHECK_PREFIX) else "repo_judge"),
+        ],
     }
 
 
@@ -251,20 +280,41 @@ def main() -> None:
 
     # Pull extra so that skipping already-judged turns still fills the limit.
     spans = fetch_root_spans(args.hours, max_spans=args.limit * 4, env=args.env)
-    cases = [c for c in (span_to_case(s) for s in spans) if c]
-    cases = select_cases(cases, judges, args.limit)
-    print(f"Pulled {len(spans)} root spans; judging {len(cases)} turns "
-          f"with {[j['name'] for j in judges]}.")
-    if not cases:
-        return
+    tools_by_trace = fetch_tool_spans_by_trace(args.hours, env=args.env)
+    all_cases = [c for c in (span_to_case(s) for s in spans) if c and c["turn_kind"] == "chat"]
+    for case in all_cases:
+        case["tool_spans"] = tools_by_trace.get(case["dd_trace_id"], [])
+    judged_cases = select_cases(all_cases, judges, args.limit)
+    print(f"Pulled {len(spans)} root spans. Code checks on {len(all_cases)} chat turns; "
+          f"judging {len(judged_cases)} with {[j['name'] for j in judges]}.")
 
-    source_data = load_source_data() if any(j["needs_source_data"] for j in judges) else None
-    client = anthropic.Anthropic()
     RESULTS_DIR.mkdir(exist_ok=True)
     out_path = RESULTS_DIR / f"datadog_judge_run_{datetime.now():%Y-%m-%d_%H%M%S}.jsonl"
-
     metrics: list[dict] = []
-    for case in cases:
+
+    def record(case: dict, label: str, verdict: dict) -> None:
+        with open(out_path, "a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "span_id": case["span_id"], "label": label, "query": case["query"],
+                "verdict": verdict["verdict"], "reason": verdict.get("reason", ""),
+            }) + "\n")
+        print(f"  {verdict['verdict']:5s} | {label:24s} | {case['query'][:50]}")
+        # A judge error is our problem, not the bot's: don't record it as a fail.
+        if verdict["verdict"] in ("pass", "fail"):
+            metrics.append(to_eval_metric(case, label, verdict))
+
+    # Code checks: free and instant, so every chat turn gets them.
+    for case in all_cases:
+        checks = run_tool_checks(case["query"], case["response"], case["tool_spans"])
+        for name, result in checks.items():
+            label = CHECK_PREFIX + name
+            if label not in case["already_judged"]:
+                record(case, label, {"verdict": result, "reason": ""})
+
+    # LLM judges: cost money, so only the selected turns.
+    source_data = load_source_data() if any(j["needs_source_data"] for j in judges) else None
+    client = anthropic.Anthropic() if judged_cases else None
+    for case in judged_cases:
         for judge in judges:
             label = LABEL_PREFIX + judge["name"]
             if label in case["already_judged"]:
@@ -272,17 +322,7 @@ def main() -> None:
             message = build_judge_message(
                 judge, case, source_data if judge["needs_source_data"] else None
             )
-            verdict = call_judge(client, judge, message)
-            with open(out_path, "a", encoding="utf-8") as f:
-                f.write(json.dumps({
-                    "span_id": case["span_id"], "judge": judge["name"],
-                    "query": case["query"], "verdict": verdict["verdict"],
-                    "reason": verdict.get("reason", ""),
-                }) + "\n")
-            print(f"  {verdict['verdict']:5s} | {judge['name']:18s} | {case['query'][:50]}")
-            # A judge error is our problem, not the bot's: don't record it as a fail.
-            if verdict["verdict"] in ("pass", "fail"):
-                metrics.append(to_eval_metric(case, judge["name"], verdict))
+            record(case, label, call_judge(client, judge, message))
 
     print(f"\nLocal results: {out_path}")
     if args.submit:
