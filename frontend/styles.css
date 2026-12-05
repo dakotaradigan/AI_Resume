@@ -1605,6 +1605,7 @@ body.chat-open { overflow: hidden; }
 }
 
 .mcp-steps-list strong { color: var(--ink); font-weight: 600; }
+.mcp-steps-list code { color: var(--ink); font-family: var(--font-mono); font-size: 12.5px; overflow-wrap: anywhere; }
 
 .mcp-steps-note {
   margin: 0;

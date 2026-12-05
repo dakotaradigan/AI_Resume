@@ -1,0 +1,14 @@
+{
+  "name": "dakota-radigan",
+  "description": "Dakota Radigan's AI resume as a Claude plugin.",
+  "owner": {
+    "name": "Dakota Radigan"
+  },
+  "plugins": [
+    {
+      "name": "dakota",
+      "source": "./plugins/dakota",
+      "description": "Talk with Dakota Radigan's AI resume. Type /dakota to ask about experience and projects, or check fit for a role."
+    }
+  ]
+}

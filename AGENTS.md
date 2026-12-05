@@ -45,6 +45,11 @@ Frontend:
   Twitter tags in both pages; regenerate with `scripts/build_share_card.py`
   after changing the name, kicker, or tagline.
 
+Claude plugin:
+- `.claude-plugin/marketplace.json`: the marketplace (`dakota-radigan`) that makes this repo installable from Claude (Customize → Plugins → Add → Add marketplace → `dakotaradigan/AI_Resume`) and Claude Code (`/plugin install dakota --marketplace dakotaradigan/AI_Resume`).
+- `plugins/dakota/`: the plugin. `.mcp.json` points at the live `/mcp` endpoint; `skills/dakota/SKILL.md` is the `/dakota` command. `plugin.json` has no `version` on purpose: installs track the commit, so skill edits reach users without a bump. Validate with `claude plugin validate .` and `claude plugin validate ./plugins/dakota`.
+- Keep the setup steps in `frontend/index.html` (`#mcp`) and `frontend/how-it-works.html` (`#connect-mcp`) in step with the plugin and with Claude's current menus.
+
 Data and evals:
 - `data/resume.json`: structured public resume source data.
 - `data/system_prompt.txt`: system prompt used for chat responses.

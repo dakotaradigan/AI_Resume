@@ -1,0 +1,10 @@
+{
+  "name": "dakota",
+  "description": "Talk with Dakota Radigan's AI resume. Type /dakota to ask about experience and projects, or check fit for a role.",
+  "author": {
+    "name": "Dakota Radigan",
+    "url": "https://www.dakotaradigan.io"
+  },
+  "homepage": "https://www.dakotaradigan.io/how-it-works.html#connect-mcp",
+  "repository": "https://github.com/dakotaradigan/AI_Resume"
+}

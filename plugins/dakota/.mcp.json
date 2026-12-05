@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "dakota-resume": {
+      "type": "http",
+      "url": "https://www.dakotaradigan.io/mcp"
+    }
+  }
+}
