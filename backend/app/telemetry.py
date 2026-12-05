@@ -18,10 +18,13 @@ LLM backend (Datadog LLM Observability) can draw one tree per turn:
       retrieval resume                the RAG search: query, documents, scores
       route_model                     which model, and why (APM only; copied to the root)
       chat <model>                    one Claude call: tokens, cost, finish reason
+      execute_tool calculate_experience  a tool Claude called (chat turns, app/tools.py)
+      chat <model>                    the call after the tool, which writes the answer
 
-A workflow, not an agent: code runs the same steps every turn (retrieve,
-route, answer); Claude is given no tools and chooses nothing. If it is ever
-given tools, the root becomes invoke_agent and each call an execute_tool span.
+Still a workflow at the root: code runs the same steps every turn
+(retrieve, route, answer), and Claude's only choice is whether to call one
+deterministic tool, at most MAX_TOOL_ROUNDS times. The root keeps its name
+so trace queries and evals that look for invoke_workflow keep working.
 
 Visitor content (questions, replies, tool arguments and results) is recorded
 only when OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true, always

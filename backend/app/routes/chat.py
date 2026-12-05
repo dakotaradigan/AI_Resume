@@ -37,6 +37,7 @@ from app.llm import (
 )
 from app.schemas import ChatRequest, ChatResponse
 from app.session_store import get_session_store
+from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwargs
 from app.telemetry import (
     chat_span,
     record_chat_response,
@@ -151,27 +152,53 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
             candidate_models.append(settings.anthropic_model)
 
         try:
-            final = None
             used_model = model_id
             for attempt_index, attempt_model in enumerate(candidate_models):
                 streamed_any = False
+                texts: list[str] = []
+                usage = None
+                messages = build_api_messages(history, message)
                 try:
-                    with chat_span(
-                        attempt_model, settings.anthropic_max_tokens, message
-                    ) as span:
-                        async with client.messages.stream(
-                            model=attempt_model,
-                            max_tokens=settings.anthropic_max_tokens,
-                            **sampling_kwargs(attempt_model, 0.1),
-                            system=system,
-                            messages=build_api_messages(history, message),
-                        ) as stream:
-                            with record_usage_if_cut_short(span, stream):
-                                async for text in stream.text_stream:
-                                    streamed_any = True
-                                    yield sse("delta", {"text": text})
-                            final = await stream.get_final_message()
-                        record_chat_response(span, final)
+                    # The manual tool-use loop: each request is one chat span.
+                    # When Claude stops to call a tool, run it (an execute_tool
+                    # span, between chunks so the turn's root is its parent),
+                    # send the result back, and stream the next request.
+                    for round_index in range(MAX_TOOL_ROUNDS + 1):
+                        round_text = ""
+                        with chat_span(
+                            attempt_model, settings.anthropic_max_tokens, message
+                        ) as span:
+                            async with client.messages.stream(
+                                model=attempt_model,
+                                max_tokens=settings.anthropic_max_tokens,
+                                **sampling_kwargs(attempt_model, 0.1),
+                                **tool_round_kwargs(round_index),
+                                system=system,
+                                messages=messages,
+                            ) as stream:
+                                with record_usage_if_cut_short(span, stream):
+                                    async for text in stream.text_stream:
+                                        if not round_text and texts:
+                                            # New round after earlier text:
+                                            # keep the two apart on screen.
+                                            yield sse("delta", {"text": "\n\n"})
+                                        streamed_any = True
+                                        round_text += text
+                                        yield sse("delta", {"text": text})
+                                final = await stream.get_final_message()
+                            record_chat_response(span, final)
+                        usage = add_usage(usage, usage_record(final))
+                        final_text = "".join(
+                            b.text for b in final.content if b.type == "text"
+                        )
+                        if final_text:
+                            texts.append(final_text)
+                        if getattr(final, "stop_reason", None) != "tool_use":
+                            break
+                        messages.append({"role": "assistant", "content": final.content})
+                        messages.append(
+                            {"role": "user", "content": run_tool_calls(final.content)}
+                        )
                     used_model = attempt_model
                     break
                 except AnthropicError:
@@ -183,9 +210,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                         attempt_model,
                     )
 
-            reply_text = "".join(
-                block.text for block in final.content if block.type == "text"
-            )
+            reply_text = "\n\n".join(texts)
             had_text = bool(reply_text)
             if not reply_text:
                 reply_text = EMPTY_REPLY_FALLBACK
@@ -195,7 +220,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 store, settings, ctx.conversation_key, message, reply_text,
                 history_was_empty=not history, cache_key=cache_key,
                 model_id=used_model, route_reason=route_reason,
-                cacheable=had_text, usage=usage_record(final),
+                cacheable=had_text, usage=usage,
             )
             record_workflow_output(turn_span, reply_text)
             yield sse("done", {
