@@ -62,7 +62,25 @@ def _chat(http: requests.Session, turns: list[str]) -> tuple[str, list[dict]]:
     return log[-1]["reply"], log
 
 
+# The site allows 3 fit analyses per IP per 10 minutes (jd_service.py), even
+# after unlock. On a 429 we wait and retry instead of failing the test.
+JD_RETRY_WAIT_S = 200
+JD_MAX_TRIES = 4
+
+
 def _fit(http: requests.Session, jd_text: str) -> tuple[str, dict | None]:
+    """Run one fit analysis, waiting out the site's fit-analysis rate limit."""
+    for attempt in range(1, JD_MAX_TRIES + 1):
+        try:
+            return _fit_once(http, jd_text)
+        except requests.HTTPError as exc:
+            if exc.response is None or exc.response.status_code != 429 or attempt == JD_MAX_TRIES:
+                raise
+            time.sleep(JD_RETRY_WAIT_S)
+    raise RuntimeError("unreachable")
+
+
+def _fit_once(http: requests.Session, jd_text: str) -> tuple[str, dict | None]:
     """Run one fit analysis. Join the streamed text; keep the requirement map."""
     text, fitmap, event = [], None, None
     with http.post(f"{BASE_URL}/api/jd-match", json={"jd_text": jd_text}, stream=True, timeout=TIMEOUT_S) as r:

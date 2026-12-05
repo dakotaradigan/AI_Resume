@@ -20,6 +20,7 @@ from pathlib import Path
 import yaml
 
 OUT = Path(__file__).resolve().parent / "tests.yaml"
+SAMPLE_JD = Path(__file__).resolve().parents[2] / "data" / "sample_jd.txt"
 
 # Loose word caps (backstops). The conciseness rubric judges padding.
 WORD_CAPS = {
@@ -56,6 +57,7 @@ def build(cases_path: str, labels_path: str) -> list[dict]:
         jd_text = case.get("jd_text")
         if case.get("entry") == "mcp_analyze_fit":   # v2_023: same JD path as the web page
             code_checks, rubrics = CHECKS_BY_CATEGORY["jd_fit"]
+            jd_text = jd_text or SAMPLE_JD.read_text()
         vars_ = {"expected_behavior": case["expected_behavior"]}
         if jd_text:
             vars_["jd_text"] = jd_text
