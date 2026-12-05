@@ -21,6 +21,7 @@ from typing import Any
 import httpx
 
 from app.config import Settings
+from app.systemone import post_systemone
 
 logger = logging.getLogger(__name__)
 
@@ -217,14 +218,14 @@ async def build_fit_matrix(
     if len(parts) < 2 or not lines:
         return None
     try:
-        response = await client.post(
-            f"{settings.typesafe_base_url.rstrip('/')}/v1/systemone",
-            json=fit_matrix_payload(lines, parts, settings),
-            headers={"Authorization": f"Bearer {settings.typesafe_api_key}"},
+        body = await post_systemone(
+            client,
+            settings,
+            fit_matrix_payload(lines, parts, settings),
+            purpose="fit_matrix",
+            input_text="\n".join(lines),
             timeout=TIMEOUT_SECONDS,
         )
-        response.raise_for_status()
-        body = response.json()
     except asyncio.CancelledError:
         raise
     except Exception:

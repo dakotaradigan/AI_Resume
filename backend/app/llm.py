@@ -109,6 +109,11 @@ _PRICES_PER_MTOK: tuple[tuple[str, float, float], ...] = (
 )
 _CACHE_READ_FACTOR = 0.1
 _CACHE_WRITE_FACTOR = 1.25
+
+# TypeSafe Jev list price as of 2026-12 (docs.typesafe.ai/models): $0.042 per
+# million input tokens; output tokens are free. Datadog has no price list for
+# TypeSafe, so the Jev span supplies this estimate itself.
+_JEV_USD_PER_MTOK_INPUT = 0.042
 USAGE_FIELDS = (
     "input_tokens",
     "output_tokens",
@@ -212,6 +217,12 @@ def estimate_cost_usd(model_id: str, usage: dict[str, int]) -> float | None:
     return round(cost / 1_000_000, 6)
 
 
+def estimate_jev_cost_usd(input_tokens: int) -> float:
+    """List-price estimate for one TypeSafe System One call. Not rounded: a
+    router call costs a few millionths of a dollar."""
+    return input_tokens * _JEV_USD_PER_MTOK_INPUT / 1_000_000
+
+
 def sampling_kwargs(model_id: str, temperature: float) -> dict[str, Any]:
     """Sampling params for a messages call, omitted for models that reject them."""
     lowered = model_id.lower()
@@ -252,14 +263,19 @@ async def classify_with_typesafe(
     carry a probability for every label — callers treat all of those as
     "router unavailable".
     """
-    response = await http.post(
-        f"{settings.typesafe_base_url.rstrip('/')}/v1/systemone",
-        json=typesafe_route_payload(message, settings),
-        headers={"Authorization": f"Bearer {settings.typesafe_api_key}"},
+    # Imported here: app.telemetry imports this module, so a top-level import
+    # of app.systemone (which imports app.telemetry) would be circular.
+    from app.systemone import post_systemone
+
+    body = await post_systemone(
+        http,
+        settings,
+        typesafe_route_payload(message, settings),
+        purpose="route",
+        input_text=message,
         timeout=_ROUTE_TIMEOUT_SECONDS,
     )
-    response.raise_for_status()
-    answer = response.json()["answers"][_ROUTE_QUESTION_ID]
+    answer = body["answers"][_ROUTE_QUESTION_ID]
     probabilities = answer["probabilities"]
     missing = set(_ROUTE_CHOICES) - set(probabilities)
     if missing:
