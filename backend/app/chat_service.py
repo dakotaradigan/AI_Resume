@@ -47,6 +47,7 @@ from app.telemetry import (
     retrieval_span,
     route_span,
 )
+from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwargs
 
 logger = logging.getLogger(__name__)
 
@@ -471,6 +472,53 @@ async def persist_cached_reply(
 
 
 
+async def create_with_tools(
+    client: AsyncAnthropic,
+    model: str,
+    system: list[dict[str, Any]],
+    messages: list[dict[str, Any]],
+    user_text: str,
+    settings: Settings,
+    *,
+    prompt_version: str = "",
+) -> tuple[str, dict[str, int] | None]:
+    """A non-streaming answer with the manual tool-use loop.
+
+    Each request is one chat span. When Claude stops to call a tool, the
+    tool runs (an execute_tool span), its result goes back as a user turn,
+    and Claude is asked again. Returns the reply text from every round and
+    the summed token usage. The tool exchange stays inside this turn: only
+    the final reply is saved to the conversation history.
+    """
+    messages = list(messages)
+    texts: list[str] = []
+    usage: dict[str, int] | None = None
+    for round_index in range(MAX_TOOL_ROUNDS + 1):
+        with chat_span(
+            model, settings.anthropic_max_tokens, user_text, prompt_version
+        ) as span:
+            response = await client.messages.create(
+                model=model,
+                max_tokens=settings.anthropic_max_tokens,
+                **sampling_kwargs(model, 0.1),
+                **tool_round_kwargs(round_index),
+                system=system,
+                messages=messages,
+            )
+            record_chat_response(span, response)
+        usage = add_usage(usage, usage_record(response))
+        text = "".join(b.text for b in response.content if b.type == "text")
+        if text:
+            texts.append(text)
+        if getattr(response, "stop_reason", None) != "tool_use":
+            break
+        # Send back the whole assistant message (tool_use blocks, and any
+        # thinking blocks, unchanged), then the results in one user message.
+        messages.append({"role": "assistant", "content": response.content})
+        messages.append({"role": "user", "content": run_tool_calls(response.content)})
+    return "\n\n".join(texts), usage
+
+
 @dataclass(frozen=True)
 class JsonChatResult:
     reply: str
@@ -546,20 +594,14 @@ async def run_json_chat_turn(
         candidate_models.append(settings.anthropic_model)
 
     try:
-        api_response = None
+        reply_text, usage = None, None
         for attempt_index, attempt_model in enumerate(candidate_models):
             try:
-                with chat_span(
-                    attempt_model, settings.anthropic_max_tokens, message, prompt_version
-                ) as span:
-                    api_response = await client.messages.create(
-                        model=attempt_model,
-                        max_tokens=settings.anthropic_max_tokens,
-                        **sampling_kwargs(attempt_model, 0.1),
-                        system=system,
-                        messages=build_api_messages(history, message),
-                    )
-                    record_chat_response(span, api_response)
+                reply_text, usage = await create_with_tools(
+                    client, attempt_model, system,
+                    build_api_messages(history, message), message, settings,
+                    prompt_version=prompt_version,
+                )
                 model_id = attempt_model
                 break
             except AnthropicError:
@@ -569,9 +611,6 @@ async def run_json_chat_turn(
                     "Routed model %s failed; falling back to primary model",
                     attempt_model,
                 )
-        reply_text = "".join(
-            block.text for block in api_response.content if block.type == "text"
-        )
     except RateLimitError as exc:
         logger.warning("Anthropic rate limit or spending cap hit")
         await _refund_on_error()
@@ -594,7 +633,7 @@ async def run_json_chat_turn(
         store, settings, ctx.conversation_key, message, reply_text,
         history_was_empty=not history, cache_key=cache_key,
         model_id=model_id, route_reason=route_reason,
-        cacheable=had_text, usage=usage_record(api_response),
+        cacheable=had_text, usage=usage,
         prompt_version=prompt_version,
     )
     return JsonChatResult(
