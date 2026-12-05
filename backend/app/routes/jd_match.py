@@ -28,6 +28,7 @@ from app.telemetry import (
     chat_span,
     record_chat_response,
     record_conversation,
+    record_injection_signal,
     record_usage_if_cut_short,
     record_workflow_output,
     start_workflow_span,
@@ -79,7 +80,8 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
         client = make_anthropic_client(settings)
         try:
             with chat_span(
-                settings.anthropic_model, settings.anthropic_max_tokens, prompt.user_text
+                settings.anthropic_model, settings.anthropic_max_tokens, prompt.user_text,
+                prompt.version,
             ) as span:
                 async with client.messages.stream(
                     model=settings.anthropic_model,
@@ -109,7 +111,8 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
                 block.text for block in final.content if block.type == "text"
             )
             reply_text = await finish_jd_turn(
-                settings, turn, prompt.stored_user_text, reply_text, usage_record(final)
+                settings, turn, prompt.stored_user_text, reply_text, usage_record(final),
+                prompt.version,
             )
             record_workflow_output(turn_span, reply_text)
             yield sse("done", {
@@ -119,7 +122,8 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
             })
         except asyncio.CancelledError:
             # Both budget units stay spent (JDTurn.release_budgets says why).
-            logger.info("Client disconnected mid-analysis; skipping persistence")
+            # The visitor hung up, or a shutdown outlasted its grace period.
+            logger.info("Stream cancelled mid-analysis; skipping persistence")
             raise
         except RateLimitError:
             logger.warning("Anthropic rate limit or spending cap hit")
@@ -142,6 +146,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
     # the stream (traced_stream).
     turn_span = start_workflow_span("fit_analysis", turn.sanitized)
     record_conversation(turn_span, turn.session_id, settings)
+    record_injection_signal(turn.injection_rules, turn_span)
     streaming_response = StreamingResponse(
         traced_stream(turn_span, event_gen()),
         media_type="text/event-stream",

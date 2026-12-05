@@ -179,11 +179,10 @@ async def export_analytics(
     from analytics.analytics import ANALYTICS_FILE, FEEDBACK_FILE
 
     path = ANALYTICS_FILE if file == "queries" else FEEDBACK_FILE
-    if not path.exists():
-        return PlainTextResponse("", media_type="application/jsonl")
-    return PlainTextResponse(
-        path.read_text(encoding="utf-8"), media_type="application/jsonl"
-    )
+    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    # require_admin logged who asked; this line records what left the box.
+    logger.info("Admin analytics export: file=%s entries=%d", file, text.count("\n"))
+    return PlainTextResponse(text, media_type="application/jsonl")
 
 
 

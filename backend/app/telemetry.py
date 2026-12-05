@@ -28,6 +28,13 @@ only when OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true, always
 redacted and capped (safe_text). Everything else (models, tokens, timings,
 résumé source titles, refusals) is recorded whenever tracing is on.
 
+Guardrail signals ride on the spans too: app.refusal.reason on a refused
+request, app.guard.injection_* on a turn that looks like a prompt-injection
+attempt, and app.prompt.version on each chat span.
+
+Spans are batched in memory; flush_tracing sends the last of them when the
+app shuts down.
+
 Tracing is a side channel: a failure in it may cost an attribute, never the
 caller's answer.
 """
@@ -154,6 +161,30 @@ def configure_tracing(settings: Settings) -> bool:
         "Tracing on: exporter=%s, content capture=%s", exporter_name, _capture_content
     )
     return True
+
+
+def flush_tracing(timeout_millis: int = 2_000) -> None:
+    """Send the spans still queued in the batch processor. Call on shutdown.
+
+    The SDK's own flush runs from an atexit hook, which can't be counted on.
+    uvicorn re-raises the stop signal once it has shut down. As PID 1 (the
+    container) the kernel ignores that signal and atexit runs; anywhere else
+    (a local run, a start command that leaves a shell in front of uvicorn)
+    the process ends on the signal and the last spans are lost. Where atexit
+    does run, its flush may wait up to 30 seconds, past the platform's stop
+    window. This flush runs either way and is capped at ``timeout_millis``.
+    """
+    provider = trace.get_tracer_provider()
+    # Only the SDK provider has force_flush; the no-op proxy used while
+    # tracing is off does not, and has nothing queued.
+    force_flush = getattr(provider, "force_flush", None)
+    if force_flush is None:
+        return
+    try:
+        if not force_flush(timeout_millis):
+            logger.warning("Span flush on shutdown timed out after %d ms", timeout_millis)
+    except Exception:
+        logger.warning("Span flush on shutdown failed", exc_info=True)
 
 
 # --- Content: what visitor text may leave the app -----------------------------
@@ -308,6 +339,31 @@ def record_conversation(span: Span, session_id: str, settings: Settings) -> None
     )
 
 
+# --- Guardrail signals ---------------------------------------------------------
+
+
+@_side_channel
+def record_refusal(reason: str) -> None:
+    """Tag the current span with why the guardrails refused a request (a
+    fixed code from chat_service.log_refusal). For a streamed route that is
+    the request's server span; for the JSON route and MCP tools, the turn's
+    root."""
+    trace.get_current_span().set_attribute("app.refusal.reason", reason)
+
+
+@_side_channel
+def record_injection_signal(rules: tuple[str, ...], span: Span | None = None) -> None:
+    """Mark a turn whose input matched a prompt-injection heuristic
+    (prompt_injection.py): rule names only, never the text. ``span`` is the
+    turn's root; omitted, the current span."""
+    if not rules:
+        return
+    if span is None:
+        span = trace.get_current_span()
+    span.set_attribute("app.guard.injection_suspected", True)
+    span.set_attribute("app.guard.injection_rules", list(rules))
+
+
 # --- execute_tool: one MCP tool call ------------------------------------------
 
 
@@ -417,7 +473,9 @@ def record_route(span: Span, model_id: str, reason: str) -> None:
 
 
 @contextmanager
-def chat_span(model: str, max_tokens: int, user_text: str) -> Iterator[Span]:
+def chat_span(
+    model: str, max_tokens: int, user_text: str, prompt_version: str = ""
+) -> Iterator[Span]:
     """A chat span around one Anthropic messages call. Pass the response to
     record_chat_response.
 
@@ -426,12 +484,16 @@ def chat_span(model: str, max_tokens: int, user_text: str) -> Iterator[Span]:
     across a yield. It is still a child of the span current when it starts.
     Only the turn's newest user message is recorded, not the history (earlier
     turns are in their own spans, grouped by gen_ai.conversation.id).
+    ``prompt_version`` (llm.prompt_fingerprint) lets a query compare cost and
+    quality before and after a prompt edit.
     """
     span = _tracer.start_span(f"chat {model}", kind=SpanKind.CLIENT)
     span.set_attribute("gen_ai.operation.name", "chat")
     span.set_attribute("gen_ai.provider.name", "anthropic")
     span.set_attribute("gen_ai.request.model", model)
     span.set_attribute("gen_ai.request.max_tokens", max_tokens)
+    if prompt_version:
+        span.set_attribute("app.prompt.version", prompt_version)
     _set_content(span, "gen_ai.input.messages", lambda: _messages_attribute("user", user_text))
     try:
         yield span

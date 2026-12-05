@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import re
 from typing import Any
@@ -168,6 +169,20 @@ def system_blocks(
         context_block["cache_control"] = dict(_CACHE_MARKER)
     blocks.append(context_block)
     return blocks
+
+
+def prompt_fingerprint(*instructions: str) -> str:
+    """A 12-character version id for the instruction text a turn sends: the
+    system prompt, plus the JD prompt for a fit analysis.
+
+    A hash of the text, not a number someone bumps: it changes exactly when
+    a prompt file changes, so analytics rows, usage log lines and chat spans
+    can be grouped by the prompt that produced them (cost or eval scores
+    before and after an edit). The résumé context is left out: with RAG it
+    differs on every question.
+    """
+    digest = hashlib.sha256("\x00".join(instructions).encode("utf-8"))
+    return digest.hexdigest()[:12]
 
 
 def usage_record(message: Any) -> dict[str, int] | None:
