@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Judge validation: grade the replies Dakota labeled (no calls to the site).
+#   export ANTHROPIC_API_KEY=...
+#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.replay.yaml -o evals/results/replay.json
+#   python evals/promptfoo/compare_labels.py evals/results/replay.json
+# Needs evals/datasets/phase1b_labeled_replies.jsonl (or set REPLAY_FILE).
+
+description: Resume Assistant - judge validation on labeled replies
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://provider_replay.py
+    label: labeled-replies
+
+defaultTest:
+  vars:
+    source_data: file://load_sources.py
+  options:
+    provider:
+      id: anthropic:messages:claude-haiku-4-5-20251001
+      config:
+        temperature: 0
+
+evaluateOptions:
+  maxConcurrency: 4   # no site calls here, only the judge model
+
+tests: file://tests.yaml

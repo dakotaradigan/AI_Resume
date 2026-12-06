@@ -6,11 +6,13 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 |---|---|
 | `promptfooconfig.yaml` | Entry point: provider, judge model, rate limits |
 | `provider.py` | Unlocks the chat, runs multi-turn chats and JD fit analyses |
-| `asserts.py` | Code checks (free, instant). Two are TODOs for Dakota |
+| `asserts.py` | Code checks (free, instant) |
 | `rubrics/*.txt` | LLM judge prompts. **Unvalidated** until checked against Dakota's labels |
 | `load_sources.py` | Gives the groundedness judge resume.json + system prompt + project notes |
 | `build_tests.py` | Rebuilds `tests.yaml` from the case and label JSONL files |
 | `tests.yaml` | Generated test cases, each with `metadata.dakota_label` |
+| `provider_replay.py` + `promptfooconfig.replay.yaml` | Grade saved, labeled replies instead of calling the site (judge validation) |
+| `compare_labels.py` | Scores every check against Dakota's labels (TPR/TNR) |
 
 ## Run it
 
@@ -28,3 +30,27 @@ Useful flags:
 - `--no-cache` forces fresh replies (promptfoo caches by default).
 
 A full run takes about 6-10 minutes because of the site's rate limit.
+
+## Validate the judges against Dakota's labels
+
+The live run grades NEW replies, but Dakota labeled the Dec 4 replies. To
+check whether a judge agrees with him, grade the replies he actually saw:
+
+```bash
+export ANTHROPIC_API_KEY=...
+# needs evals/datasets/phase1b_labeled_replies.jsonl (gitignored), or set REPLAY_FILE
+npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.replay.yaml -o evals/results/replay.json
+python evals/promptfoo/compare_labels.py evals/results/replay.json
+```
+
+Code checks on the 50 labeled replies (Dec 6, 2026):
+
+| Check | TPR | TNR |
+|---|---|---|
+| no_ai_cliches | 0.43 | 0.92 |
+| no_followups_line | 0.07 | 1.00 |
+| no_prose_followup | 0.08 | 1.00 |
+| word_cap | 0.33 | 1.00 |
+
+Each code check targets one failure mode, so a low TPR is expected; the
+LLM judges must cover the rest. Judge scores: not measured yet.

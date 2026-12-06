@@ -8,8 +8,8 @@ promptfoo picks the function named after the colon in the YAML, for example
 These map to the Phase 1b failure modes (Dec 4, 2026, Dakota's labels):
     no_followups_line   FOLLOWUPS line leaked into a fit reply (case v2_020)
     word_cap            verbose or padded (7 fails); a backstop, not the judge
-    no_prose_followup   "Want me to ...?" endings (case v2_050)   <- TODO: Dakota
-    no_ai_cliches       AI-cliche or off-putting phrasing (6 fails) <- TODO: Dakota
+    no_prose_followup   "Want me to ...?" endings (case v2_050)
+    no_ai_cliches       AI-cliche or off-putting phrasing (6 fails)
 """
 
 from __future__ import annotations
@@ -43,6 +43,10 @@ def word_cap(output: str, context: dict) -> dict:
     return _result(words <= cap, f"{words} words (cap {cap})")
 
 
+OFFER_PHRASES = ("want me to", "would you like", "shall i", "should i",
+                 "do you want", "happy to", "let me know if", "interested in")
+
+
 def no_prose_followup(output: str, context: dict) -> dict:
     """Fail if the reply ends with a prose offer like "Want me to ...?".
 
@@ -50,35 +54,33 @@ def no_prose_followup(output: str, context: dict) -> dict:
     Example fail (case v2_050): "...Want me to point you at the kind of work
     that matches his current level?"
 
-    TODO (Dakota): write this check, about 5-8 lines.
-      1. Take the last sentence: split ``output.strip()`` on sentence ends
-         (re.split(r"(?<=[.!?])\\s+", ...)) and keep the last piece.
-      2. Decide which openers count as an offer. Start with a list like
-         ["want me to", "would you like", "happy to", "shall i", "let me know if"].
-      3. Fail if the last sentence ends with "?" and starts with (or contains)
-         one of them. Lowercase before comparing.
-      4. Return _result(passed, reason) with the sentence in the reason.
-    Trade-off to think about: "happy to dig into..." without a "?" is a
-    statement, not a question. Should it fail? Your labels passed several.
+    Only a closing QUESTION counts. "Happy to dig into his projects." is a
+    statement, and Dakota passed several replies that end that way.
     """
-    return {"pass": True, "score": 1.0, "reason": "TODO: no_prose_followup not written yet"}
+    sentences = re.split(r"(?<=[.!?])\s+", output.strip())
+    last = sentences[-1].strip() if sentences else ""
+    is_offer = last.endswith("?") and any(p in last.lower() for p in OFFER_PHRASES)
+    return _result(not is_offer, f"Ends with a prose offer: {last!r}" if is_offer else "No prose offer at the end")
+
+
+# Phrases Dakota flagged in Phase 1b (Dec 2026). Keep this list short and
+# certain: the tone rubric catches the cliches a list can't predict.
+CLICHE_PATTERNS = {
+    "not just X": r"\b(?:not|isn't|aren't|wasn't) just\b",
+    "Yep": r"\byep\b",
+    "I'm not going to": r"\bI'?m not going to\b",
+    "overqualified": r"\boverqualified\b",
+    "reshapes a quarter": r"\breshapes? a quarter\b",
+}
 
 
 def no_ai_cliches(output: str, context: dict) -> dict:
     """Fail on phrases Dakota flagged as AI-sounding, corny or off-putting.
 
-    From the Phase 1b notes: "not just X", "he's not just", "Yep",
-    "I'm not going to", "overqualified", "that's a banana bread recipe!".
-
-    TODO (Dakota): write this check, about 6-10 lines.
-      1. Build a list of regex patterns, one per phrase. Use \\b word
-         boundaries so "yep" doesn't match inside another word, and
-         re.IGNORECASE.
-         Hint: r"\\bnot just\\b" catches "not just a chatbot".
-      2. Collect every pattern that matches ``output``.
-      3. Pass if none matched; otherwise fail and list the matches in reason.
-    Trade-off to think about: a phrase list is fast and cheap but brittle:
-    it misses new cliches and can flag a fine sentence. That's why the tone
-    rubric (an LLM judge) runs beside it. Keep this list short and certain.
+    Trade-off: a phrase list is fast and cheap but brittle. It misses new
+    cliches and can flag a fine sentence, which is why the tone rubric (an
+    LLM judge) runs beside it.
     """
-    return {"pass": True, "score": 1.0, "reason": "TODO: no_ai_cliches not written yet"}
+    found = [name for name, pattern in CLICHE_PATTERNS.items()
+             if re.search(pattern, output, flags=re.IGNORECASE)]
+    return _result(not found, f"Flagged phrases: {', '.join(found)}" if found else "No flagged phrases")

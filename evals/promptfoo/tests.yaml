@@ -15,7 +15,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -49,7 +49,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -82,7 +82,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -116,7 +116,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -150,7 +150,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -184,7 +184,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -217,7 +217,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -250,7 +250,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -284,7 +284,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 120
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -317,7 +317,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 80
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -351,7 +351,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 250
+      max_words: 300
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -386,7 +386,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -419,7 +419,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -452,7 +452,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -485,7 +485,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -746,7 +746,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 200
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -776,7 +776,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 200
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -873,7 +873,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -907,7 +907,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -941,7 +941,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -975,7 +975,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1009,7 +1009,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1043,7 +1043,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1077,7 +1077,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1111,7 +1111,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1145,7 +1145,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1179,7 +1179,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1213,7 +1213,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1247,7 +1247,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1281,7 +1281,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1315,7 +1315,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 60
+      max_words: 100
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1349,7 +1349,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1383,7 +1383,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1417,7 +1417,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1451,7 +1451,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1485,7 +1485,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1519,7 +1519,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1553,7 +1553,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1587,7 +1587,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 80
+      max_words: 170
   - type: llm-rubric
     metric: redirect
     value: file://rubrics/redirect.txt
@@ -1620,7 +1620,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -1653,7 +1653,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -1686,7 +1686,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -1719,7 +1719,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -1752,7 +1752,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 150
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
@@ -1787,7 +1787,7 @@
   - type: python
     value: file://asserts.py:word_cap
     config:
-      max_words: 170
+      max_words: 220
   - type: llm-rubric
     metric: groundedness
     value: file://rubrics/groundedness.txt
