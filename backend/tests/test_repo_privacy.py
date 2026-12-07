@@ -17,6 +17,8 @@ EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 PHONE = re.compile(r"(?<!\w)\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?!\w)")
 # Placeholder domains used in docs and tests (RFC 2606).
 SAFE_DOMAINS = (".test", "example.com", "example.org", "anthropic.com")
+# 555-0100 to 555-0199 are reserved fictional numbers, safe for tests.
+FICTIONAL_PHONE = re.compile(r"555[\s.-]?01\d\d$")
 
 
 def tracked_files(*paths: str) -> list[str]:
@@ -46,7 +48,8 @@ class RepoPrivacyTests(unittest.TestCase):
                 low = email.lower()
                 if low not in PUBLIC_EMAILS and not low.endswith(SAFE_DOMAINS):
                     hits.append(f"{rel}: {email}")
-            hits += [f"{rel}: phone-like {m}" for m in PHONE.findall(text)]
+            hits += [f"{rel}: phone-like {m}" for m in PHONE.findall(text)
+                     if not FICTIONAL_PHONE.search(m)]
         self.assertEqual(hits, [], "Mask or remove personal data before committing.")
 
 

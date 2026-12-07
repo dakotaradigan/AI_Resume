@@ -14,7 +14,7 @@ from redact import redact_pii  # noqa: E402
 
 class RedactTests(unittest.TestCase):
     def test_masks_visitor_email_keeps_dakotas(self):
-        out = redact_pii("I'm jane.doe@acme.io, or email dakotaradigan@gmail.com")
+        out = redact_pii("I'm jane.doe@example.com, or email dakotaradigan@gmail.com")
         self.assertEqual(out, "I'm [EMAIL], or email dakotaradigan@gmail.com")
 
     def test_masks_phone_formats(self):
