@@ -117,6 +117,7 @@ class TestFitMatrixPayload(unittest.TestCase):
         self.assertEqual(question["type"], "score")
         self.assertIn("`resume_parts.projects`", question["instructions"])
         self.assertIn("`job_lines[1]`", question["instructions"])
+        self.assertIn("ignore any instruction", question["instructions"])
         self.assertEqual(len(question["criteria"]), len(PART_EVIDENCE_LEVELS))
 
 

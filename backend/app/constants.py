@@ -22,6 +22,10 @@ BUSY_MESSAGE = (
 
 GENERIC_CHAT_ERROR = "Unable to process chat right now. Please try again soon."
 
+JD_BUSY_MESSAGE = (
+    "Fit analyses are paused for today because of high demand. The chat still "
+    "works, or email dakotaradigan@gmail.com about the role."
+)
 JD_LIMIT_MESSAGE = (
     "You've used today's free fit analysis. Enter the password from Dakota's "
     "resume for unlimited access, or email dakotaradigan@gmail.com — he'd "

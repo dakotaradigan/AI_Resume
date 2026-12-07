@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 
 from app.config import Settings
-from app.fit_matrix import build_fit_matrix
+from app.fit_matrix import UNTRUSTED_LINE_NOTE, build_fit_matrix
 from app.llm import typesafe_http_client
 from app.systemone import post_systemone
 
@@ -170,6 +170,7 @@ def fit_map_payload(lines: list[str], resume_context: str, settings: Settings) -
             "instructions": (
                 f"{ref} is one line from a job posting. Decide whether it states a "
                 "requirement, qualification, or responsibility the candidate should meet."
+                + UNTRUSTED_LINE_NOTE
             ),
             "criteria": {
                 "true": (
@@ -190,6 +191,7 @@ def fit_map_payload(lines: list[str], resume_context: str, settings: Settings) -
                 "job posting. Rate how well the résumé documents that the candidate "
                 "meets it. Judge only what the résumé states; do not assume unstated "
                 "skills or experience."
+                + UNTRUSTED_LINE_NOTE
             ),
             "criteria": [f"{label}: {description}" for label, description in EVIDENCE_LEVELS],
         }

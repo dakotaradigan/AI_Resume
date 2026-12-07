@@ -70,6 +70,12 @@ class Settings:
     jd_daily_limit: int = 3  # Free analyses per visitor per day; password unlocks more
     # Burst cap per client IP on the token-heavy fit endpoint, password or not.
     jd_rate_limit_per_10min: int = 10
+    # Site-wide cap on fit analyses per day, for every visitor, password or
+    # not. Analyses are the most expensive call (Claude plus two Jev
+    # requests), so they get their own ceiling inside the global daily
+    # budget: a flood of them can never use up the budget chat needs.
+    # 0 disables.
+    jd_global_daily_limit: int = 200
     # The heat map's matrix tab: a second Jev request per analysis (one
     # question per requirement line and résumé part). False keeps the
     # requirement map and drops the matrix, and its cost.
@@ -178,6 +184,7 @@ def get_settings() -> Settings:
         max_jd_chars=_to_int(os.getenv("MAX_JD_CHARS"), 15000),
         jd_daily_limit=_to_int(os.getenv("JD_DAILY_LIMIT"), 3),
         jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),
+        jd_global_daily_limit=_to_int(os.getenv("JD_GLOBAL_DAILY_LIMIT"), 200),
         fit_matrix_enabled=_to_bool(os.getenv("FIT_MATRIX_ENABLED"), default=True),
         visitor_cookie_name=os.getenv("VISITOR_COOKIE_NAME", "resume_assistant_visitor_id"),
         visitor_ttl_seconds=_to_int(os.getenv("VISITOR_TTL_SECONDS"), 2592000),
