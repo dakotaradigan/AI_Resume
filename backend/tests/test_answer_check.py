@@ -69,9 +69,10 @@ class TestCheckAnswer(unittest.TestCase):
             self.assertIn("`assistant_reply`", question["instructions"])
 
     def test_scores_at_the_threshold_are_flagged_and_logged(self) -> None:
-        handler = lambda _: httpx.Response(200, json=jev_body(
-            disparages_dakota=FLAG_THRESHOLD, off_task=FLAG_THRESHOLD - 0.01,
-        ))
+        def handler(_):
+            return httpx.Response(200, json=jev_body(
+                    disparages_dakota=FLAG_THRESHOLD, off_task=FLAG_THRESHOLD - 0.01,
+                ))
         with self.assertLogs("app.answer_check", "WARNING") as logs:
             flags = run_check(handler)
         self.assertEqual(flags, ("disparages_dakota",))

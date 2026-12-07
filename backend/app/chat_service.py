@@ -19,6 +19,7 @@ from anthropic import AnthropicError, AsyncAnthropic, RateLimitError
 from fastapi import HTTPException, Request
 from rag import RAGPipeline
 
+from app.answer_check import schedule_answer_check
 from app.config import Settings
 from app.constants import BUSY_MESSAGE, GENERIC_CHAT_ERROR, IP_DAILY_LIMIT_MESSAGE
 from app.content import load_resume_context, load_system_prompt
@@ -33,7 +34,6 @@ from app.llm import (
     system_blocks,
     usage_record,
 )
-from app.answer_check import schedule_answer_check
 from app.prompt_injection import detect_injection, strip_invisible_text
 from app.retrieval import retrieve_rag_context
 from app.schemas import ChatRequest
