@@ -1,10 +1,13 @@
-# Dataset files (may contain PII or sensitive user data)
-datasets/*.json
-datasets/*.csv
-datasets/*.jsonl
-datasets/*.xlsx
+# Real visitor data must never land in this public repo.
+# Real chats stay in Datadog (behind login) and are pulled at run time.
+# Ignore EVERYTHING in datasets/ and results/ (any file type, any subfolder),
+# except the README that explains the folder.
+datasets/*
+!datasets/README.md
+results/*
+!results/README.md
 
-# Result files (reproducible from scripts, can be large)
-results/*.json
-results/*.csv
-results/*.jsonl
+# promptfoo local cache and output
+promptfoo/.promptfoo/
+promptfoo/output*
+promptfoo/*.html
