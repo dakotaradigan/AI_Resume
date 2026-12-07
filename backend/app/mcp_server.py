@@ -19,6 +19,13 @@ cookie-less browser) and the rate limit and daily budget still bind. History
 is stored under the same identity, so a caller only continues its own
 conversations, and a fresh identity per call has no conversation memory.
 
+Output posture: replies and analyses pass through output_guard.sanitize_reply
+before they leave, because MCP clients may render Markdown images and links
+that the web page never would. Origin posture: the MCP spec requires a
+server to reject a request whose Origin header is present and not its own
+(403), so a web page in a visitor's browser cannot drive the tools; clients
+that send no Origin (Claude, Claude Code, agents) are unaffected.
+
 Error posture: FastMCP sends str(exception) to the client, so every tool
 runs behind _run_tool, which passes through guardrail refusals (their
 detail strings are visitor-facing) and replaces everything else with the
@@ -34,7 +41,7 @@ from contextvars import ContextVar
 from typing import Any, Awaitable, Callable
 
 from fastapi import HTTPException
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from opentelemetry import trace
 from pydantic import ValidationError
 from starlette.requests import Request
@@ -45,6 +52,8 @@ from app.content import load_resume_json_public
 from app.dependencies import app_settings, rag_pipeline
 from app.identity import get_client_ip
 from app.jd_service import run_json_jd_turn
+from app.middleware import PRODUCTION_ORIGINS
+from app.output_guard import sanitize_reply
 from app.schemas import ChatRequest, JDMatchRequest
 from app.session_store import get_session_store
 from app.telemetry import (
@@ -119,6 +128,12 @@ def _tool_request() -> Request:
     return Request(scope)
 
 
+def _resume_emails() -> frozenset[str]:
+    """The one address a reply may link with mailto: (output_guard)."""
+    email = (load_resume_json_public().get("personal") or {}).get("email") or ""
+    return frozenset({email}) if email else frozenset()
+
+
 async def _get_resume_impl() -> dict:
     return load_resume_json_public()
 
@@ -138,7 +153,7 @@ async def _ask_impl(question: str, session_id: str | None) -> dict:
     )
     record_conversation(trace.get_current_span(), result.session_id, settings)
     return {
-        "reply": result.reply,
+        "reply": sanitize_reply(result.reply, _resume_emails()),
         "session_id": result.session_id,
         "sources": [source["title"] for source in result.sources],
         "used_rag": result.used_rag,
@@ -160,7 +175,10 @@ async def _analyze_fit_impl(job_description: str, session_id: str | None) -> dic
         visitor_id=_visitor_identity(request, settings),
     )
     record_conversation(trace.get_current_span(), turn_session_id, settings)
-    result: dict[str, Any] = {"analysis": analysis, "session_id": turn_session_id}
+    result: dict[str, Any] = {
+        "analysis": sanitize_reply(analysis, _resume_emails()),
+        "session_id": turn_session_id,
+    }
     if fit_map:
         # `lines` echoes the whole description so the web page can draw its
         # heat map. The MCP caller sent that text and has no page to draw.
@@ -242,6 +260,25 @@ def build_mcp_server():
     return server
 
 
+def _origin_allowed(scope: dict) -> bool:
+    """True unless an Origin header is present and not one of this site's.
+
+    No Origin is the normal case for MCP clients (they are not browsers) and
+    passes, as the spec requires. In development any origin passes, matching
+    the CORS policy there."""
+    origin = next(
+        (v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"origin"),
+        None,
+    )
+    if origin is None:
+        return True
+    app = scope.get("app")
+    settings = getattr(getattr(app, "state", None), "settings", None)
+    if settings is not None and settings.environment != "production":
+        return True
+    return origin.rstrip("/") in PRODUCTION_ORIGINS
+
+
 class McpOrBrowser:
     """ASGI wrapper (a class instance so Starlette treats it as an ASGI
     app, not a GET-only request handler). It stashes the request scope for
@@ -253,6 +290,12 @@ class McpOrBrowser:
         self.endpoint = endpoint
 
     async def __call__(self, scope: dict, receive: Any, send: Any) -> None:
+        if scope["type"] == "http" and not _origin_allowed(scope):
+            forbidden = JSONResponse(
+                {"error": "Origin not allowed."}, status_code=403
+            )
+            await forbidden(scope, receive, send)
+            return
         if scope["type"] == "http" and scope.get("method") == "GET":
             accept = next(
                 (v.decode() for k, v in scope.get("headers", []) if k == b"accept"), ""

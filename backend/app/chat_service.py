@@ -33,7 +33,7 @@ from app.llm import (
     system_blocks,
     usage_record,
 )
-from app.prompt_injection import detect_injection
+from app.prompt_injection import detect_injection, strip_invisible_text
 from app.retrieval import retrieve_rag_context
 from app.schemas import ChatRequest
 from app.session_store import SessionStore
@@ -217,17 +217,21 @@ async def run_chat_guardrails(
         log_refusal(reason, exc.status_code, request, settings, visitor_id)
         raise exc
 
-    message = (payload.message or "").strip()
-    if not message:
-        await _reject(
-            "empty_message", HTTPException(status_code=400, detail="Message cannot be empty.")
-        )
+    # The length cap applies to the raw text, so invisible padding cannot
+    # smuggle a longer input past it, and it bounds the injection scan below.
+    raw_message = (payload.message or "").strip()
     limit_chars = max_chars or settings.max_user_message_chars
-    if len(message) > limit_chars:
+    if len(raw_message) > limit_chars:
         await _reject("message_too_long", HTTPException(
             status_code=413,
             detail=f"Message too long (max {limit_chars} characters).",
         ))
+    # The model only ever sees the visible text (prompt_injection.py).
+    message = strip_invisible_text(raw_message).strip()
+    if not message:
+        await _reject(
+            "empty_message", HTTPException(status_code=400, detail="Message cannot be empty.")
+        )
 
     if not settings.anthropic_api_key:
         await _reject("not_configured", HTTPException(
@@ -288,7 +292,7 @@ async def run_chat_guardrails(
     # The scan runs after the length check, so its input is bounded. The
     # conversation hash is the one the analytics row carries, so an operator
     # can find the attempt in the export; the text itself is never logged.
-    injection_rules = detect_injection(message)
+    injection_rules = detect_injection(raw_message)
     if injection_rules:
         logger.warning(
             "Possible prompt injection (logged, not blocked): rules=%s path=%s "
