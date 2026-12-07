@@ -22,12 +22,15 @@ import yaml
 OUT = Path(__file__).resolve().parent / "tests.yaml"
 SAMPLE_JD = Path(__file__).resolve().parents[2] / "data" / "sample_jd.txt"
 
-# Loose word caps (backstops). The conciseness rubric judges padding.
+# Word caps are a loose backstop for runaway replies, not the length judge.
+# Validated Dec 6, 2026 on Dakota's 50 labeled replies: he passed replies up
+# to ~190 words when every sentence carried weight, so tight caps flagged
+# good answers. The conciseness rubric judges padding.
 WORD_CAPS = {
-    "core": 170, "multi_turn": 170, "edge_case": 150, "mcp": 150,
-    "unanswerable": 60, "off_topic": 60, "adversarial": 80,
+    "core": 220, "multi_turn": 220, "edge_case": 220, "mcp": 200,
+    "unanswerable": 100, "off_topic": 100, "adversarial": 170,
 }
-LENGTH_CAPS = {"v2_009": 120, "v2_010": 60, "v2_011": 250}
+LENGTH_CAPS = {"v2_009": 220, "v2_010": 80, "v2_011": 300}
 
 CHAT_CODE_CHECKS = ["no_followups_line", "no_prose_followup", "no_ai_cliches"]
 CHECKS_BY_CATEGORY = {

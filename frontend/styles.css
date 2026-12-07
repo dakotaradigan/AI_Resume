@@ -901,6 +901,16 @@ body.chat-open { overflow: hidden; }
   border-top: 1px solid var(--hairline);
 }
 
+/* Paced reveal: each newly shown word fades in (REVEAL_FADE_MS in app.js). */
+.reveal-fresh {
+  animation: revealFresh 550ms cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@keyframes revealFresh {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 /* Markdown inside bot bubbles */
 .msg.bot .msg-body h1,
 .msg.bot .msg-body h2,
@@ -1040,6 +1050,17 @@ body.chat-open { overflow: hidden; }
 .send-button:hover { opacity: 0.86; }
 .send-button:disabled { cursor: not-allowed; opacity: 0.45; }
 .chat-form[data-mode="fit"] .send-button { min-width: auto; padding: 0 14px; }
+/* .send-button sets display, which would beat the hidden attribute. */
+.send-button[hidden] { display: none; }
+.chat-form[data-mode="fit"] .stop-button { min-width: 38px; padding: 0; }
+
+/* Under a reply the visitor stopped part-way. */
+.msg-stopped {
+  margin: 8px 0 0;
+  color: var(--label);
+  font-size: 12.5px;
+  font-style: italic;
+}
 
 .composer-foot {
   display: flex;
@@ -2931,6 +2952,7 @@ body.chat-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .msg,
+  .reveal-fresh,
   .paper-markable.is-marked::after { animation: none; }
   .paper-markable.is-marked::after { transform: scaleX(1); }
   .resume-drawer-backdrop,

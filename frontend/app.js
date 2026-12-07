@@ -7,6 +7,7 @@ const chatLog = document.getElementById("chat-log");
 const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
 const sendButton = chatForm.querySelector('button[type="submit"]');
+const stopButton = document.getElementById("chat-stop");
 const composerModeBar = document.getElementById("composer-mode-bar");
 const composerHint = document.getElementById("composer-hint");
 const jdUploadButton = document.getElementById("jd-upload");
@@ -241,7 +242,8 @@ function addMessage(text, role) {
 // --- Chat autoscroll (robust, low-tech-debt) ---
 // We only stick to bottom when the user is already near the bottom.
 let autoScrollEnabled = true;
-let pendingScroll = false;
+let scrollGlideFrame = 0;
+let programmaticScrollTop = -1; // where the glide last put the log
 
 function isChatNearBottom(thresholdPx = 80) {
   if (!chatLog) return true;
@@ -250,15 +252,29 @@ function isChatNearBottom(thresholdPx = 80) {
   return distance < thresholdPx;
 }
 
+// Follow new text with a short eased glide instead of snapping a whole line
+// at a time, so the log drifts down smoothly as the answer grows.
 function requestScrollToBottom() {
-  if (!chatLog || !autoScrollEnabled) return;
-  if (pendingScroll) return;
-  pendingScroll = true;
-  requestAnimationFrame(() => {
-    pendingScroll = false;
+  if (!chatLog || !autoScrollEnabled || scrollGlideFrame) return;
+  const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let last = 0;
+  const step = (now) => {
+    scrollGlideFrame = 0;
     if (!chatLog || !autoScrollEnabled) return;
-    chatLog.scrollTop = chatLog.scrollHeight;
-  });
+    const bottom = chatLog.scrollHeight - chatLog.clientHeight;
+    const gap = bottom - chatLog.scrollTop;
+    if (gap <= 1 || instant) {
+      chatLog.scrollTop = bottom;
+      programmaticScrollTop = chatLog.scrollTop;
+      return;
+    }
+    const dt = last ? Math.min(now - last, 50) : 16;
+    last = now;
+    chatLog.scrollTop += Math.ceil(gap * (1 - Math.exp(-dt / 140)));
+    programmaticScrollTop = chatLog.scrollTop;
+    scrollGlideFrame = requestAnimationFrame(step);
+  };
+  scrollGlideFrame = requestAnimationFrame(step);
 }
 
 function initChatAutoScroll() {
@@ -269,6 +285,8 @@ function initChatAutoScroll() {
   chatLog.addEventListener(
     "scroll",
     () => {
+      // The glide's own scrolls say nothing about where the visitor wants to be.
+      if (Math.abs(chatLog.scrollTop - programmaticScrollTop) < 2) return;
       autoScrollEnabled = isChatNearBottom();
     },
     { passive: true }
@@ -332,6 +350,8 @@ function scrollBehavior() {
 // pasted or uploaded job description (Ctrl / Cmd + Enter to analyze). Each mode keeps
 // its own draft so switching never loses a half-typed message.
 let sending = false;
+// The AbortController of the request in flight; the Stop button aborts it.
+let activeRequest = null;
 const composerDrafts = { chat: "", fit: "" };
 const chatPlaceholder = chatInput.placeholder;
 
@@ -389,7 +409,12 @@ function setSending(isNowSending) {
   sending = isNowSending;
   chatInput.disabled = isNowSending;
   chatForm.setAttribute("aria-busy", String(isNowSending));
-  if (sendButton) sendButton.disabled = isNowSending;
+  if (sendButton) {
+    sendButton.disabled = isNowSending;
+    sendButton.hidden = isNowSending;
+  }
+  // Stop takes Send's place while a request runs.
+  if (stopButton) stopButton.hidden = !isNowSending;
   if (jdUploadButton) jdUploadButton.disabled = isNowSending;
   const backButton = document.getElementById("back-to-chat");
   if (backButton) backButton.disabled = isNowSending;
@@ -1052,9 +1077,12 @@ function extractQueryTopic(message) {
  * POST to an SSE endpoint and dispatch parsed events to handlers.
  * Returns {ok:false, res} for non-2xx responses (callers reuse the existing
  * 403/unlock and error branches); {ok:true} after the stream ends.
+ * Aborting `signal` (the Stop button) rejects with an AbortError and closes
+ * the connection, which cancels the answer on the server.
  */
-async function streamChat(url, body, handlers) {
+async function streamChat(url, body, handlers, { signal } = {}) {
   const res = await fetch(url, {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // Explicit for clarity (it's the default): quota/unlock ride the HttpOnly
@@ -1106,27 +1134,93 @@ async function streamChat(url, body, handlers) {
 }
 
 // ===== Paced reveal =====
-// Tokens, and above all cached answers, can arrive far faster than anyone
-// reads, so a whole paragraph lands in one frame and the page looks like it
-// glitched. The reveal draws the received text a word at a time at a calm,
-// steady pace. A long backlog raises the pace just enough to finish within
-// REVEAL_MAX_LAG_MS, and the pace never drops mid-reveal, so the flow stays
-// even. It only delays text that has arrived; it never invents any.
-const REVEAL_CHARS_PER_SEC = 90;
-const REVEAL_MAX_LAG_MS = 6000;
+// Tokens, and above all cached answers, arrive far faster than anyone reads.
+// The reveal shows the received text a word at a time at a calm pace, and
+// each new word fades in instead of popping, so the answer flows onto the
+// page the way a person would read it. It only delays text that has arrived;
+// it never invents any.
+//
+// Pace: it rests at REVEAL_BASE_CPS. A backlog raises the pace just enough to
+// clear it in about REVEAL_DRAIN_MS, never above REVEAL_MAX_CPS. Pace changes
+// ease in over REVEAL_EASE_MS (no sudden lurch), and the pace never drops
+// mid-burst, so the flow stays even.
+const REVEAL_BASE_CPS = 45; // ~8 words a second: calm, but not sluggish
+const REVEAL_MAX_CPS = 200; // a long analysis never races past this
+const REVEAL_DRAIN_MS = 9000;
+const REVEAL_EASE_MS = 700;
+const REVEAL_FADE_MS = 550; // keep in step with .reveal-fresh in styles.css
+
+/**
+ * Fades in the newest text of `host`. Every reveal step re-renders the whole
+ * answer, so each step's new text is remembered by its offset in the rendered
+ * text and re-wrapped on later renders with a negative animation-delay: the
+ * fade carries on from where it was instead of restarting.
+ */
+function createFreshTextFader() {
+  let renderedLen = 0;
+  let stamps = []; // { start: offset in rendered text, at: time revealed }
+
+  return function fadeFresh(host) {
+    if (!host) return;
+    const now = performance.now();
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let total = 0;
+    while (walker.nextNode()) {
+      nodes.push(walker.currentNode);
+      total += walker.currentNode.length;
+    }
+    if (total > renderedLen) stamps.push({ start: renderedLen, at: now });
+    renderedLen = total;
+    stamps = stamps.filter((s) => now - s.at < REVEAL_FADE_MS && s.start < total);
+    if (!stamps.length) return;
+
+    // Wrap each still-fading range [start, next start) in its own span.
+    let offset = 0;
+    for (const node of nodes) {
+      const nodeStart = offset;
+      offset += node.length;
+      let cursor = node;
+      let cursorStart = nodeStart;
+      for (let i = 0; i < stamps.length; i += 1) {
+        const from = Math.max(stamps[i].start, cursorStart);
+        const to = Math.min(i + 1 < stamps.length ? stamps[i + 1].start : total, offset);
+        if (from >= to) continue;
+        if (from > cursorStart) {
+          cursor = cursor.splitText(from - cursorStart);
+          cursorStart = from;
+        }
+        const rest = to < offset ? cursor.splitText(to - cursorStart) : null;
+        const span = document.createElement("span");
+        span.className = "reveal-fresh";
+        span.style.animationDelay = `${-Math.round(now - stamps[i].at)}ms`;
+        cursor.replaceWith(span);
+        span.append(cursor);
+        if (!rest) break;
+        cursor = rest;
+        cursorStart = to;
+      }
+    }
+  };
+}
 
 /**
  * @param {(visibleText: string) => void} render draws the visible prefix.
+ * @param {() => Element | null} [getHost] the element render draws into; its
+ *   newest words fade in.
  * @returns {{update(text: string): void, finish(text?: string): Promise<void>, cancel(): void}}
  */
-function createPacedReveal(render) {
+function createPacedReveal(render, getHost = () => null) {
   const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const fadeFresh = createFreshTextFader();
   let target = "";
   let shown = 0; // characters drawn: always ends on a word boundary
   let pos = 0; // where the pace has reached, in characters (fractional)
-  let rate = REVEAL_CHARS_PER_SEC;
+  let rate = REVEAL_BASE_CPS; // the pace right now
+  let goal = REVEAL_BASE_CPS; // the pace it is easing toward
   let lastTick = 0;
   let frame = 0;
+  let settleTimer = 0;
   let finishing = false;
   let resolveDone;
   const done = new Promise((resolve) => {
@@ -1148,12 +1242,15 @@ function createPacedReveal(render) {
     lastTick = now;
     const backlog = target.length - pos;
     if (backlog > 0) {
-      rate = Math.max(rate, (backlog * 1000) / REVEAL_MAX_LAG_MS);
+      const wanted = (backlog * 1000) / REVEAL_DRAIN_MS;
+      goal = Math.min(REVEAL_MAX_CPS, Math.max(goal, wanted));
+      rate += (goal - rate) * (1 - Math.exp(-elapsed / REVEAL_EASE_MS));
       pos = instant ? target.length : Math.min(target.length, pos + (rate * elapsed) / 1000);
       const next = lastBoundary(pos);
       if (next !== shown) {
         shown = next;
         render(target.slice(0, shown));
+        if (!instant) fadeFresh(getHost());
       }
     }
     if (shown < target.length) {
@@ -1162,8 +1259,12 @@ function createPacedReveal(render) {
     }
     // Caught up: the next burst starts again from the calm base pace.
     lastTick = 0;
-    rate = REVEAL_CHARS_PER_SEC;
-    if (finishing) resolveDone();
+    rate = REVEAL_BASE_CPS;
+    goal = REVEAL_BASE_CPS;
+    if (finishing && !settleTimer) {
+      // Let the last words finish fading before the caller's final render.
+      settleTimer = setTimeout(resolveDone, instant ? 0 : REVEAL_FADE_MS);
+    }
   }
 
   function schedule() {
@@ -1186,10 +1287,39 @@ function createPacedReveal(render) {
     /** Stop drawing (errors, the unlock wall); resolves any waiting finish. */
     cancel() {
       if (frame) cancelAnimationFrame(frame);
+      clearTimeout(settleTimer);
       frame = 0;
       resolveDone();
     },
   };
+}
+
+/**
+ * Starts a request the Stop button can cancel. Aborting also stops the
+ * paced reveal, so a pending reveal.finish() resolves right away.
+ */
+function startStoppableRequest(reveal) {
+  const controller = new AbortController();
+  activeRequest = controller;
+  controller.signal.addEventListener("abort", () => reveal.cancel(), { once: true });
+  return controller;
+}
+
+function endStoppableRequest(controller) {
+  if (activeRequest === controller) activeRequest = null;
+}
+
+/**
+ * The visitor stopped a reply: keep whatever text was already shown, settle
+ * the status line on "Stopped", and say so under a partial answer.
+ */
+function showStopped(steps, answerDiv, host) {
+  steps?.collapse("Stopped", null);
+  if (answerDiv) {
+    answerDiv.style.minHeight = "";
+    host?.appendChild(el("p", { class: "msg-stopped", text: "Stopped" }));
+  }
+  requestScrollToBottom();
 }
 
 /**
@@ -1499,6 +1629,10 @@ async function sendMessage(message, { isRetry = false } = {}) {
     // Hold back a marker-length tail so a FOLLOWUPS line split across SSE
     // frames never flashes on screen; done.reply is the stripped final text.
     let out = text.slice(0, Math.max(0, text.length - FOLLOWUPS_MARKER.length));
+    // The hold-back can cut a word in half; show only whole words.
+    if (out.length < text.length && !/\s/.test(text[out.length])) {
+      out = out.slice(0, Math.max(out.lastIndexOf(" "), out.lastIndexOf("\n"), 0));
+    }
     const markerIdx = out.lastIndexOf(`\n${FOLLOWUPS_MARKER}`);
     if (markerIdx !== -1) {
       out = out.slice(0, markerIdx);
@@ -1523,7 +1657,8 @@ async function sendMessage(message, { isRetry = false } = {}) {
       answerDiv.style.minHeight = `${height}px`;
     }
     requestScrollToBottom();
-  });
+  }, () => answerDiv);
+  const request = startStoppableRequest(reveal);
 
   function sourceItemsFrom(sources) {
     return safeArray(sources).map((s) => {
@@ -1579,7 +1714,8 @@ async function sendMessage(message, { isRetry = false } = {}) {
         onError(data) {
           streamError = data;
         },
-      }
+      },
+      { signal: request.signal }
     );
 
     if (!result.ok) {
@@ -1619,6 +1755,12 @@ async function sendMessage(message, { isRetry = false } = {}) {
     thinkingEl.classList.remove("is-thinking");
     ensureAnswerDiv();
     await reveal.finish(accumulated || String(finalData.reply ?? ""));
+    if (request.signal.aborted) {
+      // Stopped while the last of the answer was still being revealed.
+      showStopped(steps, answerDiv, thinkingBody);
+      if (announcer) announcer.textContent = "Answer stopped.";
+      return;
+    }
 
     // Finalize: authoritative render of the stripped reply, then the step
     // summary, citations, follow-up chips, and feedback UI.
@@ -1667,6 +1809,11 @@ async function sendMessage(message, { isRetry = false } = {}) {
     requestScrollToBottom();
   } catch (err) {
     reveal.cancel();
+    if (request.signal.aborted) {
+      showStopped(steps, answerDiv, thinkingBody);
+      if (announcer) announcer.textContent = "Answer stopped.";
+      return;
+    }
     const body = thinkingEl.querySelector(".msg-body");
     if (body) {
       thinkingEl.classList.remove("is-thinking");
@@ -1675,12 +1822,17 @@ async function sendMessage(message, { isRetry = false } = {}) {
     requestScrollToBottom();
     console.error(err);
   } finally {
+    endStoppableRequest(request);
     chatLog?.setAttribute("aria-live", "polite");
     thinkingEl?.classList?.remove("is-thinking");
     setSending(false);
     if (!unlockShown) chatInput.focus({ preventScroll: true });
   }
 }
+
+stopButton?.addEventListener("click", () => {
+  activeRequest?.abort();
+});
 
 chatForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -2242,7 +2394,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       answerDiv.style.minHeight = `${height}px`;
     }
     requestScrollToBottom();
-  });
+  }, () => answerDiv);
+  const request = startStoppableRequest(reveal);
 
   try {
     const result = await streamChat(
@@ -2272,7 +2425,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         onError(data) {
           streamError = data;
         },
-      }
+      },
+      { signal: request.signal }
     );
 
     if (!result.ok || streamError || !finalData) {
@@ -2303,6 +2457,11 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     ensureAnswerDiv();
     // Show the rest of the analysis at the reveal's calm pace first.
     await reveal.finish(accumulated || String(finalData.reply ?? ""));
+    if (request.signal.aborted) {
+      showStopped(steps, answerDiv, streamHost);
+      announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
+      return;
+    }
     answerDiv.innerHTML = parseMarkdown(finalData.reply ?? "");
     answerDiv.style.minHeight = "";
     steps.collapse(mode === "brief" ? "Screening brief ready" : "Analysis complete");
@@ -2327,12 +2486,18 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     requestScrollToBottom();
   } catch (err) {
     reveal.cancel();
+    if (request.signal.aborted) {
+      showStopped(steps, answerDiv, streamHost);
+      announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
+      return;
+    }
     console.error(err);
     steps.flush();
     streamHost.append(
       el("p", { class: "jd-error", text: "Something went wrong. Please try again." })
     );
   } finally {
+    endStoppableRequest(request);
     jdBusy = false;
     setSending(false);
     // A successful analysis of the explicit-fit draft retires that draft and

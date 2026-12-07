@@ -12,7 +12,8 @@ Flow:
     2. SELECT  which of those turns to judge (skip ones already judged).
     3. CHECK   every turn with the tool-call code checks (tool_checks.py).
        JUDGE   selected turns with every judge in evals/judges/ (Claude Haiku).
-    4. SAVE    verdicts locally in evals/results/ (gitignored: visitor text).
+    4. SAVE    verdicts locally in evals/results/ (gitignored; emails, phones
+               and IPs masked by redact.py).
     5. SUBMIT  verdicts to Datadog as external evaluations (only with --submit),
                where they show on each trace and can drive dashboards/monitors.
 
@@ -50,6 +51,7 @@ import httpx
 # Reuse the existing judge machinery instead of copying it: one copy of each
 # judge prompt and one parser means the TPR/TNR validation still applies.
 sys.path.insert(0, str(Path(__file__).parent))
+from redact import redact_pii  # noqa: E402
 from run_judges import (  # noqa: E402
     RESULTS_DIR,
     build_judge_message,
@@ -295,10 +297,11 @@ def main() -> None:
     def record(case: dict, label: str, verdict: dict) -> None:
         with open(out_path, "a", encoding="utf-8") as f:
             f.write(json.dumps({
-                "span_id": case["span_id"], "label": label, "query": case["query"],
-                "verdict": verdict["verdict"], "reason": verdict.get("reason", ""),
+                # Mask visitor emails/phones/IPs: the original stays in Datadog.
+                "span_id": case["span_id"], "label": label, "query": redact_pii(case["query"]),
+                "verdict": verdict["verdict"], "reason": redact_pii(verdict.get("reason", "")),
             }) + "\n")
-        print(f"  {verdict['verdict']:5s} | {label:24s} | {case['query'][:50]}")
+        print(f"  {verdict['verdict']:5s} | {label:24s} | {redact_pii(case['query'])[:50]}")
         # A judge error is our problem, not the bot's: don't record it as a fail.
         if verdict["verdict"] in ("pass", "fail"):
             metrics.append(to_eval_metric(case, label, verdict))
