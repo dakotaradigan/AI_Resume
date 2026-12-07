@@ -41,3 +41,11 @@ non-production Qdrant target through `EVAL_QDRANT_URL` and
 ## Reminder
 These files are gitignored. They may contain real user data / PII.
 Do not commit without explicit approval and PII sanitization.
+
+## Where real data lives
+Real visitor chats stay in Datadog (behind login). Scripts pull them at run
+time and save local copies here or in `results/`, with emails, phones and IPs
+masked by `scripts/redact.py`. Everything in these two folders except the
+README is gitignored, and `backend/tests/test_repo_privacy.py` fails CI if a
+data file is committed. Only synthetic cases belong in the repo (for example
+`promptfoo/tests.yaml`).
