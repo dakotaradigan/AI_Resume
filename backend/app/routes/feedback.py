@@ -1,17 +1,20 @@
-"""User feedback logging (thumbs up/down)."""
+"""User feedback: thumbs up/down, and presses of the Stop button."""
 
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from analytics.analytics import anonymize_session_id, log_feedback
 from fastapi import APIRouter, HTTPException, Request
 
 from app.dependencies import app_settings
 from app.identity import get_client_ip
-from app.schemas import FeedbackRequest
+from app.schemas import FeedbackRequest, StopEventRequest
 from app.session_store import get_session_store
+from app.telemetry import record_stop_event
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
 
@@ -38,3 +41,33 @@ async def submit_feedback(payload: FeedbackRequest, request: Request):
         payload.trigger
     )
     return {"success": True}
+
+
+@router.post("/stop-event", status_code=204)
+async def submit_stop_event(payload: StopEventRequest, request: Request) -> None:
+    """Record that the visitor stopped an answer (a trace span and a log line).
+
+    The server alone can't tell Stop from a closed tab or a dropped
+    connection, and never sees a stop during the paced reveal, so the
+    browser reports it. Counts only; no question or answer text.
+    """
+    settings = app_settings(request)
+    store = get_session_store()
+    rate_limit_key = f"stop-event:{get_client_ip(request, settings)}"
+    if not await store.check_rate_limit(rate_limit_key, max_requests=20, window=60.0):
+        raise HTTPException(status_code=429, detail="Too many requests.")
+
+    logger.info(
+        "Visitor stopped a %s answer (phase=%s, shown=%d of %d chars, after %d ms)",
+        payload.kind, payload.phase, payload.chars_shown,
+        payload.chars_received, payload.elapsed_ms,
+    )
+    record_stop_event(
+        payload.session_id,
+        settings,
+        kind=payload.kind,
+        phase=payload.phase,
+        chars_shown=payload.chars_shown,
+        chars_received=payload.chars_received,
+        elapsed_ms=payload.elapsed_ms,
+    )

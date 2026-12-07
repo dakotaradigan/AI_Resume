@@ -455,6 +455,34 @@ def record_conversation(span: Span, session_id: str, settings: Settings) -> None
     )
 
 
+@_side_channel
+def record_stop_event(
+    session_id: str,
+    settings: Settings,
+    *,
+    kind: str,
+    phase: str,
+    chars_shown: int,
+    chars_received: int,
+    elapsed_ms: int,
+) -> None:
+    """One ``visitor_stop`` span per press of the Stop button, under the
+    request's server span. Counts only: what share of the answer was shown,
+    and how long after sending. The conversation id groups it with the turn
+    it stopped."""
+    with _tracer.start_as_current_span("visitor_stop") as span:
+        record_conversation(span, session_id, settings)
+        span.set_attribute("app.stop.kind", kind)
+        span.set_attribute("app.stop.phase", phase)
+        span.set_attribute("app.stop.chars_shown", chars_shown)
+        span.set_attribute("app.stop.chars_received", chars_received)
+        span.set_attribute("app.stop.elapsed_ms", elapsed_ms)
+        if chars_received:
+            span.set_attribute(
+                "app.stop.shown_ratio", round(min(chars_shown / chars_received, 1.0), 3)
+            )
+
+
 # --- Guardrail signals ---------------------------------------------------------
 
 
