@@ -8,6 +8,15 @@ attributes (rule names only, never the text), so attempts can be counted and
 reviewed. A false positive costs one log line, so the rules aim for common
 attack phrasing, not completeness.
 
+Hidden text is handled first. ``strip_invisible_text`` removes characters a
+reader cannot see but a model still reads: Unicode tag characters (which can
+spell a whole hidden ASCII instruction, "ASCII smuggling"), zero-width and
+bidirectional controls, and variation selectors. The guardrails call it on
+every chat message and pasted job description before the model sees them
+(OWASP LLM01:2026 lists this as a mitigation). The scan itself runs on a
+copy with tag characters decoded and NFKC applied, so an instruction hidden
+in tag characters or written in full-width letters still matches a rule.
+
 Every pattern runs in linear time. Word gaps are written as alternating
 non-word and word runs (\\W+ and \\w+ can never match the same character), so
 the engine has one way to split the text and no input can make it backtrack
@@ -18,6 +27,7 @@ without bound (ReDoS). Inputs are also capped before the scan runs
 from __future__ import annotations
 
 import re
+import unicodedata
 
 # Up to four words between two keywords: "ignore [all of your previous] rules".
 _GAP = r"(?:\W+\w+){0,4}\W+"
@@ -66,6 +76,52 @@ INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
 )
 
 
+# Characters that render as nothing (or only change how neighbours render)
+# yet reach the model as tokens. One character class, so stripping is a
+# single linear pass. Emoji joiners and selectors are in it too: a resume
+# chat loses nothing when a family emoji renders as its separate people.
+_INVISIBLE_RE = re.compile(
+    "["
+    "\u00ad"            # soft hyphen
+    "\u034f"            # combining grapheme joiner
+    "\u061c"            # Arabic letter mark
+    "\u115f\u1160"      # Hangul fillers
+    "\u17b4\u17b5"      # Khmer inherent vowels
+    "\u180b-\u180f"     # Mongolian selectors and vowel separator
+    "\u200b-\u200f"     # zero-width space/joiners, LRM, RLM
+    "\u202a-\u202e"     # bidi embeddings and overrides
+    "\u2060-\u206f"     # word joiner, invisible operators, bidi isolates
+    "\u3164\uffa0"      # Hangul fillers
+    "\ufe00-\ufe0f"     # variation selectors
+    "\ufeff"            # zero-width no-break space (BOM)
+    "\U000e0000-\U000e007f"  # tag characters
+    "\U000e0100-\U000e01ef"  # variation selectors supplement
+    "]"
+)
+
+# Tag characters U+E0020..U+E007E mirror printable ASCII one to one.
+_TAG_DECODE = {cp: cp - 0xE0000 for cp in range(0xE0020, 0xE007F)}
+
+
+def strip_invisible_text(text: str) -> str:
+    """``text`` without the invisible characters in _INVISIBLE_RE."""
+    return _INVISIBLE_RE.sub("", text)
+
+
+def _scan_view(text: str) -> str:
+    """What the rules scan: hidden tag text decoded to ASCII, the rest of
+    the invisibles removed, then NFKC so full-width or other compatibility
+    letters fold to plain ones ("ｉｇｎｏｒｅ" reads as "ignore")."""
+    return unicodedata.normalize("NFKC", strip_invisible_text(text.translate(_TAG_DECODE)))
+
+
 def detect_injection(text: str) -> tuple[str, ...]:
-    """Names of the rules ``text`` matches, in rule order; empty when none."""
-    return tuple(name for name, pattern in INJECTION_RULES if pattern.search(text))
+    """Names of the rules ``text`` matches, in rule order; empty when none.
+
+    Pass the raw text, before strip_invisible_text: hidden characters are a
+    signal of their own (``hidden_unicode``, reported last)."""
+    view = _scan_view(text)
+    rules = tuple(name for name, pattern in INJECTION_RULES if pattern.search(view))
+    if _INVISIBLE_RE.search(text):
+        rules += ("hidden_unicode",)
+    return rules

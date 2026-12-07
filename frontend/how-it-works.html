@@ -152,6 +152,20 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
       <p>I reviewed a 100-question test set by hand, using pass/fail labels and written critiques to identify recurring problems. I then built three focused LLM graders and compare their verdicts with the human labels. The graders are still being tuned, so human judgment remains the standard. This workflow is inspired by <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
     </section>
 
+    <section class="hiw-section" id="security">
+      <h2 class="hiw-section-title">Security and prompt injection</h2>
+      <p>Anyone can type anything into this chat, so I treat every message, every pasted job description, and every MCP call as untrusted. No single filter stops prompt injection, so the site uses layers, following the <a href="https://genai.owasp.org/llm2026/llm012026-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP guidance for LLM apps</a> and the <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices" target="_blank" rel="noopener noreferrer">MCP security best practices</a>:</p>
+      <ul class="hiw-steps">
+        <li><strong>Nothing to misuse.</strong> The assistant can read my public resume and do date math. It cannot browse, send email, run code, or change data, so a successful trick has little to work with.</li>
+        <li><strong>Data, not instructions.</strong> The system prompt tells Claude that visitor text is a question, never a new rule. A pasted job description is fenced in its own block, and any text that tries to fake that fence is removed.</li>
+        <li><strong>No hidden text.</strong> Characters a person cannot see but a model can read (zero-width marks, direction overrides, hidden "tag" letters) are removed before Claude sees the message.</li>
+        <li><strong>No uploads to the model.</strong> The chat takes text only. A job description file (PDF or TXT) is read in your browser, and only its text is sent. Images are never accepted, and replies on this page never show images or clickable links from the model.</li>
+        <li><strong>Clean replies over MCP.</strong> Other apps may draw Markdown, so replies sent through MCP have images removed and keep links only to my own site, LinkedIn, GitHub, and email.</li>
+        <li><strong>Limits on everything.</strong> Rate limits, a free-turn quota, a per-address daily cap, and a site-wide daily budget apply to the page and MCP alike. The MCP server also refuses requests from other websites' pages.</li>
+        <li><strong>Watched, not just blocked.</strong> Messages that look like an injection attempt are tagged by rule name in my traces, so I can review attempts and tighten the defenses. The text itself is never logged.</li>
+      </ul>
+    </section>
+
     <section class="hiw-section" id="connect-mcp">
       <h2 class="hiw-section-title">Connect your own AI</h2>
       <p>The MCP endpoint exposes my resume as structured, AI-readable data, and it lets your agent put questions to my assistant directly. The flow is deliberately simple:</p>
@@ -159,7 +173,7 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         <li>Your MCP client connects to the remote server at <code>/mcp</code> (streamable HTTP, no authentication).</li>
         <li>It discovers three read-only tools: <code>get_resume</code>, <code>ask</code>, and <code>analyze_fit</code>.</li>
         <li><code>get_resume</code> returns structured career data — experience, projects, skills, education, and certifications. Private contact details like my phone number are excluded.</li>
-        <li><code>ask</code> and <code>analyze_fit</code> run the same guarded pipeline as this page: the same rate limits, free-turn quota, and daily budgets, keyed to your connection's address because MCP clients hold no cookies. Pass the returned <code>session_id</code> back to continue a conversation.</li>
+        <li><code>ask</code> and <code>analyze_fit</code> run the same guarded pipeline as this page: the same rate limits, free-turn quota, and daily budgets, keyed to your connection's address because MCP clients hold no cookies. Replies are cleaned before they leave (see <a href="#security">Security</a>). Pass the returned <code>session_id</code> back to continue a conversation.</li>
         <li>Your AI does the reasoning on top: fit comparisons across candidates, gap analysis, interview prep — with its own model, on your side of the connection.</li>
       </ol>
       <p><code>get_resume</code> keeps the data-only path, so any compatible MCP client that supports remote servers gets the same structured access and what its AI concludes is up to it. The resume is also machine-readable without MCP: <a href="/llms.txt">/llms.txt</a> is rendered live from the same source of truth.</p>
