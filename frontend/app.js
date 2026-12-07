@@ -1323,6 +1323,30 @@ function showStopped(steps, answerDiv, host) {
 }
 
 /**
+ * Tell the server the visitor pressed Stop. The server alone can't tell Stop
+ * from a closed tab, and never sees a stop during the paced reveal. Counts
+ * only, no text. Fire and forget: keepalive lets it outlive a page close.
+ */
+function reportStop({ kind, answerDiv, received, finished, startedAt }) {
+  const shown = answerDiv ? answerDiv.textContent.length : 0;
+  const phase = !answerDiv ? "before_text" : finished ? "revealing" : "streaming";
+  fetch("/api/stop-event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
+    keepalive: true,
+    body: JSON.stringify({
+      session_id: sessionId,
+      kind,
+      phase,
+      chars_shown: Math.min(shown, 100000),
+      chars_received: Math.min(received, 100000),
+      elapsed_ms: Math.min(Math.max(0, Date.now() - startedAt), 3600000),
+    }),
+  }).catch(() => {});
+}
+
+/**
  * Event-driven status steps. Real pipeline events can arrive faster than the
  * entrance transition plays, so DOM insertion is paced through a short display
  * queue (real data, gated presentation). The queue flushes the moment the
@@ -1659,6 +1683,14 @@ async function sendMessage(message, { isRetry = false } = {}) {
     requestScrollToBottom();
   }, () => answerDiv);
   const request = startStoppableRequest(reveal);
+  const reportStopped = () => reportStop({
+    kind: "chat",
+    answerDiv,
+    // Raw markdown received, so the shown share is approximate.
+    received: accumulated.length || String(finalData?.reply ?? "").length,
+    finished: Boolean(finalData),
+    startedAt,
+  });
 
   function sourceItemsFrom(sources) {
     return safeArray(sources).map((s) => {
@@ -1757,6 +1789,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
     await reveal.finish(accumulated || String(finalData.reply ?? ""));
     if (request.signal.aborted) {
       // Stopped while the last of the answer was still being revealed.
+      reportStopped();
       showStopped(steps, answerDiv, thinkingBody);
       if (announcer) announcer.textContent = "Answer stopped.";
       return;
@@ -1810,6 +1843,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
   } catch (err) {
     reveal.cancel();
     if (request.signal.aborted) {
+      reportStopped();
       showStopped(steps, answerDiv, thinkingBody);
       if (announcer) announcer.textContent = "Answer stopped.";
       return;
@@ -2396,6 +2430,15 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     requestScrollToBottom();
   }, () => answerDiv);
   const request = startStoppableRequest(reveal);
+  const startedAt = Date.now();
+  const reportStopped = () => reportStop({
+    kind: mode === "brief" ? "brief" : "fit_analysis",
+    answerDiv,
+    // Raw markdown received, so the shown share is approximate.
+    received: accumulated.length || String(finalData?.reply ?? "").length,
+    finished: Boolean(finalData),
+    startedAt,
+  });
 
   try {
     const result = await streamChat(
@@ -2458,6 +2501,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     // Show the rest of the analysis at the reveal's calm pace first.
     await reveal.finish(accumulated || String(finalData.reply ?? ""));
     if (request.signal.aborted) {
+      reportStopped();
       showStopped(steps, answerDiv, streamHost);
       announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
       return;
@@ -2487,6 +2531,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   } catch (err) {
     reveal.cancel();
     if (request.signal.aborted) {
+      reportStopped();
       showStopped(steps, answerDiv, streamHost);
       announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
       return;
