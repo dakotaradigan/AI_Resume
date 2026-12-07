@@ -49,6 +49,8 @@ import asyncio
 import functools
 import json
 import logging
+import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from typing import Any, AsyncIterator, Callable, Iterator, MutableMapping
 
@@ -60,6 +62,7 @@ from opentelemetry.trace import Span, SpanKind, StatusCode
 from app.config import Settings
 from app.llm import estimate_cost_usd, estimate_jev_cost_usd, usage_record
 from app.logging_setup import redact
+from app.reply_checks import CheckResult, run_reply_checks
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +80,13 @@ TRUNCATION_MARKER = "…[truncated]"
 _tracer = trace.get_tracer(__name__)
 _provider_installed = False
 _capture_content = False
+
+# Live evals: where verdicts go besides span tags. Set by configure_tracing.
+EVAL_LABEL_PREFIX = "check_"  # same label prefix as evals/scripts/tool_checks.py
+_evals_url = ""
+_evals_api_key = ""
+# One background worker posts verdicts, so a reply never waits on Datadog.
+_evals_executor: ThreadPoolExecutor | None = None
 
 
 # --- Setup ------------------------------------------------------------------
@@ -114,7 +124,7 @@ def configure_tracing(settings: Settings) -> bool:
     installed once even though the test suite builds many apps. Incoming
     requests are traced by FastAPI itself (FASTAPI_TELEMETRY).
     """
-    global _provider_installed, _capture_content
+    global _provider_installed, _capture_content, _evals_url, _evals_api_key
 
     exporter_name = settings.otel_traces_exporter
     if not exporter_name or exporter_name == "none":
@@ -161,8 +171,16 @@ def configure_tracing(settings: Settings) -> bool:
         _provider_installed = True
 
     _capture_content = settings.otel_capture_content
+    _evals_url, _evals_api_key = "", ""
+    if settings.llmobs_evals_enabled:
+        if settings.dd_api_key:
+            _evals_url = f"https://api.{settings.dd_site}/api/intake/llm-obs/v2/eval-metric"
+            _evals_api_key = settings.dd_api_key
+        else:
+            logger.warning("LLMOBS_EVALS_ENABLED is set without DD_API_KEY; verdicts stay span tags only.")
     logger.info(
-        "Tracing on: exporter=%s, content capture=%s", exporter_name, _capture_content
+        "Tracing on: exporter=%s, content capture=%s, eval submission=%s",
+        exporter_name, _capture_content, bool(_evals_url),
     )
     return True
 
@@ -178,6 +196,10 @@ def flush_tracing(timeout_millis: int = 2_000) -> None:
     does run, its flush may wait up to 30 seconds, past the platform's stop
     window. This flush runs either way and is capped at ``timeout_millis``.
     """
+    if _evals_executor is not None:
+        # Queued live-eval posts are dropped, not awaited: each can take up
+        # to 5 seconds, and the verdicts are on the spans flushed below.
+        _evals_executor.shutdown(wait=False, cancel_futures=True)
     provider = trace.get_tracer_provider()
     # Only the SDK provider has force_flush; the no-op proxy used while
     # tracing is off does not, and has nothing queued.
@@ -331,6 +353,96 @@ async def traced_stream(span: Span, body: AsyncIterator[str]) -> AsyncIterator[s
 @_side_channel
 def record_workflow_output(span: Span, reply: str) -> None:
     _set_content(span, "gen_ai.output.messages", lambda: _messages_attribute("assistant", reply))
+    record_reply_checks(span, reply)
+
+
+# --- Live evals: code checks on every finished reply --------------------------
+
+
+@_side_channel
+def record_reply_checks(span: Span, reply: str) -> None:
+    """Grade the finished reply with the code checks (app/reply_checks.py).
+
+    Verdicts become tags on the root span whenever tracing is on: one
+    app.eval.<check> = "pass" | "fail" per check, plus app.eval.failed (the
+    names that failed) and app.eval.passed_all. Those hold no visitor text,
+    so content capture does not gate them. With LLMOBS_EVALS_ENABLED and
+    DD_API_KEY, each verdict is also sent to Datadog as an evaluation.
+    """
+    if not span.is_recording():
+        return
+    # The SDK span still holds the attributes set when it started.
+    kind = (getattr(span, "attributes", None) or {}).get("app.turn.kind", "")
+    results = run_reply_checks(reply, kind)
+    if not results:
+        return
+    failed = [name for name, result in results.items() if not result.passed]
+    for name, result in results.items():
+        span.set_attribute(f"app.eval.{name}", "pass" if result.passed else "fail")
+    span.set_attribute("app.eval.failed", failed)
+    span.set_attribute("app.eval.passed_all", not failed)
+    if _evals_url:
+        _submit_evals(span, results)
+
+
+def _eval_metrics(span: Span, results: dict[str, CheckResult]) -> list[dict[str, Any]]:
+    """The verdicts in the Evaluations API's shape.
+
+    Datadog joins an evaluation to an OpenTelemetry span by its ids, sent as
+    decimal strings. We hold the live span, so the ids come straight from it.
+    """
+    span_context = span.get_span_context()
+    join_on = {"span": {
+        "span_id": str(span_context.span_id),
+        "trace_id": str(span_context.trace_id),
+    }}
+    now_ms = int(time.time() * 1000)
+    return [
+        {
+            "eval_scope": "span",
+            "join_on": join_on,
+            "ml_app": WORKFLOW_NAME,
+            "timestamp_ms": now_ms,
+            "metric_type": "categorical",
+            "label": EVAL_LABEL_PREFIX + name,
+            "categorical_value": "pass" if result.passed else "fail",
+            "assessment": "pass" if result.passed else "fail",
+            "reasoning": result.reason[:1000],
+            "tags": ["source:otel", "evaluator:code_check", "run:live"],
+        }
+        for name, result in results.items()
+    ]
+
+
+def _submit_evals(span: Span, results: dict[str, CheckResult]) -> None:
+    global _evals_executor
+    metrics = _eval_metrics(span, results)
+    if _evals_executor is None:
+        _evals_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="llmobs-evals")
+    _evals_executor.submit(_post_evals, metrics)
+
+
+def _post_evals(metrics: list[dict[str, Any]]) -> None:
+    """Runs on the background worker. A failure costs the verdicts (they are
+    still span tags), never a reply. Logs the status only, never the body."""
+    import httpx  # the app already depends on it; imported lazily like the SDK
+    from opentelemetry.instrumentation.utils import suppress_instrumentation
+
+    body = {"data": {"type": "evaluation_metric", "attributes": {"metrics": metrics}}}
+    try:
+        # Without this, the httpx instrumentation would trace the POST as a
+        # new root trace in APM after every reply.
+        with suppress_instrumentation():
+            resp = httpx.post(
+                _evals_url,
+                headers={"DD-API-KEY": _evals_api_key, "Content-Type": "application/json"},
+                json=body,
+                timeout=5.0,
+            )
+        if resp.status_code >= 300:
+            logger.warning("Datadog rejected live evals: HTTP %s", resp.status_code)
+    except Exception as exc:
+        logger.warning("Could not send live evals: %s", type(exc).__name__)
 
 
 @_side_channel
