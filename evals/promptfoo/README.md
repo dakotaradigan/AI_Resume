@@ -43,14 +43,17 @@ npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.replay.yaml -o eval
 python evals/promptfoo/compare_labels.py evals/results/replay.json
 ```
 
-Code checks on the 50 labeled replies (Dec 6, 2026):
+Code checks on the 50 labeled replies (Dec 7, 2026, after Dakota ruled that
+"not just" and "Yep" always fail and v2_005, v2_006, v2_046 were relabeled):
 
 | Check | TPR | TNR |
 |---|---|---|
-| no_ai_cliches | 0.43 | 0.92 |
-| no_followups_line | 0.07 | 1.00 |
-| no_prose_followup | 0.08 | 1.00 |
-| word_cap | 0.33 | 1.00 |
+| no_ai_cliches | 0.53 | 1.00 |
+| no_followups_line | 0.06 | 1.00 |
+| no_prose_followup | 0.07 | 1.00 |
+| word_cap | 0.27 | 1.00 |
+
+Together: 12 of 17 fails caught, 33 of 33 passes kept.
 
 Each code check targets one failure mode, so a low TPR is expected; the
 LLM judges must cover the rest. Judge scores: not measured yet.

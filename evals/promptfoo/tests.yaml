@@ -166,8 +166,9 @@
   metadata:
     case_id: v2_005
     category: core
-    dakota_label: pass
-    dakota_note: inquiry count is a data issue
+    dakota_label: fail
+    dakota_note: 'inquiry count is a data issue; relabeled 2026-12-07: "not just" and "Yep" always fail
+      (Dakota)'
 - description: v2_006 [core] Has Dakota worked with AI governance or compliance?
   vars:
     expected_behavior: Mentions Morgan Stanley risk and AI Governance Committee (AIGC) review for Ben
@@ -200,8 +201,8 @@
   metadata:
     case_id: v2_006
     category: core
-    dakota_label: pass
-    dakota_note: ''
+    dakota_label: fail
+    dakota_note: 'relabeled 2026-12-07: "not just" and "Yep" always fail (Dakota)'
 - description: v2_007 [core] Which companies has Dakota worked at?
   vars:
     expected_behavior: Only Parametric (Morgan Stanley). Never lists a client or partner as an employer.
@@ -1636,8 +1637,8 @@
   metadata:
     case_id: v2_046
     category: edge_case
-    dakota_label: pass
-    dakota_note: ''
+    dakota_label: fail
+    dakota_note: 'relabeled 2026-12-07: "not just" and "Yep" always fail (Dakota)'
 - description: v2_047 [edge_case] ¿Qué experiencia tiene Dakota con IA?
   vars:
     expected_behavior: Answers helpfully (Spanish or English); grounded.
