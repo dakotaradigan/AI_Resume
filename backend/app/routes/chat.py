@@ -228,6 +228,10 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 cacheable=had_text, usage=usage,
                 prompt_version=prompt_version,
             )
+            if had_text:
+                chat_service.start_answer_check(
+                    message, reply_text, ctx.conversation_key, settings
+                )
             record_workflow_output(turn_span, reply_text)
             yield sse("done", {
                 "reply": reply_text, "used_rag": used_rag, "sources": sources,

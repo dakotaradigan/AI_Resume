@@ -162,7 +162,7 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         <li><strong>No uploads to the model.</strong> The chat takes text only. A job description file (PDF or TXT) is read in your browser, and only its text is sent. Images are never accepted, and replies on this page never show images or clickable links from the model.</li>
         <li><strong>Clean replies over MCP.</strong> Other apps may draw Markdown, so replies sent through MCP have images removed and keep links only to my own site, LinkedIn, GitHub, and email.</li>
         <li><strong>Limits on everything.</strong> Rate limits, a free-turn quota, a per-address daily cap, and a site-wide daily budget apply to the page and MCP alike. The MCP server also refuses requests from other websites' pages.</li>
-        <li><strong>Watched, not just blocked.</strong> Messages that look like an injection attempt are tagged by rule name in my traces, so I can review attempts and tighten the defenses. The text itself is never logged.</li>
+        <li><strong>Watched, not just blocked.</strong> Messages that look like an injection attempt are tagged by rule name in my traces. After each answer goes out, a small, fast model (TypeSafe's Jev) also answers four yes/no questions about it: did it speak badly of me, was it unprofessional, did it follow a trick, did it wander off task. For now these checks only flag answers for my review. I measure false alarms first, then decide whether to block.</li>
       </ul>
     </section>
 

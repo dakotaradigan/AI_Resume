@@ -33,6 +33,7 @@ from app.llm import (
     system_blocks,
     usage_record,
 )
+from app.answer_check import schedule_answer_check
 from app.prompt_injection import detect_injection, strip_invisible_text
 from app.retrieval import retrieve_rag_context
 from app.schemas import ChatRequest
@@ -304,6 +305,17 @@ async def run_chat_guardrails(
     return ChatTurnContext(
         session_id=session_id, visitor_id=visitor_id, message=message,
         conversation_key=conversation_key, injection_rules=injection_rules,
+    )
+
+
+def start_answer_check(
+    message: str, reply_text: str, conversation_key: str, settings: Settings
+) -> None:
+    """Hand a fresh answer to the log-only Jev review (app/answer_check.py).
+    Runs in the background; the visitor never waits on it."""
+    schedule_answer_check(
+        message, reply_text, settings,
+        conversation=anonymize_session_id(conversation_key, settings.session_hash_secret),
     )
 
 
@@ -640,6 +652,8 @@ async def run_json_chat_turn(
         cacheable=had_text, usage=usage,
         prompt_version=prompt_version,
     )
+    if had_text:
+        start_answer_check(message, reply_text, ctx.conversation_key, settings)
     return JsonChatResult(
         reply=reply_text, session_id=session_id, visitor_id=ctx.visitor_id,
         sources=sources, used_rag=used_rag,
