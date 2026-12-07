@@ -7,6 +7,7 @@ const chatLog = document.getElementById("chat-log");
 const chatForm = document.getElementById("chat-form");
 const chatInput = document.getElementById("chat-input");
 const sendButton = chatForm.querySelector('button[type="submit"]');
+const stopButton = document.getElementById("chat-stop");
 const composerModeBar = document.getElementById("composer-mode-bar");
 const composerHint = document.getElementById("composer-hint");
 const jdUploadButton = document.getElementById("jd-upload");
@@ -349,6 +350,8 @@ function scrollBehavior() {
 // pasted or uploaded job description (Ctrl / Cmd + Enter to analyze). Each mode keeps
 // its own draft so switching never loses a half-typed message.
 let sending = false;
+// The AbortController of the request in flight; the Stop button aborts it.
+let activeRequest = null;
 const composerDrafts = { chat: "", fit: "" };
 const chatPlaceholder = chatInput.placeholder;
 
@@ -406,7 +409,12 @@ function setSending(isNowSending) {
   sending = isNowSending;
   chatInput.disabled = isNowSending;
   chatForm.setAttribute("aria-busy", String(isNowSending));
-  if (sendButton) sendButton.disabled = isNowSending;
+  if (sendButton) {
+    sendButton.disabled = isNowSending;
+    sendButton.hidden = isNowSending;
+  }
+  // Stop takes Send's place while a request runs.
+  if (stopButton) stopButton.hidden = !isNowSending;
   if (jdUploadButton) jdUploadButton.disabled = isNowSending;
   const backButton = document.getElementById("back-to-chat");
   if (backButton) backButton.disabled = isNowSending;
@@ -1069,9 +1077,12 @@ function extractQueryTopic(message) {
  * POST to an SSE endpoint and dispatch parsed events to handlers.
  * Returns {ok:false, res} for non-2xx responses (callers reuse the existing
  * 403/unlock and error branches); {ok:true} after the stream ends.
+ * Aborting `signal` (the Stop button) rejects with an AbortError and closes
+ * the connection, which cancels the answer on the server.
  */
-async function streamChat(url, body, handlers) {
+async function streamChat(url, body, handlers, { signal } = {}) {
   const res = await fetch(url, {
+    signal,
     method: "POST",
     headers: { "Content-Type": "application/json" },
     // Explicit for clarity (it's the default): quota/unlock ride the HttpOnly
@@ -1281,6 +1292,34 @@ function createPacedReveal(render, getHost = () => null) {
       resolveDone();
     },
   };
+}
+
+/**
+ * Starts a request the Stop button can cancel. Aborting also stops the
+ * paced reveal, so a pending reveal.finish() resolves right away.
+ */
+function startStoppableRequest(reveal) {
+  const controller = new AbortController();
+  activeRequest = controller;
+  controller.signal.addEventListener("abort", () => reveal.cancel(), { once: true });
+  return controller;
+}
+
+function endStoppableRequest(controller) {
+  if (activeRequest === controller) activeRequest = null;
+}
+
+/**
+ * The visitor stopped a reply: keep whatever text was already shown, settle
+ * the status line on "Stopped", and say so under a partial answer.
+ */
+function showStopped(steps, answerDiv, host) {
+  steps?.collapse("Stopped", null);
+  if (answerDiv) {
+    answerDiv.style.minHeight = "";
+    host?.appendChild(el("p", { class: "msg-stopped", text: "Stopped" }));
+  }
+  requestScrollToBottom();
 }
 
 /**
@@ -1590,6 +1629,10 @@ async function sendMessage(message, { isRetry = false } = {}) {
     // Hold back a marker-length tail so a FOLLOWUPS line split across SSE
     // frames never flashes on screen; done.reply is the stripped final text.
     let out = text.slice(0, Math.max(0, text.length - FOLLOWUPS_MARKER.length));
+    // The hold-back can cut a word in half; show only whole words.
+    if (out.length < text.length && !/\s/.test(text[out.length])) {
+      out = out.slice(0, Math.max(out.lastIndexOf(" "), out.lastIndexOf("\n"), 0));
+    }
     const markerIdx = out.lastIndexOf(`\n${FOLLOWUPS_MARKER}`);
     if (markerIdx !== -1) {
       out = out.slice(0, markerIdx);
@@ -1615,6 +1658,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
     }
     requestScrollToBottom();
   }, () => answerDiv);
+  const request = startStoppableRequest(reveal);
 
   function sourceItemsFrom(sources) {
     return safeArray(sources).map((s) => {
@@ -1670,7 +1714,8 @@ async function sendMessage(message, { isRetry = false } = {}) {
         onError(data) {
           streamError = data;
         },
-      }
+      },
+      { signal: request.signal }
     );
 
     if (!result.ok) {
@@ -1710,6 +1755,12 @@ async function sendMessage(message, { isRetry = false } = {}) {
     thinkingEl.classList.remove("is-thinking");
     ensureAnswerDiv();
     await reveal.finish(accumulated || String(finalData.reply ?? ""));
+    if (request.signal.aborted) {
+      // Stopped while the last of the answer was still being revealed.
+      showStopped(steps, answerDiv, thinkingBody);
+      if (announcer) announcer.textContent = "Answer stopped.";
+      return;
+    }
 
     // Finalize: authoritative render of the stripped reply, then the step
     // summary, citations, follow-up chips, and feedback UI.
@@ -1758,6 +1809,11 @@ async function sendMessage(message, { isRetry = false } = {}) {
     requestScrollToBottom();
   } catch (err) {
     reveal.cancel();
+    if (request.signal.aborted) {
+      showStopped(steps, answerDiv, thinkingBody);
+      if (announcer) announcer.textContent = "Answer stopped.";
+      return;
+    }
     const body = thinkingEl.querySelector(".msg-body");
     if (body) {
       thinkingEl.classList.remove("is-thinking");
@@ -1766,12 +1822,17 @@ async function sendMessage(message, { isRetry = false } = {}) {
     requestScrollToBottom();
     console.error(err);
   } finally {
+    endStoppableRequest(request);
     chatLog?.setAttribute("aria-live", "polite");
     thinkingEl?.classList?.remove("is-thinking");
     setSending(false);
     if (!unlockShown) chatInput.focus({ preventScroll: true });
   }
 }
+
+stopButton?.addEventListener("click", () => {
+  activeRequest?.abort();
+});
 
 chatForm.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -2334,6 +2395,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     }
     requestScrollToBottom();
   }, () => answerDiv);
+  const request = startStoppableRequest(reveal);
 
   try {
     const result = await streamChat(
@@ -2363,7 +2425,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         onError(data) {
           streamError = data;
         },
-      }
+      },
+      { signal: request.signal }
     );
 
     if (!result.ok || streamError || !finalData) {
@@ -2394,6 +2457,11 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     ensureAnswerDiv();
     // Show the rest of the analysis at the reveal's calm pace first.
     await reveal.finish(accumulated || String(finalData.reply ?? ""));
+    if (request.signal.aborted) {
+      showStopped(steps, answerDiv, streamHost);
+      announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
+      return;
+    }
     answerDiv.innerHTML = parseMarkdown(finalData.reply ?? "");
     answerDiv.style.minHeight = "";
     steps.collapse(mode === "brief" ? "Screening brief ready" : "Analysis complete");
@@ -2418,12 +2486,18 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     requestScrollToBottom();
   } catch (err) {
     reveal.cancel();
+    if (request.signal.aborted) {
+      showStopped(steps, answerDiv, streamHost);
+      announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
+      return;
+    }
     console.error(err);
     steps.flush();
     streamHost.append(
       el("p", { class: "jd-error", text: "Something went wrong. Please try again." })
     );
   } finally {
+    endStoppableRequest(request);
     jdBusy = false;
     setSending(false);
     // A successful analysis of the explicit-fit draft retires that draft and
