@@ -80,6 +80,9 @@ class Settings:
     # question per requirement line and résumé part). False keeps the
     # requirement map and drops the matrix, and its cost.
     fit_matrix_enabled: bool = True
+    # Log-only Jev review of each fresh chat answer (app/answer_check.py).
+    # Needs TYPESAFE_API_KEY; False switches it off.
+    answer_check_enabled: bool = True
 
     # Server-owned visitor identity (quota/unlock key; session_id is history-only)
     visitor_cookie_name: str = "resume_assistant_visitor_id"
@@ -192,6 +195,7 @@ def get_settings() -> Settings:
         jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),
         jd_global_daily_limit=_to_int(os.getenv("JD_GLOBAL_DAILY_LIMIT"), 200),
         fit_matrix_enabled=_to_bool(os.getenv("FIT_MATRIX_ENABLED"), default=True),
+        answer_check_enabled=_to_bool(os.getenv("ANSWER_CHECK_ENABLED"), default=True),
         visitor_cookie_name=os.getenv("VISITOR_COOKIE_NAME", "resume_assistant_visitor_id"),
         visitor_ttl_seconds=_to_int(os.getenv("VISITOR_TTL_SECONDS"), 2592000),
         # Unset, a random per-process secret still signs cookies and keeps raw
