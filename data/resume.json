@@ -43,9 +43,9 @@
       "description": "AI product leader translating business workflows into production AI systems through discovery, system design, hands-on building, evaluation, and adoption. Experience developing retrieval-based AI agents and agentic workflows within a regulated financial services environment.",
       "achievements": [
         "Lead AI product discovery and co-design with business teams and SMEs, turning operational problems and institutional knowledge into requirements, reusable skills, and testable solutions.",
-        "Built and deployed BenAI, an AI agent for benchmark research combining RAG, function calling, and business rules over internal data; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
+        "Built and deployed Ben AI, an AI agent for benchmark research combining RAG, function calling, and business rules over internal data; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
         "Built the RFP Agentic System (in UAT), complex custom RFP and DDQ tooling for the firm's RFP team: an orchestrator coordinates tools, memory, reusable skills, and a context layer to complete questionnaires for existing and prospective clients, with retrieval over approved content, quality checks, and SME review.",
-        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside BenAI and the RFP Agentic System, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows.",
+        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside Ben AI and the RFP Agentic System, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows.",
         "Serve as an internal AI advisor to senior leaders and departments, steering AI roadmaps and educating executives through technology presentations and demos."
       ],
       "technologies": ["Python", "RAG", "GenAI", "AI Evals", "AI Strategy", "Product Strategy", "Cross-functional Leadership"]
@@ -156,11 +156,11 @@
     {
       "name": "Resume Assistant: AI-Powered Professional Portfolio",
       "tagline": "Interactive chatbot reimagining how recruiters discover talent through conversational AI",
-      "tech_stack": ["Claude (Opus 4.8 + Sonnet 5, Haiku router)", "SSE Streaming", "Hybrid RAG (Vector + Keyword Search)", "Qdrant Vector DB", "FastAPI", "Python", "OpenAI Embeddings", "Tool Calling", "MCP", "OpenTelemetry", "Datadog LLM Observability", "JavaScript", "Custom CSS"],
+      "tech_stack": ["Claude (Opus 4.8 + Sonnet 5, routed by TypeSafe Jev)", "SSE Streaming", "Hybrid RAG (Vector + Keyword Search)", "Qdrant Vector DB", "FastAPI", "Python", "OpenAI Embeddings", "Tool Calling", "MCP", "OpenTelemetry", "Datadog LLM Observability", "JavaScript", "Custom CSS"],
       "description": "Built an AI-powered chatbot that transforms the traditional resume into an interactive conversation. Recruiters can ask natural language questions ('What's your AI experience?') and receive contextual answers powered by RAG architecture. The portfolio piece itself demonstrates the technical capabilities it showcases—proving AI/ML expertise through a working AI product.",
       "highlights": [
         "Reimagined professional discovery: shifted from passive document to interactive conversation",
-        "Real token streaming over SSE with a live status timeline, plus a model router: a Haiku classifier sends simple lookups to Sonnet 5 and synthesis to Opus 4.8 with fail-safe fallback",
+        "Real token streaming over SSE with a live status timeline, plus a model router: TypeSafe Jev answers one typed question per message; Sonnet 5 is the default and Opus 4.8 handles questions Jev is confident are complex, with fail-safe fallback",
         "Built search that finds relevant resume and project details by matching both keywords and the meaning of a recruiter’s question.",
         "Recruiter tools: paste-a-job-description fit analysis with honest gaps, screening-brief generator, and a password-gated PDF resume download",
         "Production hardening: server-minted HttpOnly visitor identity for quotas, atomic daily budgets, prompt-injection firewall, strict CSP, HMAC-anonymized analytics, CI test gate, Docker deploy",
@@ -180,7 +180,7 @@
       "architecture_details": {
         "frontend": "JavaScript with custom CSS design system, markdown rendering, theme toggle, responsive layout",
         "backend": "FastAPI with session management, rate limiting, input validation, timeout protection",
-        "ai_orchestration": "Claude Opus 4.8 (complex) + Sonnet 5 (simple) picked by a Haiku classifier; hybrid search using Qdrant vectors and keyword matches; direct SDK calls, no framework",
+        "ai_orchestration": "Claude Opus 4.8 (complex) + Sonnet 5 (simple) picked by TypeSafe Jev; hybrid search using Qdrant vectors and keyword matches; direct SDK calls, no framework",
         "data_layer": "Vector Store (Qdrant) with semantic chunking + metadata tagging for intelligent retrieval",
         "core_capabilities": [
           "Hybrid Search - vector + keyword retrieval over resume and project docs, evaluated against a golden dataset",
