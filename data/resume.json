@@ -191,6 +191,38 @@
           "Production Engineering - scalable architecture with pluggable state, environment-aware config"
         ]
       }
+    },
+    {
+      "name": "Nearby3D: Clay-Style 3D Models of Real Places",
+      "tagline": "Open-source JavaScript building blocks that turn map outlines into small 3D models",
+      "tech_stack": [
+        "JavaScript",
+        "Three.js",
+        "GeoJSON",
+        "OpenStreetMap (Photon + Overpass)",
+        "Browser Geolocation API",
+        "Node.js",
+        "TypeScript types",
+        "Python",
+        "FastAPI",
+        "TypeSafe Jev"
+      ],
+      "description": "A side project and MIT-licensed JavaScript package that turns mapped buildings, parks, and water into small clay-style 3D models you can spin and download. Developers can use the pieces together or on their own, for example to make nearby places collectible in a game, add a spinnable landmark to a social check-in, or build a gallery of travel keepsakes.",
+      "highlights": [
+        "Composable APIs: build a Three.js model from a GeoJSON outline, export it as a GLB file, mount a rotatable viewer, track location after the user opts in, and look up nearby places on a Node server",
+        "Place search uses public OpenStreetMap services (Photon for geocoding, Overpass for outlines), with rate limiting and short in-memory caching",
+        "Privacy-first location: creating the tracker never prompts, permission is asked only on a button click, tracking pauses when the page is hidden, and a fallback position is clearly marked",
+        "Optional Python studio for Google place lookup and AI-generated models, where TypeSafe Jev can rank the place candidates",
+        "Example app, TypeScript types for every entry point, and JavaScript and Python test suites"
+      ],
+      "problem_solved": "Apps and games that want real places as 3D objects usually need custom map and 3D work. Nearby3D packages that work into small, reusable pieces.",
+      "impact": "Open-source building block with a demo app, ready to connect to an app's own data and services.",
+      "context": "Side project",
+      "timeframe": "2026",
+      "repo_url": "https://github.com/dakotaradigan/Nearby3D",
+      "demo_url": "",
+      "images": [],
+      "detailed_description_file": "nearby3d.md"
     }
   ],
 
