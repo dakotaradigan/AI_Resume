@@ -33,7 +33,13 @@ from app.chat_service import (
     split_followups,
 )
 from app.config import Settings
-from app.constants import BUSY_MESSAGE, GENERIC_CHAT_ERROR, JD_LIMIT_MESSAGE, JD_SENTINEL
+from app.constants import (
+    BUSY_MESSAGE,
+    GENERIC_CHAT_ERROR,
+    JD_BUSY_MESSAGE,
+    JD_LIMIT_MESSAGE,
+    JD_SENTINEL,
+)
 from app.content import (
     load_jd_match_prompt,
     load_resume_context,
@@ -60,6 +66,10 @@ logger = logging.getLogger(__name__)
 # text can't forge or break the prompt delimiter.
 _JD_TAG_RE = re.compile(r"</?\s*job_description", re.IGNORECASE)
 
+# The site-wide JD counter shares the per-visitor "jd" scope under a key no
+# visitor id can take (visitor ids are hex hashes or "ip:..." strings).
+JD_GLOBAL_KEY = "__all_visitors__"
+
 # How long a finished analysis waits for a straggling requirement map.
 FIT_MAP_GRACE_SECONDS = 3.0
 
@@ -84,6 +94,8 @@ class JDTurn:
     history: list[dict]
     today: str
     jd_unit_reserved: bool
+    # True when this analysis took a unit of the site-wide JD cap.
+    jd_global_reserved: bool = False
     # Prompt-injection rules the raw posting matched (log-only, never blocks).
     injection_rules: tuple[str, ...] = ()
 
@@ -98,6 +110,8 @@ class JDTurn:
         await self.store.release_daily_conversation(self.today)
         if self.jd_unit_reserved:
             await self.store.release_scoped_limit(self.visitor_id, "jd", self.today)
+        if self.jd_global_reserved:
+            await self.store.release_scoped_limit(JD_GLOBAL_KEY, "jd", self.today)
 
 
 @dataclass(frozen=True)
@@ -152,7 +166,7 @@ async def prepare_jd_turn(
                 "brief_without_analysis",
                 HTTPException(status_code=409, detail="Run a fit analysis first."),
             )
-    jd_unit_reserved = False
+    jd_unit_reserved = jd_global_reserved = False
     if payload.mode != "brief":
         # Unlimited (password-unlocked) identities bypass the JD budget.
         remaining = await store.get_remaining_quota(
@@ -168,11 +182,26 @@ async def prepare_jd_turn(
                 )
             jd_unit_reserved = True
 
+        # Site-wide ceiling, password or not: a leaked password or many
+        # cookies must still not turn the costliest call into an open tap.
+        if settings.jd_global_daily_limit > 0:
+            jd_global_reserved = await store.check_and_increment_scoped_limit(
+                JD_GLOBAL_KEY, "jd", settings.jd_global_daily_limit, today
+            )
+            if not jd_global_reserved:
+                if jd_unit_reserved:
+                    await store.release_scoped_limit(ctx.visitor_id, "jd", today)
+                await _reject(
+                    "jd_global_daily_limit",
+                    HTTPException(status_code=503, detail=JD_BUSY_MESSAGE),
+                )
+
     return JDTurn(
         store=store, session_id=ctx.session_id,
         conversation_key=ctx.conversation_key, visitor_id=ctx.visitor_id,
         mode=payload.mode, sanitized=sanitize_jd_text(ctx.message),
         history=history, today=today, jd_unit_reserved=jd_unit_reserved,
+        jd_global_reserved=jd_global_reserved,
         injection_rules=ctx.injection_rules,
     )
 

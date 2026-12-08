@@ -121,7 +121,7 @@ Optional infrastructure and controls:
 - `SESSION_MAX_AGE_SECONDS`
 - `API_TIMEOUT_SECONDS`
 - `MAX_USER_MESSAGE_CHARS`
-- `MAX_JD_CHARS` / `JD_DAILY_LIMIT` / `JD_RATE_LIMIT_PER_10MIN` (JD fit analysis)
+- `MAX_JD_CHARS` / `JD_DAILY_LIMIT` / `JD_RATE_LIMIT_PER_10MIN` / `JD_GLOBAL_DAILY_LIMIT` (JD fit analysis; the last is a site-wide daily cap on analyses that the password does not lift, 0 disables)
 - `VISITOR_COOKIE_NAME` / `VISITOR_TTL_SECONDS` (server-minted quota identity)
 - `SESSION_HASH_SECRET` (stable HMAC key that signs the visitor cookie and anonymizes analytics ids; set in production, or every restart resets quotas and unlocks)
 - `ANALYTICS_RETENTION_DAYS` (entries older than this are pruned from the analytics files at startup and daily; default 90, 0 keeps everything)
