@@ -95,6 +95,12 @@ class Settings:
     # Record MCP tool arguments and results on spans. That is visitor content
     # leaving the app for the tracing backend, so it is off by default.
     otel_capture_content: bool = False
+    # Live evals (app/telemetry.py, app/reply_checks.py). The checks always run
+    # and tag the turn's span when tracing is on; this flag also sends each
+    # verdict to Datadog LLM Observability as an evaluation. Needs DD_API_KEY.
+    llmobs_evals_enabled: bool = False
+    dd_api_key: str = ""
+    dd_site: str = "datadoghq.com"
 
     # RAG settings (Phase 3)
     openai_api_key: str = ""  # For embeddings
@@ -199,6 +205,9 @@ def get_settings() -> Settings:
         otel_capture_content=_to_bool(
             os.getenv("OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"), default=False
         ),
+        llmobs_evals_enabled=_to_bool(os.getenv("LLMOBS_EVALS_ENABLED"), default=False),
+        dd_api_key=os.getenv("DD_API_KEY", ""),
+        dd_site=(os.getenv("DD_SITE") or "datadoghq.com").strip(),
         # RAG settings
         openai_api_key=os.getenv("OPENAI_API_KEY", ""),
         qdrant_url=os.getenv("QDRANT_URL"),
