@@ -2708,7 +2708,7 @@ function fitTiles(rows, levels, onPick) {
     "div",
     { class: "fit-tiles", role: "group", "aria-label": "Requirements by evidence, strongest first" },
     ordered.map((row) => {
-      const label = `${levels[row.level]} · ${percentLabel(row.probabilities[row.level])}`;
+      const label = levels[row.level];
       const tile = el("button", {
         class: "fit-tile",
         type: "button",
@@ -2839,9 +2839,7 @@ function renderFitMap(data) {
       ]),
       el("span", { class: "fit-level" }, [
         el("span", { class: "fit-swatch", "data-level": String(row.level), "aria-hidden": "true" }),
-        el("span", {
-          text: `${levels[row.level]} · ${percentLabel(row.probabilities[row.level])}`,
-        }),
+        el("span", { text: levels[row.level] }),
       ]),
     ]);
   });
@@ -2975,7 +2973,7 @@ function heatMapDialog() {
 function heatDistribution(probabilities, levels) {
   return el(
     "div",
-    { class: "heat-dist", role: "list", "aria-label": "Probability of each evidence level" },
+    { class: "heat-dist", role: "list", "aria-label": "How sure Jev is of each evidence level" },
     levels.map((label, level) => {
       const fill = el("span", { class: "heat-dist-fill", "data-level": String(level) });
       fill.style.width = percentLabel(probabilities[level]);
@@ -3038,7 +3036,7 @@ function heatDescriptionPanel(model, dialog) {
           row.mustHave ? el("span", { class: "heat-line-must", text: "Must-have" }) : null,
           el("span", {
             class: "heat-line-level",
-            text: `${levels[row.level]} · ${percentLabel(row.probabilities[row.level])}`,
+            text: levels[row.level],
           }),
         ]),
       ]
@@ -3057,6 +3055,7 @@ function heatDescriptionPanel(model, dialog) {
               ? `Most likely ${level}. ${descriptions[row.level]}`
               : `Most likely ${level}.`,
           }),
+          el("p", { class: "heat-dist-title", text: "How sure Jev is" }),
           heatDistribution(row.probabilities, levels),
           heatAskButton(
             dialog,
@@ -3083,10 +3082,11 @@ function heatDescriptionPanel(model, dialog) {
     el("p", {
       class: "fit-map-note",
       text:
-        "Darker means stronger evidence in the résumé. “Not documented” means the " +
-        "résumé is silent, not that the experience is missing. Unshaded lines were " +
-        "not scored: Jev judged them not to be requirements, or the description " +
-        "was longer than one pass covers.",
+        "Darker means stronger evidence in the résumé. A white box means “Not " +
+        "documented”: the résumé is silent, not that the experience is missing. " +
+        "Plain text with no box was not scored: Jev judged it not to be a " +
+        "requirement, or the description was longer than one pass covers. Open a " +
+        "line to see how sure Jev is of each level.",
     }),
   ]);
   return {
@@ -3174,7 +3174,7 @@ function heatMatrixPanel(model, dialog) {
       el("div", { class: "heat-matrix-row", role: "row" }, [
         el("span", { class: "heat-matrix-req", role: "rowheader", title: row.text, text: row.text }),
         ...row.sources.map((cell, columnIndex) => {
-          const label = `${levels[cell.level]} · ${percentLabel(cell.probabilities[cell.level])}`;
+          const label = levels[cell.level];
           const button = el("button", {
             class: "heat-cell",
             type: "button",
