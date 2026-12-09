@@ -2227,6 +2227,19 @@ body.chat-open { overflow: hidden; }
   background: var(--mist);
 }
 
+.heat-evidence {
+  margin: 6px 0 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.heat-evidence-title { font-weight: 600; }
+
+.heat-evidence-part { white-space: nowrap; }
+
+.heat-evidence-part .fit-swatch { margin-right: 5px; vertical-align: -1px; }
+
 .heat-dist-title {
   margin: 8px 0 4px;
   color: var(--label);
