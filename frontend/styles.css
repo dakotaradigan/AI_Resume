@@ -983,6 +983,8 @@ body.chat-open { overflow: hidden; }
   font-weight: 500;
   line-height: 1.25;
   text-align: left;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   transition: border-color 140ms ease, background 140ms ease;
 }
 
@@ -2939,16 +2941,18 @@ body.chat-open { overflow: hidden; }
   .chat-suggestions { padding-inline: 16px; }
   .chat-form { margin-inline: 12px; }
   .msg-body { max-width: 94%; }
-  .chat-suggestions .chips,
-  .msg-followups .chips {
+  .chat-suggestions .chips {
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     padding-bottom: 4px;
   }
-  .chat-suggestions .chips .chip,
-  .msg-followups .chips .chip { flex: 0 0 auto; white-space: nowrap; }
+  .chat-suggestions .chips .chip { flex: 0 0 auto; white-space: nowrap; }
+  /* Follow-up questions are full sentences: stack them and let each one wrap
+     inside the answer card, so a long question is never clipped at the edge. */
+  .msg-followups .chips { flex-direction: column; align-items: flex-start; }
+  .msg-followups .chips .chip { max-width: 100%; white-space: normal; border-radius: 18px; }
   .jd-actions .chip { width: 100%; justify-content: center; text-align: center; }
   .fit-row {
     grid-template-columns: auto minmax(0, 1fr);
