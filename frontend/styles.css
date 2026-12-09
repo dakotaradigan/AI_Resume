@@ -2012,7 +2012,7 @@ body.chat-open { overflow: hidden; }
 
 .heat-panel[hidden] { display: none; }
 
-/* Matrix: rows are requirements, columns are parts of the résumé. A silent
+/* Matrix: rows are requirements, columns are parts of the resume. A silent
    cell (level 0) recedes to the lightest wash so the evidence stands out. */
 .fit-map-legend--matrix .fit-swatch[data-level="0"] {
   background: var(--heat-0);

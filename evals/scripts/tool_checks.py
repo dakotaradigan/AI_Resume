@@ -77,7 +77,7 @@ def tool_call_ok(tool_spans: list[dict]) -> str | None:
 def tool_result(tool_span: dict, resume: dict | None = None) -> str | None:
     """Re-run the tool with the same input and date; compare total months.
 
-    A fail here means the tool's code or the résumé changed since the turn
+    A fail here means the tool's code or the resume changed since the turn
     ran (a regression), not that the model did anything wrong.
     """
     recorded = _parse_json((tool_span.get("output") or {}).get("value"))

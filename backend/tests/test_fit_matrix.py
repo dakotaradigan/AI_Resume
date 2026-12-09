@@ -1,4 +1,4 @@
-"""Tests for the requirement matrix: the résumé cut into columns, the typed
+"""Tests for the requirement matrix: the resume cut into columns, the typed
 request, answer parsing, and how the matrix joins the requirement map."""
 
 from __future__ import annotations
@@ -187,7 +187,7 @@ class TestMatrixJoinsTheMap(unittest.TestCase):
 
 
 class TestMatrixInAnalysisStream(fit_map_tests.TestFitMapInAnalysisStream):
-    """The fitmap event carries the matrix, built from the real résumé."""
+    """The fitmap event carries the matrix, built from the real resume."""
 
     # The inherited stream tests already run with the matrix request
     # failing (their stub answers the map only); this adds the success path.

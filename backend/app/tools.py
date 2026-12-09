@@ -4,7 +4,7 @@ One tool today, ``calculate_experience``: exact date math over the
 experience section of data/resume.json. Language models are unreliable at
 adding up month ranges ("Jul 2019 - Jan 2021" plus four more roles), so the
 model asks this code instead and gets the same answer every time for the
-same résumé and date. That is what "deterministic" means here: no model, no
+same resume and date. That is what "deterministic" means here: no model, no
 network, no randomness. Pure Python over a JSON file.
 
 How a tool call works (the manual tool-use loop, see chat_service):
@@ -40,7 +40,7 @@ TOOLS: list[dict[str, Any]] = [
         "name": EXPERIENCE_TOOL_NAME,
         "description": (
             "Calculate Dakota's exact years and months of professional "
-            "experience from the dates on his résumé, counted up to today. "
+            "experience from the dates on his resume, counted up to today. "
             "Call this whenever an answer states how long Dakota has worked "
             "overall, at one company, or in a role, instead of doing the date "
             "math yourself. Returns the total, plus each role with its start, "

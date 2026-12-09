@@ -22,7 +22,7 @@ const resumeDrawer = document.getElementById("resume-drawer");
 const resumeTab = document.getElementById("resume-tab");
 
 const heroName = document.getElementById("hero-name");
-// The feedback mail goes here; /api/resume replaces it with the résumé's own.
+// The feedback mail goes here; /api/resume replaces it with the resume's own.
 let contactEmail = "dakotaradigan@gmail.com";
 
 // The server enforces both; these only shape the composer's behaviour.
@@ -502,7 +502,7 @@ function askAssistant(question) {
 
 // ===== Resume drawer =====
 // The drawer renders the same /api/resume payload the agent answers from,
-// typeset as an editorial résumé. Citations from chat answers open the drawer
+// typeset as an editorial resume. Citations from chat answers open the drawer
 // and sweep a highlight across the cited part of the page.
 
 const drawerState = { open: false, lastFocus: null };
@@ -1907,7 +1907,7 @@ chatInput.addEventListener("keydown", (e) => {
 
 // Seed a friendly greeting.
 const introMsg = addMessage(
-  "Hey, thanks for stopping by. I'm Dakota's AI, and I answer from his real résumé. " +
+  "Hey, thanks for stopping by. I'm Dakota's AI, and I answer from his real resume. " +
   "Ask about his experience, a project, or how he'd fit your role.",
   "bot"
 );
@@ -2455,7 +2455,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         onFitMap(data) {
           fitMapData = data;
           const count = safeArray(data?.requirements).length;
-          steps.addStep(`Jev scored ${count} requirement${count === 1 ? "" : "s"} against the résumé`);
+          steps.addStep(`Jev scored ${count} requirement${count === 1 ? "" : "s"} against the resume`);
         },
         onDelta(data) {
           ensureAnswerDiv();
@@ -2600,7 +2600,7 @@ function renderJDInterstitial(text) {
 }
 
 // ===== Requirement map (Jev) =====
-// Jev scores every requirement in the pasted description against the résumé
+// Jev scores every requirement in the pasted description against the resume
 // in one typed pass and returns a probability for each evidence level. The
 // answers are data, so the map regroups (must-haves first) and re-sorts (by
 // evidence) right here, without asking the model again.
@@ -2651,7 +2651,7 @@ function fitMapModel(data) {
   // The description as the server split it; each requirement's `line`
   // indexes into this list, so the heat map never re-splits the text.
   const docLines = safeArray(data?.lines).filter((line) => typeof line === "string");
-  // The matrix: the résumé parts (columns) and, per requirement, one cell each.
+  // The matrix: the resume parts (columns) and, per requirement, one cell each.
   const columns = safeArray(data?.columns)
     .filter((column) => column && typeof column.label === "string" && column.label.trim())
     .map((column) => ({
@@ -2871,9 +2871,9 @@ function renderFitMap(data) {
     el("p", {
       class: "fit-map-note",
       text:
-        "Jev scored each requirement against the résumé in one pass: a probability for " +
+        "Jev scored each requirement against the resume in one pass: a probability for " +
         "every level, no prose. Bars show the whole distribution; the label is the most " +
-        "likely level. “Not documented” means the résumé is silent, not that the " +
+        "likely level. “Not documented” means the resume is silent, not that the " +
         "experience is missing. Worth asking Dakota directly.",
     })
   );
@@ -2969,7 +2969,7 @@ function heatMapDialog() {
   return heatDialog;
 }
 
-/** Where the evidence sits: the résumé parts (matrix columns) that score
+/** Where the evidence sits: the resume parts (matrix columns) that score
  * above "Not documented" for this requirement, strongest first. Jev returns
  * no reasons, so this is the closest answer to "why this grade?" without a
  * second model call. Returns null when the analysis has no matrix. */
@@ -2982,7 +2982,7 @@ function heatEvidenceSources(row, columns, levels) {
   if (!found.length) {
     return el("p", {
       class: "heat-evidence",
-      text: "Evidence found in: no single part of the résumé on its own.",
+      text: "Evidence found in: no single part of the resume on its own.",
     });
   }
   return el("p", { class: "heat-evidence" }, [
@@ -3111,8 +3111,8 @@ function heatDescriptionPanel(model, dialog) {
     el("p", {
       class: "fit-map-note",
       text:
-        "Darker means stronger evidence in the résumé. A white box means “Not " +
-        "documented”: the résumé is silent, not that the experience is missing. " +
+        "Darker means stronger evidence in the resume. A white box means “Not " +
+        "documented”: the resume is silent, not that the experience is missing. " +
         "Plain text with no box was not scored: Jev judged it not to be a " +
         "requirement, or the description was longer than one pass covers. Open a " +
         "line to see how sure Jev is of each level.",
@@ -3132,14 +3132,14 @@ function heatDescriptionPanel(model, dialog) {
 }
 
 /** Tab 2: a grid, one row per requirement and one column per part of the
- * résumé. Each cell is the same judgment as the row's overall level, asked
+ * resume. Each cell is the same judgment as the row's overall level, asked
  * of that part alone, so the grid shows where the evidence comes from. */
 function heatMatrixPanel(model, dialog) {
   const { levels, columns, rows } = model;
   const grid = el("div", {
     class: "heat-matrix",
     role: "table",
-    "aria-label": "Evidence for each requirement, by part of the résumé",
+    "aria-label": "Evidence for each requirement, by part of the resume",
   });
   grid.style.setProperty("--heat-columns", String(columns.length));
   grid.append(
@@ -3153,7 +3153,7 @@ function heatMatrixPanel(model, dialog) {
     ])
   );
 
-  const hint = "Select a cell to see what that part of the résumé covers.";
+  const hint = "Select a cell to see what that part of the resume covers.";
   const detail = el("div", { class: "heat-matrix-detail", "aria-live": "polite" }, [
     el("p", { class: "heat-detail-lead", text: hint }),
   ]);
@@ -3192,7 +3192,7 @@ function heatMatrixPanel(model, dialog) {
       heatAskButton(
         dialog,
         "Ask about this",
-        `Looking at "${column.label}" in Dakota's résumé, what relates to this requirement: "${row.text}"?`
+        `Looking at "${column.label}" in Dakota's resume, what relates to this requirement: "${row.text}"?`
       )
     );
     detail.scrollIntoView({ block: "nearest" });
@@ -3225,9 +3225,9 @@ function heatMatrixPanel(model, dialog) {
     el("p", {
       class: "fit-map-note",
       text:
-        "Each cell asks the same question of one part of the résumé on its own. " +
+        "Each cell asks the same question of one part of the resume on its own. " +
         "A row can be stronger overall than any single cell, because the overall " +
-        "level reads the whole résumé together.",
+        "level reads the whole resume together.",
     }),
   ]);
   return { panel };

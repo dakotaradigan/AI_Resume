@@ -562,7 +562,7 @@ class TestNonStreamingContract(ChatStreamTestCase):
 
 
 class TestPromptCaching(ChatStreamTestCase):
-    """The system prompt and the static résumé context are cache-marked
+    """The system prompt and the static resume context are cache-marked
     blocks; retrieved context never is (it changes with every question)."""
 
     MARKER = {"type": "ephemeral"}

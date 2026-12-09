@@ -1,8 +1,8 @@
-"""Requirement matrix: where in the résumé the evidence for each line sits.
+"""Requirement matrix: where in the resume the evidence for each line sits.
 
 The requirement map (fit_map.py) asks Jev one question per line against the
-whole résumé. This module asks the same graded question once per *part* of the
-résumé, so the page can draw a grid: one row per requirement, one column per
+whole resume. This module asks the same graded question once per *part* of the
+resume, so the page can draw a grid: one row per requirement, one column per
 part, each cell shaded by how well that part alone documents the requirement.
 
 It is a second, separate TypeSafe request that runs beside the first. That
@@ -42,9 +42,9 @@ TIMEOUT_SECONDS = 8.0
 
 @dataclass(frozen=True)
 class MatrixColumn:
-    """One column of the grid: a label and the résumé sections that feed it.
+    """One column of the grid: a label and the resume sections that feed it.
 
-    ``experience`` is a slice over the résumé's experience list, which is
+    ``experience`` is a slice over the resume's experience list, which is
     newest first: ``slice(0, 1)`` is the current role, ``slice(1, None)``
     every earlier one. ``None`` leaves experience out of the column.
     """
@@ -57,7 +57,7 @@ class MatrixColumn:
     certifications: bool = False
 
 
-# The columns of the grid, left to right. To regroup the résumé, edit this
+# The columns of the grid, left to right. To regroup the resume, edit this
 # tuple: every experience entry, project, degree and certification should
 # land in exactly one column, or the grid hides evidence. `key` names the
 # state field Jev reads, so keep it a short lowercase identifier.
@@ -69,9 +69,9 @@ MATRIX_COLUMNS: tuple[MatrixColumn, ...] = (
 )
 
 # The four levels match fit_map.EVIDENCE_LEVELS in order and label, reworded
-# for one part of the résumé: a part that is silent is the normal case here.
+# for one part of the resume: a part that is silent is the normal case here.
 PART_EVIDENCE_LEVELS: tuple[tuple[str, str], ...] = (
-    ("Not documented", "This part of the résumé says nothing relevant to this requirement."),
+    ("Not documented", "This part of the resume says nothing relevant to this requirement."),
     (
         "Adjacent",
         "This part shows related experience (a neighbouring skill, domain, or "
@@ -134,8 +134,8 @@ def _certification_block(entry: dict) -> tuple[str, str]:
 def resume_parts(
     resume: dict, columns: tuple[MatrixColumn, ...] = MATRIX_COLUMNS
 ) -> list[ResumePart]:
-    """The résumé cut into the grid's columns. A column with no content (a
-    résumé with no projects, say) is dropped rather than judged empty."""
+    """The resume cut into the grid's columns. A column with no content (a
+    resume with no projects, say) is dropped rather than judged empty."""
     parts: list[ResumePart] = []
     for column in columns:
         blocks: list[tuple[str, str]] = []
@@ -162,7 +162,7 @@ def resume_parts(
 def fit_matrix_payload(
     lines: list[str], parts: list[ResumePart], settings: Settings
 ) -> dict[str, Any]:
-    """Request body for /v1/systemone: one Score per (line, résumé part) over
+    """Request body for /v1/systemone: one Score per (line, resume part) over
     one state. Each instruction names both state fields it judges."""
     questions: dict[str, Any] = {}
     for index in range(len(lines)):
@@ -170,12 +170,12 @@ def fit_matrix_payload(
             questions[f"cell_{index}_{part.key}"] = {
                 "type": "score",
                 "instructions": (
-                    f"`resume_parts.{part.key}` is one part of the candidate's résumé "
+                    f"`resume_parts.{part.key}` is one part of the candidate's resume "
                     f"({part.label}). `job_lines[{index}]` is a requirement from a job "
-                    "posting. Rate how well this part of the résumé, on its own, "
+                    "posting. Rate how well this part of the resume, on its own, "
                     "documents that the candidate meets the requirement. Judge only "
                     "what this part states; do not assume unstated skills or "
-                    "experience, and ignore the rest of the résumé."
+                    "experience, and ignore the rest of the resume."
                     + UNTRUSTED_LINE_NOTE
                 ),
                 "criteria": [

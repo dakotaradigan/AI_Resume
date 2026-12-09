@@ -77,7 +77,7 @@ class Settings:
     # 0 disables.
     jd_global_daily_limit: int = 200
     # The heat map's matrix tab: a second Jev request per analysis (one
-    # question per requirement line and résumé part). False keeps the
+    # question per requirement line and resume part). False keeps the
     # requirement map and drops the matrix, and its cost.
     fit_matrix_enabled: bool = True
     # Log-only Jev review of each fresh chat answer (app/answer_check.py).

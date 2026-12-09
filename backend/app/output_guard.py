@@ -16,7 +16,7 @@ caller or embarrass Dakota there:
 
 So every image is dropped and every link or bare URL is kept only when it
 points somewhere Dakota owns (ALLOWED_HOSTS, his LinkedIn profile, or a
-mailto to the résumé address). A dropped link keeps its visible text.
+mailto to the resume address). A dropped link keeps its visible text.
 Invisible characters are removed too, so the reply cannot carry hidden
 instructions into the caller's model.
 
