@@ -1,6 +1,6 @@
 """MCP endpoint: get_resume (data-only), ask, and analyze_fit over streamable HTTP.
 
-get_resume returns the public résumé JSON. ask and analyze_fit run the SAME
+get_resume returns the public resume JSON. ask and analyze_fit run the SAME
 guarded pipelines as the web page (chat_service.run_json_chat_turn and
 jd_service.run_json_jd_turn): the per-minute rate limit, the free chat
 quota, the per-IP daily cap, the global daily budget with reserve-before-
@@ -222,7 +222,7 @@ def build_mcp_server():
     # server-side quota, which is not caller data), so all three are
     # read-only. Clients such as Claude use the hint to group the tools and
     # skip a confirmation prompt per call. openWorldHint=False: the domain
-    # is this résumé, not outside systems reached on the caller's behalf.
+    # is this resume, not outside systems reached on the caller's behalf.
     read_only = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 
     @server.tool(title="Get resume", annotations=read_only)

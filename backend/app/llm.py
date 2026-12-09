@@ -83,7 +83,7 @@ _ROUTE_TIMEOUT_SECONDS = 2.0
 _NO_SAMPLING_MODEL_MARKERS = ("sonnet-5", "opus-4-7", "opus-4-8", "fable", "mythos")
 
 # Prompt caching. The system prompt is byte-identical on every chat and JD
-# call, and the static résumé context on every call that did not retrieve,
+# call, and the static resume context on every call that did not retrieve,
 # so both are cache breakpoints: repeated input tokens then bill at a tenth
 # of the base price (a write costs 1.25x; the 5-minute entry is refreshed by
 # every hit). Retrieved context changes with the question and never carries
@@ -165,7 +165,7 @@ def system_blocks(
 ) -> list[dict[str, Any]]:
     """The ``system`` argument for a messages call: the stable prompt as a
     cache-marked block, then the context block, marked too when it is the
-    static résumé rather than per-question retrieval."""
+    static resume rather than per-question retrieval."""
     blocks: list[dict[str, Any]] = [
         {"type": "text", "text": prompt, "cache_control": dict(_CACHE_MARKER)}
     ]
@@ -183,7 +183,7 @@ def prompt_fingerprint(*instructions: str) -> str:
     A hash of the text, not a number someone bumps: it changes exactly when
     a prompt file changes, so analytics rows, usage log lines and chat spans
     can be grouped by the prompt that produced them (cost or eval scores
-    before and after an edit). The résumé context is left out: with RAG it
+    before and after an edit). The resume context is left out: with RAG it
     differs on every question.
     """
     digest = hashlib.sha256("\x00".join(instructions).encode("utf-8"))

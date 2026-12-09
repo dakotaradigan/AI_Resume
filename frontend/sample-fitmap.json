@@ -8,10 +8,10 @@
    "Strong"
   ],
   "level_descriptions": [
-   "The résumé says nothing relevant to this requirement.",
-   "The résumé shows related experience (a neighbouring skill, domain, or tool), but not this requirement itself.",
+   "The resume says nothing relevant to this requirement.",
+   "The resume shows related experience (a neighbouring skill, domain, or tool), but not this requirement itself.",
    "The requirement is met in part, in a different setting, or at a smaller scale than the posting asks for.",
-   "The résumé gives clear, direct evidence that this requirement is met."
+   "The resume gives clear, direct evidence that this requirement is met."
   ],
   "requirements": [
    {

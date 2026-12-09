@@ -1,9 +1,9 @@
 """Requirement map: Jev scores each line of a pasted job description against
-the résumé in one typed pass.
+the resume in one typed pass.
 
 The fit analysis is Claude's prose. This module adds structured data beside
 it: for every candidate line of the job description, one yes/no judgment
-("is this a requirement?") and one ordered rating ("how well does the résumé
+("is this a requirement?") and one ordered rating ("how well does the resume
 document it?"), all asked in a single TypeSafe request so they run in parallel
 with the prose and add no latency. The answers are probabilities, not text, so
 the page can re-weight and re-sort them (must-haves first, evidence order)
@@ -32,10 +32,10 @@ logger = logging.getLogger(__name__)
 # Evidence levels, ordered from zero. A level's position in this tuple is its
 # score, so the first entry must stay the "nothing found" outcome.
 EVIDENCE_LEVELS: tuple[tuple[str, str], ...] = (
-    ("Not documented", "The résumé says nothing relevant to this requirement."),
+    ("Not documented", "The resume says nothing relevant to this requirement."),
     (
         "Adjacent",
-        "The résumé shows related experience (a neighbouring skill, domain, or "
+        "The resume shows related experience (a neighbouring skill, domain, or "
         "tool), but not this requirement itself.",
     ),
     (
@@ -43,7 +43,7 @@ EVIDENCE_LEVELS: tuple[tuple[str, str], ...] = (
         "The requirement is met in part, in a different setting, or at a smaller "
         "scale than the posting asks for.",
     ),
-    ("Strong", "The résumé gives clear, direct evidence that this requirement is met."),
+    ("Strong", "The resume gives clear, direct evidence that this requirement is met."),
 )
 
 # Each candidate line costs two questions; twenty lines keeps one request
@@ -187,9 +187,9 @@ def fit_map_payload(lines: list[str], resume_context: str, settings: Settings) -
         questions[f"evidence_{index}"] = {
             "type": "score",
             "instructions": (
-                f"`resume` is the candidate's résumé. {ref} is a requirement from a "
-                "job posting. Rate how well the résumé documents that the candidate "
-                "meets it. Judge only what the résumé states; do not assume unstated "
+                f"`resume` is the candidate's resume. {ref} is a requirement from a "
+                "job posting. Rate how well the resume documents that the candidate "
+                "meets it. Judge only what the resume states; do not assume unstated "
                 "skills or experience."
                 + UNTRUSTED_LINE_NOTE
             ),
@@ -269,7 +269,7 @@ async def build_fit_map(
 
     Given the structured ``resume``, a second request (fit_matrix) runs beside
     the first and adds ``columns`` to the map and ``sources`` to each
-    requirement: the same judgment per part of the résumé. It can only add;
+    requirement: the same judgment per part of the resume. It can only add;
     when it fails, the map is returned without it.
     """
     document_lines = split_document_lines(jd_text)
@@ -310,7 +310,7 @@ async def _request_fit_map(
     client: httpx.AsyncClient,
 ) -> dict[str, Any] | None:
     """The requirement-map request itself: two questions per candidate line
-    against the whole résumé. None on any failure."""
+    against the whole resume. None on any failure."""
     try:
         body = await post_systemone(
             client,

@@ -3,7 +3,7 @@
 Run from the repo root:
     ./venv/bin/python -m unittest evals/scripts/test_tool_checks.py
 
-Uses a small made-up résumé so the expected numbers are easy to check by hand.
+Uses a small made-up resume so the expected numbers are easy to check by hand.
 """
 
 import json

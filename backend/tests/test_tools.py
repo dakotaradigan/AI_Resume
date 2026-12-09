@@ -87,7 +87,7 @@ class TestCalculateExperience(unittest.TestCase):
         self.assertIn("Acme Corp", str(caught.exception))
 
     def test_the_real_resume_parses(self) -> None:
-        # Guards the date format: a new résumé entry in another format
+        # Guards the date format: a new resume entry in another format
         # would break the tool, so this test runs over data/resume.json.
         from app.content import load_resume_json_public
 

@@ -30,7 +30,7 @@ so trace queries and evals that look for invoke_workflow keep working.
 Visitor content (questions, replies, tool arguments and results) is recorded
 only when OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=true, always
 redacted and capped (safe_text). Everything else (models, tokens, timings,
-résumé source titles, refusals) is recorded whenever tracing is on.
+resume source titles, refusals) is recorded whenever tracing is on.
 
 Guardrail signals ride on the spans too: app.refusal.reason on a refused
 request, app.guard.injection_* on a turn that looks like a prompt-injection
@@ -71,7 +71,7 @@ WORKFLOW_NAME = "resume-assistant"
 EXPORTERS = {"console", "otlp"}
 
 # Longest content string a span may hold. Backends cap span size, and
-# get_resume returns the whole résumé on every call.
+# get_resume returns the whole resume on every call.
 MAX_CONTENT_CHARS = 4_096
 TRUNCATION_MARKER = "…[truncated]"
 
@@ -568,7 +568,7 @@ def retrieval_span(query: str) -> Iterator[Span]:
 
 @_side_channel
 def record_retrieval(span: Span, used_rag: bool, sources: list[dict[str, Any]]) -> None:
-    # Résumé chunk titles and scores: public data, not visitor content, so
+    # Resume chunk titles and scores: public data, not visitor content, so
     # recorded whenever tracing is on.
     span.set_attribute("app.retrieval.used_rag", used_rag)
     span.set_attribute(
