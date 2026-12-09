@@ -2969,6 +2969,34 @@ function heatMapDialog() {
   return heatDialog;
 }
 
+/** Where the evidence sits: the résumé parts (matrix columns) that score
+ * above "Not documented" for this requirement, strongest first. Jev returns
+ * no reasons, so this is the closest answer to "why this grade?" without a
+ * second model call. Returns null when the analysis has no matrix. */
+function heatEvidenceSources(row, columns, levels) {
+  if (!row.sources) return null;
+  const found = row.sources
+    .map((cell, column) => ({ cell, column }))
+    .filter(({ cell }) => cell.level > 0)
+    .sort((a, b) => b.cell.level - a.cell.level || a.column - b.column);
+  if (!found.length) {
+    return el("p", {
+      class: "heat-evidence",
+      text: "Evidence found in: no single part of the résumé on its own.",
+    });
+  }
+  return el("p", { class: "heat-evidence" }, [
+    el("span", { class: "heat-evidence-title", text: "Evidence found in: " }),
+    ...found.flatMap(({ cell, column }, index) => [
+      index ? ", " : "",
+      el("span", { class: "heat-evidence-part", "data-level": String(cell.level) }, [
+        el("span", { class: "fit-swatch", "data-level": String(cell.level), "aria-hidden": "true" }),
+        `${columns[column].label} (${levels[cell.level].toLowerCase()})`,
+      ]),
+    ]),
+  ]);
+}
+
 /** The probability of each level as four small bars with their values. */
 function heatDistribution(probabilities, levels) {
   return el(
@@ -3055,6 +3083,7 @@ function heatDescriptionPanel(model, dialog) {
               ? `Most likely ${level}. ${descriptions[row.level]}`
               : `Most likely ${level}.`,
           }),
+          ...[heatEvidenceSources(row, model.columns, levels)].filter(Boolean),
           el("p", { class: "heat-dist-title", text: "How sure Jev is" }),
           heatDistribution(row.probabilities, levels),
           heatAskButton(
