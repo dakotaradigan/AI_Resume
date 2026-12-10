@@ -270,15 +270,52 @@ function requestScrollToBottom() {
     }
     const dt = last ? Math.min(now - last, 50) : 16;
     last = now;
-    chatLog.scrollTop += Math.ceil(gap * (1 - Math.exp(-dt / 140)));
+    chatLog.scrollTop += Math.ceil(gap * (1 - Math.exp(-dt / 200)));
     programmaticScrollTop = chatLog.scrollTop;
     scrollGlideFrame = requestAnimationFrame(step);
   };
   scrollGlideFrame = requestAnimationFrame(step);
 }
 
+// --- Room for the answer ---
+// When a question is sent, the bubble that will hold its answer reserves the
+// rest of the log's height. Scrolling to the bottom then rests the question
+// at the top of the log, and the answer grows into empty space below it: the
+// page holds still while it streams. Only an answer taller than the log makes
+// the log follow it down. The newest turn keeps its room until the next
+// question, so nothing snaps shut when the answer ends.
+let roomedTurn = null; // { question, answer }
+
+function sizeAnswerRoom() {
+  if (!chatLog || !roomedTurn?.answer.isConnected) return;
+  const { question, answer } = roomedTurn;
+  const style = getComputedStyle(chatLog);
+  const inner =
+    chatLog.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+  const above = question?.isConnected ? question.offsetHeight + (parseFloat(style.rowGap) || 0) : 0;
+  answer.style.minHeight = `${Math.max(0, Math.floor(inner - above))}px`;
+}
+
+/** Reserve the log's height below `question` for `answer` (see above). */
+function reserveAnswerRoom(question, answer) {
+  if (roomedTurn?.answer && roomedTurn.answer !== answer) roomedTurn.answer.style.minHeight = "";
+  roomedTurn = { question, answer };
+  sizeAnswerRoom();
+  // Releasing the old room can clamp the scroll position; that scroll event
+  // is not the visitor scrolling away, so mark it as our own.
+  programmaticScrollTop = chatLog ? chatLog.scrollTop : -1;
+  // The visitor just asked: bring the new turn into view even if they had
+  // scrolled up to reread something.
+  autoScrollEnabled = true;
+  requestScrollToBottom();
+}
+
 function initChatAutoScroll() {
   if (!chatLog) return;
+
+  // The room must track the log's height (rotating a phone, the on-screen
+  // keyboard opening or closing).
+  if (window.ResizeObserver) new ResizeObserver(() => sizeAnswerRoom()).observe(chatLog);
 
   autoScrollEnabled = true;
 
@@ -1041,18 +1078,38 @@ async function loadAndRenderResume() {
 }
 
 /**
- * Trailing unpaired bold/italic markers render as literal asterisks for a
- * frame while streaming; trim them from the parse input only.
+ * Makes a half-written markdown answer safe to draw, so text already on the
+ * page never changes shape when the next words arrive. Parse input only.
+ *
+ * - A last line that is only a block marker so far ("-", "##", "1.") is
+ *   held back. Drawn early, it shows as a stray "-" that then turns into a
+ *   bullet, and every word after it shifts.
+ * - An open **bold** or *italic* on the last line is closed for now, so the
+ *   words stream in already bold. (Trimming them instead hid the whole phrase
+ *   until its closing marker arrived, and then it popped in at once.)
  */
-function stripUnpairedEmphasis(text) {
-  let out = text;
-  const sinceNl = out.slice(out.lastIndexOf("\n") + 1);
-  if ((sinceNl.match(/\*\*/g) || []).length % 2 === 1) {
-    out = out.slice(0, out.lastIndexOf("**"));
-  } else if ((sinceNl.replace(/\*\*/g, "").match(/\*/g) || []).length % 2 === 1) {
-    out = out.slice(0, out.lastIndexOf("*"));
+function stabilizeStreamingMarkdown(text) {
+  const nl = text.lastIndexOf("\n");
+  const head = text.slice(0, nl + 1);
+  let line = text.slice(nl + 1);
+  if (/^\s*(?:[-*+]|#{1,6}|\d+[.)])\s*$/.test(line)) return head;
+
+  // A leading "* " is a bullet, not emphasis: leave it out of the count.
+  const bullet = line.match(/^\s*[-*+]\s+/)?.[0] ?? "";
+  let body = line.slice(bullet.length);
+  for (const marker of ["**", "*"]) {
+    const plain = marker === "*" ? body.replace(/\*\*/g, "") : body;
+    const count = plain.split(marker).length - 1;
+    if (count % 2 === 0) continue;
+    const open = marker === "**"
+      ? body.lastIndexOf("**")
+      : Math.max(...[...body.matchAll(/(?<!\*)\*(?!\*)/g)].map((m) => m.index));
+    // Nothing after the opener yet: drop it; otherwise close it for now.
+    body = body.slice(open + marker.length).trim()
+      ? `${body.replace(/\s+$/, "")}${marker}`
+      : body.slice(0, open);
   }
-  return out;
+  return head + bullet + body;
 }
 
 /**
@@ -1194,7 +1251,7 @@ const REVEAL_BASE_CPS = 45; // ~8 words a second: calm, but not sluggish
 const REVEAL_MAX_CPS = 200; // a long analysis never races past this
 const REVEAL_DRAIN_MS = 9000;
 const REVEAL_EASE_MS = 700;
-const REVEAL_FADE_MS = 550; // keep in step with .reveal-fresh in styles.css
+const REVEAL_FADE_MS = 700; // keep in step with .reveal-fresh in styles.css
 
 /**
  * Fades in the newest text of `host`. Every reveal step re-renders the whole
@@ -1669,10 +1726,11 @@ async function sendMessage(message, { isRetry = false } = {}) {
   setComposerMode("chat");
   removeSuggestions();
   removePreviousFollowups();
-  if (!isRetry) addMessage(message, "user");
+  const questionEl = isRetry ? null : addMessage(message, "user");
   const thinkingEl = addMessage("Thinking...", "bot");
   const thinkingBody = thinkingEl.querySelector(".msg-body");
   thinkingEl.classList.add("is-thinking");
+  reserveAnswerRoom(questionEl, thinkingEl);
   setSending(true);
 
   const steps = thinkingBody ? createStatusSteps(thinkingBody, "searching") : null;
@@ -1713,7 +1771,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
         out = nl === -1 ? "" : out.slice(0, nl);
       }
     }
-    return stripUnpairedEmphasis(out);
+    return stabilizeStreamingMarkdown(out);
   }
 
   const reveal = createPacedReveal((visible) => {
@@ -2429,6 +2487,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   // lives in the conversation.
   const msg = addMessage("", "bot");
   msg.classList.add("jd-analysis");
+  reserveAnswerRoom(null, msg);
   const msgBody = msg.querySelector(".msg-body");
   if (mode === "analysis") {
     const roleLabel = jdText
@@ -2467,7 +2526,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
 
   const reveal = createPacedReveal((visible) => {
     if (!answerDiv) return;
-    answerDiv.innerHTML = parseMarkdown(stripUnpairedEmphasis(visible));
+    answerDiv.innerHTML = parseMarkdown(stabilizeStreamingMarkdown(visible));
     const height = answerDiv.offsetHeight;
     if (height > maxAnswerHeight) {
       maxAnswerHeight = height;
