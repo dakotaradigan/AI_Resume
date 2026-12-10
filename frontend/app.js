@@ -1080,16 +1080,62 @@ function extractQueryTopic(message) {
  * Aborting `signal` (the Stop button) rejects with an AbortError and closes
  * the connection, which cancels the answer on the server.
  */
-async function streamChat(url, body, handlers, { signal } = {}) {
-  const res = await fetch(url, {
-    signal,
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    // Explicit for clarity (it's the default): quota/unlock ride the HttpOnly
-    // visitor cookie; session_id in the body is history-only.
-    credentials: "same-origin",
-    body: JSON.stringify(body),
+// A deploy restarts the server: Railway stops the old container before the
+// new one starts (the service has a volume), so for ~10-20 s its proxy
+// answers 502/503/504 with its own non-JSON page, or the connection fails.
+// Those requests never reached the app, so one retry is safe. The app's own
+// 502/503 replies are JSON ({"detail": ...}) and are never retried: a busy
+// or failed model call would only fail again, or spend twice.
+const RESTART_RETRY_DELAY_MS = 2000;
+
+function isProxyRestartError(res) {
+  if (![502, 503, 504].includes(res.status)) return false;
+  const type = res.headers.get("content-type") || "";
+  return !type.includes("application/json");
+}
+
+function waitUnlessAborted(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new DOMException("Aborted", "AbortError"));
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(new DOMException("Aborted", "AbortError"));
+      },
+      { once: true }
+    );
   });
+}
+
+async function postWithRestartRetry(url, body, signal) {
+  const send = () =>
+    fetch(url, {
+      signal,
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // Explicit for clarity (it's the default): quota/unlock ride the HttpOnly
+      // visitor cookie; session_id in the body is history-only.
+      credentials: "same-origin",
+      body: JSON.stringify(body),
+    });
+  let res;
+  try {
+    res = await send();
+  } catch (err) {
+    // A refused or dropped connection (TypeError) can be the restart too.
+    if (signal?.aborted || !(err instanceof TypeError)) throw err;
+    await waitUnlessAborted(RESTART_RETRY_DELAY_MS, signal);
+    return send();
+  }
+  if (!isProxyRestartError(res)) return res;
+  await waitUnlessAborted(RESTART_RETRY_DELAY_MS, signal);
+  return send();
+}
+
+async function streamChat(url, body, handlers, { signal } = {}) {
+  const res = await postWithRestartRetry(url, body, signal);
   if (!res.ok || !res.body) return { ok: false, res };
 
   const reader = res.body.getReader();
