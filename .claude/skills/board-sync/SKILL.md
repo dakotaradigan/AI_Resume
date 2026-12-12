@@ -88,6 +88,15 @@ On `/board-sync` or "is my board up to date?":
    - cards In Progress with no branch or PR activity in 14 days.
 4. For each, offer one fix (link, move, or comment). Only act on "yes".
 
+## 10. Roadmap memory
+
+The board shows *where things are*. The roadmap page remembers *why and in what order*.
+
+- Use three buckets: **Now**, **Next**, **Later** (tracker file's **Buckets**). New idea cards go to Later unless the user says otherwise.
+- Keep one roadmap page (`roadmap_doc` in the config; tracker file's **Roadmap page**). It lists each bucket's cards with one line of why, a **Shipped recently** list, and a **Decisions** list with dates.
+- Update the page (after a yes, in one line: "Update the roadmap?") when a card is created, finished, dropped, or moves bucket, and when the user makes a product decision.
+- On "where am I?" or `/board-sync status`: read the page and the board, and answer in five lines or fewer: Now, what just shipped, what's blocked, ideas waiting for review, and drift found by the sync check.
+
 ## Rules
 
 - Never create, close, or cancel a card without a yes from the user.

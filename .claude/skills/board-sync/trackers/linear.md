@@ -33,7 +33,10 @@ Branch names: Linear links a PR when the card ID is in the branch name, the PR t
 ## Verify GitHub link
 1. Find a PR in this repo whose branch, title, or body has a card ID (for example, from `git log --merges`, or one the agent just opened).
 2. `get_issue` for that card with fields `attachments, status`. A linked PR shows up as an attachment with a github.com/.../pull/... URL.
-3. Linked → pass. Not linked:
+3. Linked → the GitHub link works. Then check the status:
+   - The card moved (In Progress for an open PR, Done for a merged one) → pass.
+   - Linked but not moved → the PR automations in step 4 of **Connect GitHub** are off, or the PR was opened before the install (automations fire on PR events, not on a late link). Ask the user to check step 4; the next PR event (merge) confirms it.
+   Not linked:
    - The PR is older than the install: edit the PR description (add and remove a space). Linear re-reads it within a minute. Check again.
    - Still nothing: the repo is not in the Linear app's repo list (GitHub > Settings > Applications > Linear > Configure), or the ID's team prefix doesn't match.
 4. If no PR exists yet, say the check will run after the first PR (see SKILL.md step 5).
@@ -58,6 +61,12 @@ The result has `id` (like ENG-31), `url`, and `gitBranchName`. Use `gitBranchNam
 
 ## Move (only for a sync-check fix)
 `save_issue` with `id` and `state` (for example "Done").
+
+## Buckets
+Project milestones named Now, Next, Later. Create with `save_milestone` (`project`, `name`) if missing, after a yes. Set a card's bucket with `save_issue` `milestone`.
+
+## Roadmap page
+A Linear document in the project. Find it with `list_documents` (`project`, `query: <roadmap_doc>`). Create with `save_document` (`project`, `title`). Edit with `save_document` `id` + `patch`, so the user's own edits stay.
 
 ## Link keyword
 PR body: `Fixes ENG-31` (closes the card on merge).

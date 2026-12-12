@@ -17,4 +17,5 @@ jira:
 # Shared
 areas: [Features, Evals, Bugs, Docs]   # the headers on your board; one per card
 idea_label: Idea                       # marks cards captured by this skill
-ask_first: true                        # always ask before creating or linking
+ask_first: true
+roadmap_doc: Roadmap                  # name of the roadmap page (Linear doc in the project, or Confluence page for Jira)                        # always ask before creating or linking

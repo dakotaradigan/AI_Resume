@@ -63,6 +63,12 @@ The result has the key (like ABC-31). Branch name: `ABC-31-short-title`.
 ## Move (only for a sync-check fix)
 `getTransitionsForJiraIssue`, then `transitionJiraIssue` to the target status.
 
+## Buckets
+Labels `now`, `next`, `later` (no setup). If the team plans with versions or epics instead, ask and use those. Set with `editJiraIssue`.
+
+## Roadmap page
+A Confluence page, if the site has Confluence: find with `searchConfluenceUsingCql` (`title = "<roadmap_doc>"`), create with `createConfluencePage`, edit with `updateConfluencePage`. No Confluence: keep `ROADMAP.md` in the repo and edit it through a PR.
+
 ## Link keyword
 Put the key in the PR title and branch name: `ABC-31`. Jira has no closing keyword; the Automation rule moves it on merge.
 
