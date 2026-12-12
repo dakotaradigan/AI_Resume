@@ -201,6 +201,10 @@ Security and privacy:
 - CI runs pip-audit, bandit (medium+) and a full-history gitleaks scan on every push; a red there blocks like a failing test.
 - Preserve XSS protections in the frontend markdown rendering path.
 
+## Board (Linear)
+
+Work is tracked on the Linear project "AI Resume" (team DAK). Follow `.claude/skills/board-sync/SKILL.md` with `.board-sync.yml`: ask before creating a card for a new idea, name branches after the card (`dakotaradigan/dak-NN-...`), and put `Fixes DAK-NN` in the PR body.
+
 ## Git Policy
 
 - Default to a PR instead of pushing directly to main.

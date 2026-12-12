@@ -1,0 +1,10 @@
+# board-sync config: which board this repo's ideas and PRs go to.
+# Skill: .claude/skills/board-sync (source: github.com/dakotaradigan/board-sync)
+tracker: linear
+linear:
+  team: DAK
+  project: AI Resume
+areas: [Evals, Chat, Fit map, MCP, Site, Tooling]
+idea_label: Idea
+ask_first: true
+roadmap_doc: Roadmap

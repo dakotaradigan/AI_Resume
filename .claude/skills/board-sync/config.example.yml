@@ -1,0 +1,21 @@
+# Copy to .board-sync.yml at your repo root and fill in your own values.
+
+tracker: linear          # linear | jira
+
+# Linear
+linear:
+  team: ENG              # team key (the prefix on card IDs, like ENG-12)
+  project: My App        # optional: Linear project to put cards in
+
+# Jira
+jira:
+  site: yourcompany.atlassian.net
+  project: ABC           # project key (the prefix on issue keys, like ABC-12)
+  issue_type: Task       # issue type for new ideas
+  area_field: labels     # labels | components
+
+# Shared
+areas: [Features, Evals, Bugs, Docs]   # the headers on your board; one per card
+idea_label: Idea                       # marks cards captured by this skill
+ask_first: true
+roadmap_doc: Roadmap                  # name of the roadmap page (Linear doc in the project, or Confluence page for Jira)                        # always ask before creating or linking
