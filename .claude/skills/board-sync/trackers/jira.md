@@ -17,7 +17,27 @@ Atlassian MCP can't create Jira projects. Tell the user: in Jira, Projects > Cre
 ## One-time setup
 - `getAccessibleAtlassianResources` to get the `cloudId` for `jira.site`. Use it on every call.
 - Areas: with `area_field: labels`, nothing to create (Jira makes labels on first use). With `area_field: components`, a project admin must create one component per Area first.
-- Tell the user to connect GitHub once: install the "GitHub for Jira" app, then add a Jira Automation rule: trigger "Pull request merged" → action "Transition issue" to Done. Optional second rule: "Pull request created" → In Progress.
+
+## Connect GitHub
+Needs a Jira site admin and a GitHub org owner (or the repo owner).
+
+1. Install **GitHub for Jira** from the Atlassian Marketplace: https://marketplace.atlassian.com/apps/1219592 (Get it now > pick your site).
+2. In Jira: **Apps > Manage your apps > GitHub for Jira > Get started** (or open https://<site>/plugins/servlet/ac/com.github.integration.production/github-post-install-page). Choose **GitHub Cloud**, sign in to GitHub, and **Connect** your org or account. On GitHub, pick **Only select repositories** and add this repo.
+3. Turn on auto-moves with Jira Automation: **Project settings > Automation > Create rule**.
+   - Trigger **Pull request merged** → action **Transition work item** to **Done**.
+   - Optional: trigger **Pull request created** → **Transition work item** to **In Progress**.
+   - Turn the rule on.
+4. Say "done".
+
+Keys: Jira links a branch, commit, or PR when the issue key (`ABC-12`) is in the branch name, the commit message, or the PR title. Smart commits are optional: a commit message like `ABC-12 #comment fixed retry #done` comments and transitions the issue, but only when the commit email matches a Jira user.
+
+Docs: https://support.atlassian.com/jira-cloud-administration/docs/integrate-with-github-cloud/
+
+## Verify GitHub link
+1. `searchJiraIssuesUsingJql` with `project = <project> AND development[pullrequests].all > 0 ORDER BY updated DESC`.
+2. Any result → pass (Jira sees PRs). Show one: "ABC-12 shows PR #34."
+3. No result but a PR with a key exists: the repo isn't in the app's repo list, the key is only in the PR body (Jira reads branch, commit, and title), or the app's first backfill is still running (it can take a while on big repos). Check again later.
+4. If no PR exists yet, say the check will run after the first PR.
 
 ## Find (duplicates)
 `searchJiraIssuesUsingJql` with

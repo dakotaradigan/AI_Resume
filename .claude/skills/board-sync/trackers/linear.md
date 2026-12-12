@@ -16,7 +16,27 @@ Tools come from the Linear MCP server (https://mcp.linear.app). Names below are 
 
 ## One-time setup
 - `list_issue_labels` for the team. For each Area missing, ask the user, then `save_issue_label` (a label group named `Area` with the areas inside it works well). Create the `idea_label` the same way.
-- Tell the user to connect GitHub once: Linear Settings > Integrations > GitHub, then team Settings > Workflows & automations (PR opened → In Progress, PR merged → Done).
+
+## Connect GitHub
+Needs a Linear admin and a GitHub org owner (or the repo owner, for a personal account). `<workspace>` is the URL slug from `whoami` (`workspace.url`).
+
+1. Open https://linear.app/<workspace>/settings/integrations/github and click **Connect** (or **Enable**).
+2. GitHub asks where to install the Linear app. Pick the account or org, then choose **Only select repositories** and add this repo. Click **Install**.
+3. Back in Linear, on the same page, connect your personal GitHub account too (so PRs are linked to you).
+4. Open https://linear.app/<workspace>/settings/teams/<TEAM>/workflow (team settings > Workflows & automations). Under **Pull request automations**, set:
+   - On PR open (or draft PR open): **In Progress**
+   - On PR merge: **Done**
+5. Say "done".
+
+Branch names: Linear links a PR when the card ID is in the branch name, the PR title, or the PR body (`Fixes DAK-12`, `Closes DAK-12`; `Part of DAK-12` links without closing). Each card's `gitBranchName` already has the ID.
+
+## Verify GitHub link
+1. Find a PR in this repo whose branch, title, or body has a card ID (for example, from `git log --merges`, or one the agent just opened).
+2. `get_issue` for that card with fields `attachments, status`. A linked PR shows up as an attachment with a github.com/.../pull/... URL.
+3. Linked → pass. Not linked:
+   - The PR is older than the install: edit the PR description (add and remove a space). Linear re-reads it within a minute. Check again.
+   - Still nothing: the repo is not in the Linear app's repo list (GitHub > Settings > Applications > Linear > Configure), or the ID's team prefix doesn't match.
+4. If no PR exists yet, say the check will run after the first PR (see SKILL.md step 5).
 
 ## Find (duplicates)
 `list_issues` with `team`, `query` = key words from the title, and leave out completed and canceled cards.

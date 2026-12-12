@@ -43,12 +43,18 @@ Read the board's existing labels (tracker file's **One-time setup**). Suggest Ar
 
 Ask the user to confirm or edit the list. Keep it to 3–7 Areas. Create missing labels only after a yes.
 
-## Step 5. Save the config
+## Step 5. Connect GitHub to the board
+
+This is what moves cards when PRs open and merge. The agent cannot do it: it is an app install and sign-in that only the user can approve. So guide, then verify.
+
+1. Ask: "Is GitHub already connected to <tracker> for this repo?" If they're not sure, run the tracker file's **Verify GitHub link** first. If it passes, skip to step 6.
+2. Give the tracker file's **Connect GitHub** steps, with its links filled in (workspace name, team key, project key). One short numbered list. Then wait for "done".
+3. Run **Verify GitHub link**. If it fails, show what you saw (for example "PR #12 has DAK-5 in its title but the card has no linked PR") and the most likely cause from the tracker file. Do not loop more than twice; offer manual moves instead.
+
+## Step 6. Save the config
 
 Write `.board-sync.yml` at the repo root with the answers (see `config.example.yml`). Tell the user to commit it, so teammates and other agents use the same board.
 
-## Step 6. Offer the next steps
+## Step 7. Offer the next steps
 
-In one message:
-- Offer to import planning docs (`import.md`): "I found ROADMAP.md and 2 more planning docs. Want me to turn their open items into cards?"
-- Remind them to turn on the tracker's GitHub link once (tracker file's **One-time setup**).
+Offer to import planning docs (`import.md`): "I found ROADMAP.md and 2 more planning docs. Want me to turn their open items into cards?"
