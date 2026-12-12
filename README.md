@@ -59,4 +59,10 @@ Set `REDIS_URL` to use Railway Redis for shared sessions, rate limits, and daily
 
 ---
 
+## Project Board
+
+Ideas and planned work live on a project board. The [board-sync](https://github.com/dakotaradigan/board-sync) agent skill keeps it in step with the code: it asks before it adds a card, and PRs that name a card ID move that card. The board settings are in `.board-sync.yml`.
+
+---
+
 **Built by [Dakota Radigan](https://linkedin.com/in/dakota-radigan)** · [dakotaradigan@gmail.com](mailto:dakotaradigan@gmail.com)
