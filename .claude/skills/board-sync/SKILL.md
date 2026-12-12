@@ -60,6 +60,8 @@ When the user asks you to build a tracked card:
 
 The tracker's own GitHub integration then moves the card (see the tracker file). Do not move cards by hand when that integration is on.
 
+After the first PR in a repo, check the card a few minutes later. If it shows no linked PR, the integration is off for this repo: tell the user the one-time setup steps from the tracker file, and offer to move cards by hand (**Move** step) until it is on.
+
 ## 6. Match a PR to cards
 
 Before opening a PR:

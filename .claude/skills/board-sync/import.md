@@ -8,7 +8,7 @@ Search the repo (skip `node_modules`, `vendor`, `.git`, build output, and third-
 
 - By name: `ROADMAP*`, `TODO*`, `PLAN*`, `BACKLOG*`, `NEXT*`, `IDEAS*`, `CHANGELOG*` (only an "Unreleased" section), `docs/**/plan*`, `docs/**/roadmap*`, `docs/adr/**`, `*.plan.md`.
 - By heading inside any Markdown file: "Next steps", "Roadmap", "TODO", "Future work", "Backlog", "Open questions", "Known issues", "Not yet built".
-- Unchecked task lists: lines starting with `- [ ]`.
+- Unchecked task lists: lines starting with `- [ ]`. Skip checklists in reference or how-to docs (framework guides, templates, copied docs); they describe a method, not this repo's open work.
 - Code comments: `TODO`, `FIXME`, `HACK` (only list them in a group; most are too small for a card).
 
 Show what you found before reading deeply:
@@ -18,7 +18,7 @@ Show what you found before reading deeply:
 ## Step 2. Turn each item into a draft card
 
 For each open item:
-- **Skip** items marked done, fixed, closed, or struck through, and items already shipped (check `git log` for a matching commit or PR title).
+- **Skip** items marked done, fixed, closed, or struck through, and items already shipped. Check `git log` for a matching commit or PR title, and look in the code for the thing the item asks for (a file, function, or check with that name).
 - **Check for duplicates** on the board (tracker file's **Find** step). Mark matches as "already tracked as ID".
 - **Draft** a title (short, verb first), an Area, a "Done when" line, and **Source**: `path/to/file.md` plus the heading.
 - If the doc is old or the item may be done already, say so in the draft ("status unclear").
