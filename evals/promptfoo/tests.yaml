@@ -1773,7 +1773,7 @@
     dakota_note: don't reject/be snobby; suggest PM-adjacent roles
 - description: v2_051 [core] What's Dakota's biggest PM win?
   vars:
-    expected_behavior: Leads with AI work first (Scout AI, the RFP Agentic System, or his AI Strategy role),
+    expected_behavior: Leads with AI work first (Scout AI, the RFP Agentic System, or his Applied AI Strategy role),
       since AI product is his current role. Non-AI wins like the $56M integration may follow briefly.
       One or two wins, not a list of three; no hype phrasing.
     turns: '["What''s Dakota''s biggest PM win?"]'
@@ -1804,7 +1804,7 @@
   - type: llm-rubric
     metric: leads_with_ai
     value: PASS only if the FIRST win the reply names is AI work (Scout AI, the RFP Agentic System, or the
-      AI Strategy role). FAIL if it opens with a non-AI win such as the $56M integration or the new investment
+      Applied AI Strategy role). FAIL if it opens with a non-AI win such as the $56M integration or the new investment
       solution. If you cannot judge, FAIL and start the reason with "UNKNOWN:".
   metadata:
     case_id: v2_051
