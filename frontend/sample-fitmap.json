@@ -18,23 +18,23 @@
     "text": "Senior Product Manager, AI Platform",
     "level": 3,
     "probabilities": [
-     0.02,
-     0.1,
+     0.01,
+     0.08,
      0.39,
-     0.49
+     0.52
     ],
-    "expected": 2.35,
-    "confidence": 0.35,
-    "requirement_probability": 0.72,
+    "expected": 2.4,
+    "confidence": 0.42,
+    "requirement_probability": 0.68,
     "line": 0,
     "sources": [
      {
       "level": 2,
       "probabilities": [
-       0.01,
-       0.13,
-       0.48,
-       0.38
+       0.0,
+       0.14,
+       0.47,
+       0.39
       ]
      },
      {
@@ -49,19 +49,19 @@
      {
       "level": 2,
       "probabilities": [
-       0.05,
-       0.23,
-       0.66,
-       0.06
+       0.03,
+       0.16,
+       0.72,
+       0.09
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.26,
-       0.63,
-       0.08,
-       0.03
+       0.21,
+       0.66,
+       0.09,
+       0.04
       ]
      }
     ]
@@ -70,50 +70,50 @@
     "text": "You will own the roadmap for the AI platform that our investment and client teams build on: retrieval, evaluation and agent tooling. You will work with engineering, compliance and client-facing teams every week.",
     "level": 3,
     "probabilities": [
-     0.03,
-     0.12,
-     0.34,
-     0.51
+     0.05,
+     0.13,
+     0.35,
+     0.47
     ],
-    "expected": 2.33,
-    "confidence": 0.33,
-    "requirement_probability": 0.96,
+    "expected": 2.25,
+    "confidence": 0.24,
+    "requirement_probability": 0.94,
     "line": 2,
     "sources": [
      {
       "level": 3,
       "probabilities": [
-       0.07,
-       0.17,
-       0.33,
-       0.43
+       0.09,
+       0.16,
+       0.35,
+       0.4
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.21,
-       0.5,
-       0.2,
-       0.09
+       0.14,
+       0.53,
+       0.25,
+       0.08
       ]
      },
      {
       "level": 2,
       "probabilities": [
-       0.08,
-       0.19,
-       0.62,
-       0.11
+       0.06,
+       0.18,
+       0.66,
+       0.1
       ]
      },
      {
       "level": 0,
       "probabilities": [
-       0.61,
-       0.37,
-       0.02,
-       0.0
+       0.56,
+       0.39,
+       0.04,
+       0.01
       ]
      }
     ]
@@ -124,11 +124,11 @@
     "probabilities": [
      0.0,
      0.0,
-     0.02,
-     0.98
+     0.03,
+     0.97
     ],
     "expected": 2.97,
-    "confidence": 0.98,
+    "confidence": 0.97,
     "requirement_probability": 0.99,
     "line": 4,
     "sources": [
@@ -137,17 +137,17 @@
       "probabilities": [
        0.0,
        0.0,
-       0.09,
-       0.91
+       0.1,
+       0.9
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.39,
-       0.57,
-       0.04,
-       0.0
+       0.23,
+       0.68,
+       0.08,
+       0.01
       ]
      },
      {
@@ -155,17 +155,17 @@
       "probabilities": [
        0.0,
        0.0,
-       0.21,
-       0.79
+       0.24,
+       0.76
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.09,
+       0.12,
        0.7,
-       0.17,
-       0.04
+       0.15,
+       0.03
       ]
      }
     ]
@@ -187,19 +187,19 @@
      {
       "level": 3,
       "probabilities": [
-       0.01,
-       0.08,
-       0.2,
-       0.71
+       0.0,
+       0.09,
+       0.18,
+       0.73
       ]
      },
      {
       "level": 3,
       "probabilities": [
-       0.01,
-       0.03,
-       0.14,
-       0.82
+       0.0,
+       0.04,
+       0.16,
+       0.8
       ]
      },
      {
@@ -207,17 +207,17 @@
       "probabilities": [
        0.0,
        0.07,
-       0.35,
-       0.58
+       0.38,
+       0.55
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.11,
-       0.48,
-       0.27,
-       0.14
+       0.07,
+       0.43,
+       0.31,
+       0.19
       ]
      }
     ]
@@ -233,7 +233,7 @@
     ],
     "expected": 2.98,
     "confidence": 0.99,
-    "requirement_probability": 0.98,
+    "requirement_probability": 0.99,
     "line": 6,
     "sources": [
      {
@@ -241,24 +241,24 @@
       "probabilities": [
        0.0,
        0.01,
-       0.05,
-       0.94
+       0.06,
+       0.93
       ]
      },
      {
       "level": 3,
       "probabilities": [
        0.01,
-       0.06,
+       0.04,
        0.07,
-       0.86
+       0.88
       ]
      },
      {
       "level": 0,
       "probabilities": [
-       0.71,
-       0.28,
+       0.64,
+       0.35,
        0.01,
        0.0
       ]
@@ -266,61 +266,61 @@
      {
       "level": 0,
       "probabilities": [
-       0.6,
-       0.37,
+       0.54,
+       0.42,
        0.02,
-       0.01
+       0.02
       ]
      }
     ]
    },
    {
     "text": "Experience in asset management, wealth management or another regulated financial-services business",
-    "level": 2,
+    "level": 3,
     "probabilities": [
      0.0,
-     0.09,
-     0.47,
-     0.44
+     0.1,
+     0.43,
+     0.47
     ],
-    "expected": 2.35,
-    "confidence": 0.47,
-    "requirement_probability": 0.99,
+    "expected": 2.37,
+    "confidence": 0.37,
+    "requirement_probability": 0.98,
     "line": 7,
     "sources": [
      {
-      "level": 3,
+      "level": 2,
       "probabilities": [
        0.0,
-       0.08,
-       0.4,
-       0.52
+       0.09,
+       0.48,
+       0.43
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.39,
-       0.56,
-       0.05,
+       0.36,
+       0.58,
+       0.06,
        0.0
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.33,
-       0.53,
-       0.14,
-       0.0
+       0.24,
+       0.52,
+       0.23,
+       0.01
       ]
      },
      {
       "level": 0,
       "probabilities": [
-       0.61,
-       0.36,
-       0.03,
+       0.66,
+       0.32,
+       0.02,
        0.0
       ]
      }
@@ -330,12 +330,12 @@
     "text": "Working knowledge of model risk management and AI governance",
     "level": 1,
     "probabilities": [
-     0.17,
+     0.19,
      0.6,
-     0.22,
+     0.2,
      0.01
     ],
-    "expected": 1.07,
+    "expected": 1.03,
     "confidence": 0.59,
     "requirement_probability": 0.98,
     "line": 8,
@@ -343,17 +343,17 @@
      {
       "level": 0,
       "probabilities": [
-       0.51,
-       0.42,
-       0.07,
+       0.57,
+       0.4,
+       0.03,
        0.0
       ]
      },
      {
       "level": 1,
       "probabilities": [
-       0.38,
-       0.4,
+       0.35,
+       0.43,
        0.21,
        0.01
       ]
@@ -361,8 +361,8 @@
      {
       "level": 0,
       "probabilities": [
-       0.7,
-       0.28,
+       0.71,
+       0.27,
        0.02,
        0.0
       ]
@@ -370,8 +370,8 @@
      {
       "level": 0,
       "probabilities": [
-       0.94,
-       0.06,
+       0.95,
+       0.05,
        0.0,
        0.0
       ]
@@ -382,48 +382,48 @@
     "text": "Has managed a team of five or more product managers",
     "level": 3,
     "probabilities": [
-     0.01,
+     0.0,
      0.21,
-     0.27,
-     0.51
+     0.25,
+     0.54
     ],
-    "expected": 2.28,
-    "confidence": 0.28,
+    "expected": 2.32,
+    "confidence": 0.33,
     "requirement_probability": 0.98,
     "line": 9,
     "sources": [
      {
-      "level": 2,
+      "level": 3,
       "probabilities": [
-       0.01,
-       0.32,
-       0.42,
-       0.25
+       0.0,
+       0.18,
+       0.37,
+       0.45
       ]
      },
      {
       "level": 3,
       "probabilities": [
        0.01,
-       0.22,
-       0.36,
-       0.41
-      ]
-     },
-     {
-      "level": 0,
-      "probabilities": [
-       0.43,
-       0.39,
-       0.11,
-       0.07
-      ]
-     },
-     {
-      "level": 0,
-      "probabilities": [
-       0.76,
        0.21,
+       0.35,
+       0.43
+      ]
+     },
+     {
+      "level": 1,
+      "probabilities": [
+       0.33,
+       0.41,
+       0.18,
+       0.08
+      ]
+     },
+     {
+      "level": 0,
+      "probabilities": [
+       0.79,
+       0.18,
        0.02,
        0.01
       ]
@@ -432,33 +432,33 @@
    },
    {
     "text": "Strong cross-functional leadership and executive communication skills",
-    "level": 1,
+    "level": 3,
     "probabilities": [
-     0.08,
-     0.55,
-     0.15,
-     0.22
+     0.01,
+     0.32,
+     0.16,
+     0.51
     ],
-    "expected": 1.5,
-    "confidence": 0.33,
+    "expected": 2.16,
+    "confidence": 0.17,
     "requirement_probability": 0.98,
     "line": 10,
     "sources": [
      {
-      "level": 3,
+      "level": 1,
       "probabilities": [
-       0.05,
-       0.25,
+       0.12,
+       0.35,
        0.18,
-       0.52
+       0.35
       ]
      },
      {
       "level": 0,
       "probabilities": [
        0.67,
-       0.27,
-       0.05,
+       0.28,
+       0.04,
        0.01
       ]
      },
@@ -467,17 +467,17 @@
       "probabilities": [
        0.0,
        0.01,
-       0.18,
-       0.81
+       0.21,
+       0.78
       ]
      },
      {
-      "level": 3,
+      "level": 1,
       "probabilities": [
-       0.12,
-       0.28,
-       0.22,
-       0.38
+       0.11,
+       0.35,
+       0.24,
+       0.3
       ]
      }
     ]
@@ -488,39 +488,39 @@
     "probabilities": [
      0.0,
      0.01,
-     0.03,
-     0.96
+     0.02,
+     0.97
     ],
     "expected": 2.95,
-    "confidence": 0.95,
-    "requirement_probability": 0.97,
+    "confidence": 0.96,
+    "requirement_probability": 0.96,
     "line": 12,
     "sources": [
      {
       "level": 0,
       "probabilities": [
-       0.41,
-       0.19,
+       0.4,
+       0.17,
        0.12,
-       0.28
+       0.31
       ]
      },
      {
       "level": 3,
       "probabilities": [
-       0.4,
-       0.1,
-       0.09,
-       0.41
+       0.36,
+       0.05,
+       0.08,
+       0.51
       ]
      },
      {
       "level": 0,
       "probabilities": [
-       0.44,
-       0.22,
-       0.16,
-       0.18
+       0.5,
+       0.25,
+       0.13,
+       0.12
       ]
      },
      {
@@ -528,8 +528,8 @@
       "probabilities": [
        0.0,
        0.01,
-       0.02,
-       0.97
+       0.03,
+       0.96
       ]
      }
     ]
@@ -539,40 +539,40 @@
     "level": 3,
     "probabilities": [
      0.0,
-     0.01,
+     0.02,
      0.04,
-     0.95
+     0.94
     ],
-    "expected": 2.93,
-    "confidence": 0.94,
-    "requirement_probability": 0.97,
+    "expected": 2.92,
+    "confidence": 0.92,
+    "requirement_probability": 0.96,
     "line": 13,
     "sources": [
      {
       "level": 1,
       "probabilities": [
-       0.18,
-       0.36,
-       0.21,
-       0.25
+       0.15,
+       0.33,
+       0.23,
+       0.29
       ]
      },
      {
       "level": 3,
       "probabilities": [
        0.01,
-       0.05,
-       0.1,
-       0.84
+       0.07,
+       0.11,
+       0.81
       ]
      },
      {
       "level": 0,
       "probabilities": [
-       0.52,
+       0.46,
        0.35,
-       0.12,
-       0.01
+       0.17,
+       0.02
       ]
      },
      {

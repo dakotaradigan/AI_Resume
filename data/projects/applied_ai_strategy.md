@@ -1,6 +1,6 @@
 # Applied AI Strategy Role: Forward-Deployed Engineering
 ## Overview
-Dakota's current role at Parametric Portfolio (Morgan Stanley) is Vice President, Senior Product Manager, Applied AI Strategy. He runs forward-deployed engineering (FDE) internally, building agentic applications for business needs, focused on both cost and revenue projects. Like forward-deployed engineers who work on site with customers, he embeds with the business team that will use the system; here the customers are internal teams across the firm. He owns the full loop: discovery, system design, hands-on building, evaluation, and adoption.
+Dakota's current role at Parametric Portfolio (Morgan Stanley) is Vice President, Senior Product Manager, Applied AI Strategy. He does forward-deployed engineering (FDE) internally, building agentic applications for business needs, focused on both cost and revenue projects. He does this hands-on and end to end himself; he is not managing an FDE team. Like forward-deployed engineers who work on site with customers, he embeds with the business team that will use the system; here the customers are internal teams across the firm. He owns the full loop: discovery, system design, hands-on building, evaluation, and adoption.
 
 ## What He Has Built So Far
 - An agentic system, now in UAT, that completes RFPs and due diligence questionnaires (DDQs) for existing and prospective clients, with approved content, quality checks, and SME review. The RFP team was the first team he embedded with.
