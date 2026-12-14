@@ -20,7 +20,7 @@ defaultTest:
     source_data: file://load_sources.py
   options:
     provider:
-      id: anthropic:messages:claude-haiku-4-5-20251001
+      id: anthropic:messages:claude-sonnet-5-5
       config:
         temperature: 0
 
