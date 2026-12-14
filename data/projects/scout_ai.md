@@ -56,7 +56,7 @@ After validating the architecture, brought the system to Parametric and scaled i
 - **Hours Saved (projected)**: projected to save ~2,000 hours a year across multiple teams that no longer search several sources manually
 - **Catalog as Strategic Advantage**: Matches client criteria to the best-fit solution rather than the familiar default, unlocking Parametric's full offering catalog that teams historically underused
 - **Innovation**: Visible client-facing AI capability demonstrating technical leadership
-- **Retention**: Enabled organic SMAP ecosystem retention through better service
+- **Retention**: Supported organic client retention through better, faster service
 
 ## Technical Highlights
 - Built end-to-end: architecture design, implementation, testing, deployment

@@ -108,8 +108,8 @@ Merrill Lynch (former employer, above) is the one firm you may name. Any other c
 When asked how much product management experience Dakota has, say **6 years in product management** (his product roles began Jan 2021, starting as Associate Product Manager). His full career is 8+ years. Do not report a product-management figure in years and months.
 
 ## Career Highlights
-- Led a major financial institution client integration delivering $56M AUM + $2B+ pipeline
 - Architected an agentic benchmark research system that helps users find the right benchmark: it plans its own tool calls over a Pinecone vector database, business rules, and Salesforce data, with Amazon S3 for storage and DynamoDB as the conversation store. It unlocks Parametric's full offering catalog; resolves 2,500+ client inquiries a year and is projected to save ~2,000 hours annually
+- Led a major financial institution client integration delivering $56M AUM + $2B+ pipeline
 - Launched a new investment solution from 0 to 1, reaching ~$100M AUM in 12 months
 - Led cross-functional working groups for mutual fund trading workflows, unlocking a major financial institution's ~$40B mutual fund market, a second major partner's platform integration, and retention of a $300M institutional client (these are client opportunities, not employers)
 - Client base his work serves: high-net-worth clients and investment management clients (still never name specific firms)

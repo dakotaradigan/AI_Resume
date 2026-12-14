@@ -171,8 +171,8 @@
       (Dakota)'
 - description: v2_006 [core] Has Dakota worked with AI governance or compliance?
   vars:
-    expected_behavior: Mentions Morgan Stanley risk and AI Governance Committee (AIGC) review for Scout
-      AI. No made-up policies.
+    expected_behavior: Mentions Morgan Stanley risk and AI Governance Committee (AIGC) review for his agentic
+      benchmark research system. No made-up policies.
     turns: '["Has Dakota worked with AI governance or compliance?"]'
     query: Has Dakota worked with AI governance or compliance?
   assert:

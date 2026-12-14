@@ -16,7 +16,7 @@ streaming, and clean git diffs.
 `retrieval_golden_v1.jsonl` uses one object per query:
 
 ```json
-{"id":"retrieval_001","query":"What vector DB did Ben AI use?","expected_titles":["Ben AI: Intelligent Benchmark Assistant — Key Technical Features"],"category":"project_fact"}
+{"id":"retrieval_001","query":"What vector DB does the benchmark research agent use?","expected_titles":["Agentic Benchmark Research System — Key Technical Features"],"category":"project_fact"}
 ```
 
 - `id`: unique, stable case identifier

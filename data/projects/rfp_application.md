@@ -1,6 +1,6 @@
-# Agentic RFP and DDQ System and Applied AI Strategy Work
+# Agentic RFP and DDQ System
 ## Overview & Status
-The agentic RFP and DDQ system (internal name: RFP Agentic System) is complex, custom RFP and DDQ tooling Dakota built in his Applied AI Strategy role at Parametric Portfolio (Morgan Stanley): a full-scale solution for the firm's RFP team. It comes from the forward-deployed engineering (FDE) model Dakota runs internally, building agentic applications for business needs, focused on both cost and revenue projects; the RFP team was the first team he embedded with. It completes RFPs (requests for proposal) and DDQs (due diligence questionnaires) for existing and prospective clients, and is currently in UAT (user acceptance testing). It is an agentic system, not a chatbot: instead of one large prompt, an orchestrator coordinates tools, memory, reusable skills, and a context layer, with separate steps for the opportunity context, approved content, quality checks, and SME review. It sits alongside his agentic benchmark research system, which is already deployed in production.
+The agentic RFP and DDQ system (internal name: RFP Agentic System) is complex, custom RFP and DDQ tooling Dakota built in his Applied AI Strategy role at Parametric Portfolio (Morgan Stanley): a full-scale solution for the firm's RFP team. It is one of the agentic applications Dakota builds through the forward-deployed engineering (FDE) model he runs internally; the RFP team was the first team he embedded with. It completes RFPs (requests for proposal) and DDQs (due diligence questionnaires) for existing and prospective clients, and is currently in UAT (user acceptance testing). It is an agentic system, not a chatbot: instead of one large prompt, an orchestrator coordinates tools, memory, reusable skills, and a context layer, with separate steps for the opportunity context, approved content, quality checks, and SME review. It sits alongside his agentic benchmark research system, which is already deployed in production.
 
 ## How the Orchestrator Works
 The orchestrator treats each RFP or DDQ as a set of coordinated parts rather than a single generation step:
@@ -36,12 +36,3 @@ Both draw on held-out test sets and track:
 - **pass^k**: the chance that all k attempts succeed, a measure of reliability and consistency, which matters when users depend on the same question getting a good answer every time
 
 He uses the results to find failure modes and refine prompts, retrieval, and workflows. His evals practice draws heavily on Hamel Husain's applied evals approach.
-
-## Working with SMEs & Driving Adoption
-Dakota partners with SMEs to co-design workflows and develop reusable skills with them. This helps teams build AI fluency and contribute improvements themselves.
-
-## Advising Senior Leaders
-Dakota serves as an internal AI advisor to senior leaders and departments across the firm. He presents AI technology to senior leaders, teaches it through presentations and demos, and acts as a consultant to departments, influencing and steering internal AI roadmaps.
-
-## Discovery & Enterprise Requirements
-Dakota leads AI product discovery with business teams, translating operational problems, institutional knowledge, and enterprise constraints into requirements and testable solutions. He also turns workflow designs, prepared knowledge, and evaluation examples into concrete requirements for future enterprise AI solutions.
