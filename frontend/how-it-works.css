@@ -38,6 +38,17 @@
 
 .hiw-section { margin-bottom: clamp(44px, 5vw, 64px); }
 
+.hiw-stats { margin: 28px 0 32px; }
+
+.hiw-point .hiw-stat {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-family: var(--font-poster);
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
 /* The section heading: a navy rule, then poster capitals. */
 .hiw-section-title {
   margin: 0;
