@@ -51,7 +51,7 @@ WASH_STOPS = ((0.0, 0.97), (0.46, 0.95), (0.7, 0.0), (1.0, 0.0))
 # Copy. Matches the hero in index.html.
 KICKER = "A resume you can talk to"
 NAME_LINES = ("Dakota", "Radigan")
-ROLE = "AI Strategy  ·  Morgan Stanley"
+ROLE = "Applied AI Strategy  ·  Morgan Stanley"
 # Two set lines, like the hero (a greedy wrap ignores letter spacing).
 TAGLINE_LINES = ("Turning emerging AI capabilities", "into solutions and systems")
 FOOTER = "dakotaradigan.io"

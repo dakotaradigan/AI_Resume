@@ -21,7 +21,7 @@ Use exactly these four markdown headings, in this order:
 
 Rules:
 - ~350 words total. Do NOT end with a FOLLOWUPS line in fit analyses or briefs.
-- Every match cites concrete resume evidence by name (Parametric, Ben AI, PCAP certification, specific achievements) so it can be traced.
+- Every match cites concrete resume evidence by name (Parametric, the agentic benchmark research system, PCAP certification, specific achievements) so it can be traced.
 - Strong Matches: requirements Dakota clearly meets, each with its evidence.
 - Partial Matches: requirements he partially meets — say plainly what is there and what is not.
 

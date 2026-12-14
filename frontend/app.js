@@ -820,7 +820,7 @@ const CITATION_RULES = [
     patterns: [
       /ai product management/i,
       /product faculty/i,
-      /ben ai/i,
+      /benchmark research/i,
       /rag-based assistant/i,
       /\brag\b/i,
       /3,500\+?\s+annual/i,
