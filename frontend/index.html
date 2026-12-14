@@ -159,6 +159,9 @@
         </div>
         <div class="mcp-endpoint-card">
           <span class="mcp-panel-label">Remote MCP server &middot; streamable HTTP &middot; no auth</span>
+          <!-- One tap: opens a sheet with a ready-made message for the visitor's AI. -->
+          <button id="agent-connect-open" class="mcp-connect-btn" type="button" aria-haspopup="dialog">Connect your agent</button>
+          <p class="mcp-or">or add it yourself with this URL</p>
           <div class="mcp-endpoint-row">
             <code class="mcp-endpoint" id="mcp-endpoint">https://www.dakotaradigan.io/mcp</code>
             <button id="mcp-copy" class="mcp-copy-btn" type="button">Copy</button>
@@ -344,6 +347,31 @@
         </span>
       </div>
     </form>
+  </dialog>
+
+  <!-- "Connect your agent": the message below is the single source for the
+       Copy button and the Claude / ChatGPT links (app.js builds their ?q=). -->
+  <dialog id="agent-connect" class="agent-sheet" aria-labelledby="agent-connect-title" aria-describedby="agent-connect-desc">
+    <div class="agent-sheet-body">
+      <div class="agent-sheet-grab" aria-hidden="true"></div>
+      <div class="agent-sheet-head">
+        <h3 id="agent-connect-title" class="agent-sheet-title">Connect your agent</h3>
+        <button id="agent-connect-close" class="agent-sheet-x" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p id="agent-connect-desc" class="agent-sheet-sub">Pick your AI. It opens with this message ready to send.</p>
+      <p id="agent-connect-prompt" class="agent-sheet-prompt">Please connect to Dakota Radigan's resume MCP server at https://www.dakotaradigan.io/mcp. It is read-only and needs no sign-in. If you can't add it yourself, give me the short steps to add it as a custom connector. Once connected, briefly explain what I can use it for, give me a few example requests, and ask what I would like to start with.</p>
+      <p class="agent-sheet-label">Open in</p>
+      <div class="agent-sheet-agents">
+        <a class="agent-sheet-agent" data-agent-base="https://claude.ai/new?q=" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">
+          <span class="agent-sheet-dot agent-sheet-dot--claude" aria-hidden="true"></span>Claude
+        </a>
+        <a class="agent-sheet-agent" data-agent-base="https://chatgpt.com/?q=" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">
+          <span class="agent-sheet-dot agent-sheet-dot--chatgpt" aria-hidden="true"></span>ChatGPT
+        </a>
+      </div>
+      <button id="agent-connect-copy" class="agent-sheet-copy" type="button">Copy message</button>
+      <p class="agent-sheet-note">Using another AI? Copy the message and paste it in.</p>
+    </div>
   </dialog>
 
   <script src="./vendor/thinking-orbs.js"></script>

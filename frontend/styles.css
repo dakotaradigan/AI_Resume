@@ -1663,6 +1663,185 @@ body.chat-open { overflow: hidden; }
   font-size: 12.5px;
 }
 
+/* "Connect your agent": the main action in the MCP card, above the URL. */
+.mcp-connect-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mcp-connect-btn:hover { background: var(--ink-hover); }
+
+.mcp-or {
+  margin: -4px 0 0;
+  color: var(--label);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+/* The sheet: slides up from the bottom on a phone, a centered card on wider
+   screens. Uses <dialog>.showModal(), so focus stays inside and Escape closes. */
+.agent-sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 -8px 30px rgba(6, 10, 24, 0.18);
+}
+
+.agent-sheet::backdrop { background: rgba(6, 10, 24, 0.55); }
+
+.agent-sheet[open] { animation: agent-sheet-up 220ms ease-out; }
+
+@keyframes agent-sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.agent-sheet-body {
+  padding: 10px 20px calc(20px + env(safe-area-inset-bottom));
+}
+
+.agent-sheet-grab {
+  width: 40px;
+  height: 5px;
+  margin: 0 auto 10px;
+  border-radius: 3px;
+  background: var(--hairline-strong);
+}
+
+.agent-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.agent-sheet-title { margin: 0; font-size: 19px; font-weight: 700; }
+
+.agent-sheet-x {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.agent-sheet-sub {
+  margin: 2px 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.agent-sheet-prompt {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--text);
+  font-size: 14.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.agent-sheet-label {
+  margin: 18px 0 10px;
+  color: var(--label);
+  font-family: var(--font-poster);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.agent-sheet-agents {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.agent-sheet-agent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.agent-sheet-agent:hover { border-color: var(--ink); }
+
+.agent-sheet-dot { width: 20px; height: 20px; border-radius: 50%; }
+.agent-sheet-dot--claude { background: #d97757; }
+.agent-sheet-dot--chatgpt { background: #10a37f; }
+
+.agent-sheet-copy {
+  width: 100%;
+  min-height: 52px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--card);
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.agent-sheet-copy:hover { background: var(--ink-hover); }
+.agent-sheet-copy.is-copied { background: var(--tint); color: var(--tint-ink); }
+
+.agent-sheet-note {
+  margin: 12px 0 0;
+  color: var(--label);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .agent-sheet {
+    max-width: 480px;
+    margin: auto;
+    border-radius: 16px;
+  }
+  .agent-sheet-grab { display: none; }
+  .agent-sheet-body { padding: 20px 24px 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-sheet[open] { animation: none; }
+}
+
 .focus-cta { margin-top: 32px; }
 
 /* Where I do my best work. */
