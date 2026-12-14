@@ -315,7 +315,7 @@ Event ordering; `done.reply` == concatenated deltas minus FOLLOWUPS line; `follo
 
 - [ ] App boots and chats with RAG env unset (static fallback intact).
 - [ ] Reindex → `/health/rag` shows ~20-24 points.
-- [ ] "What vector DB did Scout AI use?" streams a Scout AI project_doc source and answers **Pinecone** — NOT Qdrant (the site's own stack; this cross-contamination is the exact failure a technical interviewer would catch — add it as a golden query).
+- [ ] "What vector DB did Scout AI use?" streams the benchmark research project_doc source and answers **Pinecone** — NOT Qdrant (the site's own stack; this cross-contamination is the exact failure a technical interviewer would catch — add it as a golden query).
 - [ ] `run_retrieval_eval.py --k 4` baseline recorded in `evals/APP_EVAL_PLAN.md` after user-approved dataset; hit-rate@4 ≥ 0.85 before tuning is declared done.
 - [ ] Offline tests: chunker fixtures (temp-dir markdown), BM25 exact-term ranking, RRF determinism, missing-dir grace. Suite green.
 
