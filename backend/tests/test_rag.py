@@ -201,20 +201,20 @@ class TestHybridRetrieval(unittest.TestCase):
 
     def test_embedding_failure_still_returns_bm25_results(self) -> None:
         pipeline = _offline_pipeline(
-            [{"title": "Ben AI", "type": "project", "text": "Qdrant retrieval"}]
+            [{"title": "Scout AI", "type": "project", "text": "Qdrant retrieval"}]
         )
         pipeline.embed_text.side_effect = RuntimeError("embedding unavailable")
 
         results = pipeline.search("qdrant")
 
-        self.assertEqual([result["title"] for result in results], ["Ben AI"])
+        self.assertEqual([result["title"] for result in results], ["Scout AI"])
         self.assertEqual(results[0]["score"], 0.0)
         self.assertEqual(pipeline.dense_retrieval_status, "degraded")
         pipeline.qdrant_client.query_points.assert_not_called()
 
     def test_qdrant_failure_still_returns_bm25_results(self) -> None:
         pipeline = _offline_pipeline(
-            [{"title": "Ben AI", "type": "project", "text": "Qdrant retrieval"}]
+            [{"title": "Scout AI", "type": "project", "text": "Qdrant retrieval"}]
         )
         pipeline.qdrant_client.query_points.side_effect = RuntimeError(
             "vector store unavailable"
@@ -222,7 +222,7 @@ class TestHybridRetrieval(unittest.TestCase):
 
         results = pipeline.search("qdrant")
 
-        self.assertEqual([result["title"] for result in results], ["Ben AI"])
+        self.assertEqual([result["title"] for result in results], ["Scout AI"])
         self.assertEqual(results[0]["score"], 0.0)
         self.assertEqual(pipeline.dense_retrieval_status, "degraded")
 
@@ -996,7 +996,7 @@ class TestRAGPipelineQdrantIntegration(unittest.TestCase):
 
             with patch.object(pipeline, "embed_text", side_effect=_zero_embedding):
                 pipeline.index_chunks(chunks[:8])  # keep it cheap
-                results = pipeline.search("Tell me about Ben AI", limit=2, score_threshold=0.0)
+                results = pipeline.search("Tell me about Scout AI", limit=2, score_threshold=0.0)
 
             self.assertGreater(len(results), 0)
             self.assertIn("text", results[0])
@@ -1017,7 +1017,7 @@ class TestRetrieveRagContext(unittest.TestCase):
     def test_returns_sources_on_success(self) -> None:
         mock_pipeline = MagicMock()
         mock_pipeline.search.return_value = [
-            {"text": "chunk 1 text", "title": "Ben AI", "type": "project", "score": 0.9, "timeframe": ""},
+            {"text": "chunk 1 text", "title": "Scout AI", "type": "project", "score": 0.9, "timeframe": ""},
             {"text": "chunk 2 text", "title": "VP Senior PM", "type": "experience", "score": 0.8, "timeframe": ""},
         ]
         context, used_rag, sources = retrieve_rag_context(mock_pipeline, "AI experience")
@@ -1025,11 +1025,11 @@ class TestRetrieveRagContext(unittest.TestCase):
         self.assertEqual(
             sources,
             [
-                {"title": "Ben AI", "score": 0.9},
+                {"title": "Scout AI", "score": 0.9},
                 {"title": "VP Senior PM", "score": 0.8},
             ],
         )
-        self.assertIn("Ben AI", context)
+        self.assertIn("Scout AI", context)
 
     def test_returns_empty_on_no_results(self) -> None:
         mock_pipeline = MagicMock()

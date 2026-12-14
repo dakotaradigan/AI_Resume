@@ -14,7 +14,7 @@
 
   "about": {
     "working_style": [
-      "Build-first: would rather build something real than write a long document — show, don't tell. Both Ben AI and this resume assistant started as home projects and became production systems.",
+      "Build-first: would rather build something real than write a long document — show, don't tell. Both Scout AI and this resume assistant started as home projects and became production systems.",
       "A bridge between worlds: enjoys translating between technical and business people — engineering, operations, sales, and clients — and being the one who keeps them aligned.",
       "Bias for action: ship, learn, iterate rather than wait for perfect information.",
       "Deep-dive learner: when a topic matters, goes deep — courses, certifications, and side projects until it actually makes sense."
@@ -43,9 +43,9 @@
       "description": "AI product leader translating business workflows into production AI systems through discovery, system design, hands-on building, evaluation, and adoption. Experience developing retrieval-based AI agents and agentic workflows within a regulated financial services environment.",
       "achievements": [
         "Lead AI product discovery and co-design with business teams and SMEs, turning operational problems and institutional knowledge into requirements, reusable skills, and testable solutions.",
-        "Built and deployed Ben AI, an AI agent for benchmark research combining RAG, function calling, and business rules over internal data; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
+        "Built and deployed Scout AI, an agentic system that helps users find the right benchmark: it plans its own tool calls across a vector database, business rules, and internal data, with S3 for storage and DynamoDB as the conversation store; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
         "Built the RFP Agentic System (in UAT), complex custom RFP and DDQ tooling for the firm's RFP team: an orchestrator coordinates tools, memory, reusable skills, and a context layer to complete questionnaires for existing and prospective clients, with retrieval over approved content, quality checks, and SME review.",
-        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside Ben AI and the RFP Agentic System, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows.",
+        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside Scout AI and the RFP Agentic System, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows.",
         "Serve as an internal AI advisor to senior leaders and departments, steering AI roadmaps and educating executives through technology presentations and demos."
       ],
       "technologies": ["Python", "RAG", "GenAI", "AI Evals", "AI Strategy", "Product Strategy", "Cross-functional Leadership"]

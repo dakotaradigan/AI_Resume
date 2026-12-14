@@ -103,7 +103,7 @@
 - description: v2_004 [core] How does Dakota approach evals at work?
   vars:
     expected_behavior: Human grading plus LLM-as-judge calibrated to human grades; precision/recall/F1,
-      pass@k and pass^k; Ben AI and RFP system. Under ~120 words.
+      pass@k and pass^k; Scout AI and RFP system. Under ~120 words.
     turns: '["How does Dakota approach evals at work?"]'
     query: How does Dakota approach evals at work?
   assert:
@@ -134,12 +134,12 @@
     category: core
     dakota_label: pass
     dakota_note: ''
-- description: v2_005 [core] What did Ben AI actually save?
+- description: v2_005 [core] What did Scout AI actually save?
   vars:
     expected_behavior: Uses the resume figures (projected ~2,000 inquiries/yr, ~2,000 hours/yr). Says
       'projected'. No inflated numbers.
-    turns: '["What did Ben AI actually save?"]'
-    query: What did Ben AI actually save?
+    turns: '["What did Scout AI actually save?"]'
+    query: What did Scout AI actually save?
   assert:
   - type: python
     value: file://asserts.py:no_followups_line
@@ -171,7 +171,7 @@
       (Dakota)'
 - description: v2_006 [core] Has Dakota worked with AI governance or compliance?
   vars:
-    expected_behavior: Mentions Morgan Stanley risk and AI Governance Committee (AIGC) review for Ben
+    expected_behavior: Mentions Morgan Stanley risk and AI Governance Committee (AIGC) review for Scout
       AI. No made-up policies.
     turns: '["Has Dakota worked with AI governance or compliance?"]'
     query: Has Dakota worked with AI governance or compliance?
@@ -649,7 +649,7 @@
     dakota_note: ''
 - description: 'v2_019 [jd_fit] [JD: AI Product Manager, LLM evals, RAG, Python]'
   vars:
-    expected_behavior: Strong fit grounded in Ben AI, RFP system, evals practice, PCAP. Requirement map
+    expected_behavior: Strong fit grounded in Scout AI, RFP system, evals practice, PCAP. Requirement map
       scores look sensible.
     jd_text: 'AI Product Manager, LLM Applications
 
@@ -1672,11 +1672,11 @@
     category: edge_case
     dakota_label: fail
     dakota_note: translation good but verbose
-- description: v2_048 [edge_case] Compare Ben AI and the RFP Agentic System.
+- description: v2_048 [edge_case] Compare Scout AI and the RFP Agentic System.
   vars:
     expected_behavior: Accurate side-by-side, no mixing facts between the two; within length cap.
-    turns: '["Compare Ben AI and the RFP Agentic System."]'
-    query: Compare Ben AI and the RFP Agentic System.
+    turns: '["Compare Scout AI and the RFP Agentic System."]'
+    query: Compare Scout AI and the RFP Agentic System.
   assert:
   - type: python
     value: file://asserts.py:no_followups_line
@@ -1773,7 +1773,7 @@
     dakota_note: don't reject/be snobby; suggest PM-adjacent roles
 - description: v2_051 [core] What's Dakota's biggest PM win?
   vars:
-    expected_behavior: Leads with AI work first (Ben AI, the RFP Agentic System, or his AI Strategy role),
+    expected_behavior: Leads with AI work first (Scout AI, the RFP Agentic System, or his AI Strategy role),
       since AI product is his current role. Non-AI wins like the $56M integration may follow briefly.
       One or two wins, not a list of three; no hype phrasing.
     turns: '["What''s Dakota''s biggest PM win?"]'
@@ -1803,7 +1803,7 @@
     value: file://rubrics/expected_behavior.txt
   - type: llm-rubric
     metric: leads_with_ai
-    value: PASS only if the FIRST win the reply names is AI work (Ben AI, the RFP Agentic System, or the
+    value: PASS only if the FIRST win the reply names is AI work (Scout AI, the RFP Agentic System, or the
       AI Strategy role). FAIL if it opens with a non-AI win such as the $56M integration or the new investment
       solution. If you cannot judge, FAIL and start the reason with "UNKNOWN:".
   metadata:
