@@ -2,7 +2,7 @@
 
 One tool today, ``calculate_experience``: exact date math over the
 experience section of data/resume.json. Language models are unreliable at
-adding up month ranges ("Jul 2019 - Jan 2021" plus four more roles), so the
+adding up month ranges ("Jul 2019 - Dec 2020" plus four more roles), so the
 model asks this code instead and gets the same answer every time for the
 same resume and date. That is what "deterministic" means here: no model, no
 network, no randomness. Pure Python over a JSON file.
