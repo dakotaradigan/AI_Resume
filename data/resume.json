@@ -46,8 +46,7 @@
         "Built an agentic system (in UAT) that completes RFPs and due diligence questionnaires for existing and prospective clients: an orchestrator coordinates tools, memory, reusable skills, and a context layer, with retrieval over approved content, quality checks, and SME review.",
         "Built and deployed an agentic benchmark research system that helps users find the right benchmark: it plans its own tool calls across a vector database, business rules, and internal data, with S3 for storage and DynamoDB as the conversation store; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
         "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside both agentic systems, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows.",
-        "Serve as an internal AI advisor to senior leaders and departments, steering AI roadmaps and educating executives through technology presentations and demos.",
-        "Appointed firm-wide 'AI Champion', leading an 8-person Product task force to drive AI strategy and accelerate adoption of AI tooling."
+        "Serve as an internal AI advisor to senior leaders and departments, steering AI roadmaps and educating executives through technology presentations and demos."
       ],
       "technologies": ["Forward-Deployed Engineering", "Python", "RAG", "GenAI", "AI Evals", "Applied AI Strategy", "Product Strategy", "Cross-functional Leadership"]
     },
@@ -61,7 +60,8 @@
       "achievements": [
         "Led investment integration with a major financial institution, aligning internal/external stakeholders and technology teams to deliver pilot, securing $56M initial AUM and a $2B+ pipeline",
         "Launched a new investment solution from 0 to 1, taking it from concept to ~$100M AUM within 12 months; created new operating workflows across teams and unlocked targeted GTM campaigns",
-        "Led cross-functional working groups across Operations, Research, Technology/Eng, Marketing, Design, Client Service, and Portfolio Management to design and launch mutual fund trading workflows, data integration, and firm-specific controls with external B2B partners, unlocking a major financial institution's ~$40B mutual fund market, a second major partner's platform integration, and the retention of a $300M institutional client"
+        "Led cross-functional working groups across Operations, Research, Technology/Eng, Marketing, Design, Client Service, and Portfolio Management to design and launch mutual fund trading workflows, data integration, and firm-specific controls with external B2B partners, unlocking a major financial institution's ~$40B mutual fund market, a second major partner's platform integration, and the retention of a $300M institutional client",
+        "Appointed firm-wide 'AI Champion', leading an 8-person Product task force to drive AI strategy and accelerate adoption of AI tooling."
       ],
       "technologies": ["Python", "SQL", "Product Strategy", "Cross-functional Leadership"]
     },
