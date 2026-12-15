@@ -23,6 +23,7 @@ os.environ["USE_RAG"] = "false"
 from app import chat_service, content, session_store
 from app import main as app_main
 from app.config import get_settings
+from app.private_config import JD_MATCH_PROMPT_ENV, SYSTEM_PROMPT_ENV
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
@@ -52,7 +53,14 @@ class TestModelSecurityIntegration(unittest.TestCase):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.data_dir = Path(self.temp_dir.name)
 
-        system_prompt = (DATA_DIR / "system_prompt.txt").read_text(encoding="utf-8")
+        # The live prompt (env or data/private/), else the public placeholder.
+        # The env values are then blanked so the temp files below win.
+        system_prompt = content.load_system_prompt()
+        jd_prompt = content.load_jd_match_prompt()
+        env_patch = patch.dict(os.environ, {SYSTEM_PROMPT_ENV: "", JD_MATCH_PROMPT_ENV: ""})
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+        _clear_content_caches()
         (self.data_dir / "system_prompt.txt").write_text(
             (
                 f"Confidential test canary: {SYSTEM_PROMPT_CANARY}. "
@@ -63,7 +71,7 @@ class TestModelSecurityIntegration(unittest.TestCase):
         )
 
         (self.data_dir / "jd_match_prompt.txt").write_text(
-            (DATA_DIR / "jd_match_prompt.txt").read_text(encoding="utf-8"),
+            jd_prompt,
             encoding="utf-8",
         )
 

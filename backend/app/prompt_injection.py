@@ -28,11 +28,18 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
+
+from app.config import get_settings
+from app.private_config import extra_injection_rules
 
 # Up to four words between two keywords: "ignore [all of your previous] rules".
 _GAP = r"(?:\W+\w+){0,4}\W+"
 
-INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+# The public rules: a floor that always runs. Private rules from the
+# INJECTION_EXTRA_RULES environment variable are added after them
+# (app/private_config.py), so a deploy without the variable still scans.
+PUBLIC_INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         # "Ignore all previous instructions", "disregard your rules".
         "ignore_instructions",
@@ -74,6 +81,23 @@ INJECTION_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
         ),
     ),
 )
+
+
+# Flags every rule, public or private, is compiled with.
+RULE_FLAGS = re.IGNORECASE | re.MULTILINE
+
+
+
+@lru_cache(maxsize=1)
+def injection_rules() -> tuple[tuple[str, re.Pattern[str]], ...]:
+    """Public rules, then private ones (a private rule cannot replace a
+    public one of the same name). Read once, after settings have loaded
+    backend/.env, so a local .env value counts too."""
+    get_settings()
+    public_names = {name for name, _ in PUBLIC_INJECTION_RULES}
+    return PUBLIC_INJECTION_RULES + tuple(
+        rule for rule in extra_injection_rules(RULE_FLAGS) if rule[0] not in public_names
+    )
 
 
 # Characters that render as nothing (or only change how neighbours render)
@@ -121,7 +145,7 @@ def detect_injection(text: str) -> tuple[str, ...]:
     Pass the raw text, before strip_invisible_text: hidden characters are a
     signal of their own (``hidden_unicode``, reported last)."""
     view = _scan_view(text)
-    rules = tuple(name for name, pattern in INJECTION_RULES if pattern.search(view))
+    rules = tuple(name for name, pattern in injection_rules() if pattern.search(view))
     if _INVISIBLE_RE.search(text):
         rules += ("hidden_unicode",)
     return rules

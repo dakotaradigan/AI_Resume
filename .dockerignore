@@ -14,3 +14,4 @@ evals/datasets/
 evals/results/
 backend/analytics/*.json
 backend/analytics/*.jsonl
+data/private/

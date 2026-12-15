@@ -44,3 +44,6 @@ qdrant_storage/
 
 # Node modules (if using any frontend tooling)
 node_modules/
+
+# Private prompts and rules (live copies come from Railway variables)
+data/private/

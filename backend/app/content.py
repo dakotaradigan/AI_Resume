@@ -8,6 +8,7 @@ from pathlib import Path
 
 from app.config import get_settings
 from app.constants import SITE_URL
+from app.private_config import JD_MATCH_PROMPT_ENV, SYSTEM_PROMPT_ENV, load_prompt
 
 
 def _read_text(path: Path) -> str:
@@ -106,16 +107,27 @@ def _format_resume_context(data: dict) -> str:
     return "\n".join(lines)
 
 
+# The live prompts are private: they come from an environment variable or
+# data/private/, and the files in data/ are public placeholders
+# (app/private_config.py).
+
+
 @lru_cache(maxsize=1)
 def load_system_prompt() -> str:
     settings = get_settings()
-    return _read_text(settings.data_dir / "system_prompt.txt").strip()
+    text, _source = load_prompt(
+        SYSTEM_PROMPT_ENV, "system_prompt.txt", settings.data_dir, environment=settings.environment
+    )
+    return text
 
 
 @lru_cache(maxsize=1)
 def load_jd_match_prompt() -> str:
     settings = get_settings()
-    return _read_text(settings.data_dir / "jd_match_prompt.txt").strip()
+    text, _source = load_prompt(
+        JD_MATCH_PROMPT_ENV, "jd_match_prompt.txt", settings.data_dir, environment=settings.environment
+    )
+    return text
 
 
 def _load_resume_json() -> dict:
