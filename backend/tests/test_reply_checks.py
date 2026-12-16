@@ -12,6 +12,8 @@ os.environ["USE_RAG"] = "false"
 from app import telemetry
 from app.reply_checks import (
     CHECKS_BY_KIND,
+    followups_no_false_framing,
+    followups_shape,
     no_ai_cliches,
     no_followups_line,
     no_prose_followup,
@@ -67,6 +69,32 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual(set(CHECKS_BY_KIND), {"chat", "fit_analysis"})
 
 
+GOOD_CHIPS = ["What AI systems has Dakota built?", "How did he become a PM?",
+              "What does Applied AI Strategy involve?"]
+
+
+class FollowupChecksTest(unittest.TestCase):
+    def test_shape(self) -> None:
+        self.assertTrue(followups_shape(GOOD_CHIPS).passed)
+        self.assertFalse(followups_shape(GOOD_CHIPS[:2]).passed)
+        self.assertFalse(followups_shape([]).passed)
+        self.assertFalse(followups_shape(GOOD_CHIPS[:2] + ["x" * 81]).passed)
+        self.assertFalse(followups_shape(GOOD_CHIPS[:2] + [GOOD_CHIPS[0].upper()]).passed)
+
+    def test_ops_to_ai_is_a_false_framing(self) -> None:
+        # The chip Dakota reported on 2026-12-16.
+        bad = GOOD_CHIPS[:2] + ["How did Dakota move from ops to AI?"]
+        result = followups_no_false_framing(bad)
+        self.assertFalse(result.passed)
+        self.assertIn("ops to AI", result.reason)
+        self.assertFalse(followups_no_false_framing(["How did he go from operations into applied AI?"]).passed)
+
+    def test_real_steps_are_fine(self) -> None:
+        ok = ["What was his path from ops to product?", "What did he do in operations?",
+              "How did he go from PM to AI?"]
+        self.assertTrue(followups_no_false_framing(ok).passed)
+
+
 class SpanVerdictsTest(unittest.TestCase):
     def setUp(self) -> None:
         EXPORTER.clear()
@@ -90,6 +118,20 @@ class SpanVerdictsTest(unittest.TestCase):
         self.assertEqual(attrs["app.eval.no_ai_cliches"], "fail")
         self.assertFalse(attrs["app.eval.passed_all"])
         self.assertEqual(set(attrs["app.eval.failed"]), {"no_ai_cliches", "no_prose_followup"})
+
+    def test_chat_chips_are_graded_when_given(self) -> None:
+        span = telemetry.start_workflow_span("chat", "What's his background?")
+        telemetry.record_workflow_output(span, GOOD, GOOD_CHIPS[:2] + ["How did he move from ops to AI?"])
+        span.end()
+        (root,) = [s for s in EXPORTER.get_finished_spans() if s.name.startswith("invoke_workflow")]
+        attrs = root.attributes
+        self.assertEqual(attrs["app.eval.followups_shape"], "pass")
+        self.assertEqual(attrs["app.eval.followups_no_false_framing"], "fail")
+        self.assertEqual(tuple(attrs["app.eval.failed"]), ("followups_no_false_framing",))
+
+    def test_no_chips_given_means_no_chip_checks(self) -> None:
+        attrs = self._finished_root("chat", GOOD).attributes
+        self.assertNotIn("app.eval.followups_shape", attrs)
 
     def test_verdicts_hold_no_visitor_text(self) -> None:
         attrs = self._finished_root("chat", GOOD).attributes

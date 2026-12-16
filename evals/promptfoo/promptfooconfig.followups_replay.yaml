@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Judge validation for the follow-up chips: grade saved, labeled replies
+# instead of calling the site.
+#   export ANTHROPIC_API_KEY=...
+#   REPLAY_FILE=evals/datasets/followups_labeled.jsonl \
+#     npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups_replay.yaml \
+#     -o evals/results/followups_replay.json
+#   python evals/promptfoo/compare_labels.py evals/results/followups_replay.json
+# The labeled file (gitignored) holds {id, query, reply, followups, label} rows;
+# followups_replay_tests.py turns them into tests.
+
+description: Resume Assistant - follow-up judge validation
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://provider_replay.py
+    label: labeled-followups
+
+defaultTest:
+  vars:
+    source_data: file://load_sources.py
+  options:
+    provider:
+      id: anthropic:messages:claude-sonnet-5-5
+      config:
+        temperature: 0
+  assert:
+    - type: python
+      value: file://asserts.py:followups_shape
+    - type: python
+      value: file://asserts.py:followups_no_false_framing
+    - type: llm-rubric
+      metric: followups
+      value: file://rubrics/followups.txt
+      transform: file://followups_transform.js
+
+evaluateOptions:
+  maxConcurrency: 4
+
+tests: file://followups_replay_tests.py:get_tests

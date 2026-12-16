@@ -62,7 +62,7 @@ from opentelemetry.trace import Span, SpanKind, StatusCode
 from app.config import Settings
 from app.llm import estimate_cost_usd, estimate_jev_cost_usd, usage_record
 from app.logging_setup import redact
-from app.reply_checks import CheckResult, run_reply_checks
+from app.reply_checks import CheckResult, run_followup_checks, run_reply_checks
 
 logger = logging.getLogger(__name__)
 
@@ -351,16 +351,16 @@ async def traced_stream(span: Span, body: AsyncIterator[str]) -> AsyncIterator[s
 
 
 @_side_channel
-def record_workflow_output(span: Span, reply: str) -> None:
+def record_workflow_output(span: Span, reply: str, followups: list[str] | None = None) -> None:
     _set_content(span, "gen_ai.output.messages", lambda: _messages_attribute("assistant", reply))
-    record_reply_checks(span, reply)
+    record_reply_checks(span, reply, followups)
 
 
 # --- Live evals: code checks on every finished reply --------------------------
 
 
 @_side_channel
-def record_reply_checks(span: Span, reply: str) -> None:
+def record_reply_checks(span: Span, reply: str, followups: list[str] | None = None) -> None:
     """Grade the finished reply with the code checks (app/reply_checks.py).
 
     Verdicts become tags on the root span whenever tracing is on: one
@@ -368,12 +368,17 @@ def record_reply_checks(span: Span, reply: str) -> None:
     names that failed) and app.eval.passed_all. Those hold no visitor text,
     so content capture does not gate them. With LLMOBS_EVALS_ENABLED and
     DD_API_KEY, each verdict is also sent to Datadog as an evaluation.
+
+    ``followups`` are the chat turn's suggested chips. They are graded only
+    when given: a cached starter reply has none, by design, so it passes None.
     """
     if not span.is_recording():
         return
     # The SDK span still holds the attributes set when it started.
     kind = (getattr(span, "attributes", None) or {}).get("app.turn.kind", "")
     results = run_reply_checks(reply, kind)
+    if followups is not None and kind == "chat":
+        results.update(run_followup_checks(followups))
     if not results:
         return
     failed = [name for name, result in results.items() if not result.passed]

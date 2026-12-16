@@ -21,7 +21,7 @@ import json
 import sys
 from collections import defaultdict
 
-SKIP_MARKERS = ("api call error", "connection error", "unknown:", "error:")
+SKIP_MARKERS = ("api call error", "connection error", "unknown:", "error:", "skipped:")
 
 
 def check_name(component: dict) -> str:

@@ -46,19 +46,43 @@ def _session() -> requests.Session:
     return http
 
 
+def _chat_turn(http: requests.Session, message: str, session_id: str | None) -> dict:
+    """Send one message to the streaming endpoint the web page uses.
+
+    The stream's final "done" event carries the reply with the FOLLOWUPS line
+    already split off, plus the parsed chips. The plain /api/chat endpoint
+    drops the chips, so it can't grade them.
+    """
+    event = None
+    with http.post(
+        f"{BASE_URL}/api/chat/stream",
+        json={"message": message, "session_id": session_id},
+        stream=True, timeout=TIMEOUT_S,
+    ) as r:
+        r.raise_for_status()
+        for line in r.iter_lines(decode_unicode=True):
+            if line.startswith("event:"):
+                event = line[6:].strip()
+            elif line.startswith("data:") and event in ("done", "error"):
+                data = json.loads(line[5:].strip())
+                if event == "error":
+                    raise RuntimeError(data.get("detail", "chat error"))
+                return data
+    raise RuntimeError("chat stream ended without a done event")
+
+
 def _chat(http: requests.Session, turns: list[str]) -> tuple[str, list[dict]]:
     """Send each turn in one conversation. Return the last reply and a log."""
     session_id, log = None, []
     for message in turns:
-        r = http.post(
-            f"{BASE_URL}/api/chat",
-            json={"message": message, "session_id": session_id},
-            timeout=TIMEOUT_S,
-        )
-        r.raise_for_status()
-        data = r.json()
+        data = _chat_turn(http, message, session_id)
         session_id = data.get("session_id")
-        log.append({"user": message, "reply": data.get("reply", ""), "sources": data.get("sources", [])})
+        log.append({
+            "user": message, "reply": data.get("reply", ""),
+            "sources": data.get("sources", []), "followups": data.get("followups", []),
+            # A cached starter answer comes back with no model and no chips.
+            "cached": data.get("model") == "",
+        })
     return log[-1]["reply"], log
 
 
@@ -113,7 +137,12 @@ def call_api(prompt: str, options: dict, context: dict) -> dict:
             # turns travel as a JSON string and are parsed here.
             turns = json.loads(vars_["turns"]) if vars_.get("turns") else [prompt]
             reply, log = _chat(http, turns)
+            # The last turn's chips; graded by the followups checks and rubric.
+            # A cached starter has no chips by design, so it gets no chip grades.
+            last = log[-1]
             metadata = {"turns": log}
+            if not last["cached"]:
+                metadata["followups"] = last["followups"]
     except Exception as exc:  # report to promptfoo instead of crashing the worker
         return {"error": f"{type(exc).__name__}: {exc}"}
     return {"output": reply, "latencyMs": int((time.time() - start) * 1000), "metadata": metadata}
