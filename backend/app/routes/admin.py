@@ -59,8 +59,9 @@ async def clear_cache(
     """
     Clear all cached data (system prompt, resume context).
 
-    Use this endpoint after updating resume.json or system_prompt.txt
-    to refresh the cache without restarting the server.
+    Use this endpoint after updating resume.json or data/private/ prompts
+    to refresh the cache without restarting the server. (A changed Railway
+    variable needs a redeploy, which Railway does on its own.)
     """
     require_admin(request, x_admin_token, app_settings(request))
 
