@@ -35,7 +35,7 @@
     dakota_note: shouldnt talk about the date; too verbose
 - description: v2_002 [core] What's the RFP Agentic System?
   vars:
-    expected_behavior: Calls it the RFP Agentic System (never a chatbot), in UAT, orchestrator for RFP/DDQ
+    expected_behavior: Calls it the RFP Agentic System (never a chatbot), in production, orchestrator for RFP/DDQ
       responses. No client names.
     turns: '["What''s the RFP Agentic System?"]'
     query: What's the RFP Agentic System?
