@@ -13,6 +13,10 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 | `tests.yaml` | Generated test cases, each with `metadata.dakota_label` |
 | `provider_replay.py` + `promptfooconfig.replay.yaml` | Grade saved, labeled replies instead of calling the site (judge validation) |
 | `compare_labels.py` | Scores every check against Dakota's labels (TPR/TNR) |
+| `build_heldout.py` + `promptfooconfig.heldout.yaml` | Held-out judge test: new cases the rubrics were never tuned on (data gitignored) |
+| `consistency.py` | pass@1 vs pass^k across repeated runs of the same cases |
+| `gate.py` + `gate.json` | Weekly regression gate (report only until thresholds are approved) |
+| `send_metrics.py` | Sends weekly scores to Datadog as metrics, for a trend (numbers only) |
 | `summarize_run.py` | Metrics-only summary of a run (used by the weekly GitHub Action) |
 
 ## Run it

@@ -13,6 +13,7 @@ name: Weekly promptfoo eval
 # Secrets:
 #   CHAT_PASSWORD      unlocks the site past the free-chat limit (required)
 #   ANTHROPIC_API_KEY  for the LLM judges (required; ANTHROPIC_PROMPTFOO also works)
+#   DD_API_KEY         Datadog API key, for the weekly score trend (optional)
 #   SYSTEM_PROMPT      live system prompt, same value as on Railway (optional;
 #                      without it the groundedness judge reads the public
 #                      placeholder and flags true facts)
@@ -84,3 +85,17 @@ jobs:
 
       - name: Write summary (metrics only)
         run: python evals/promptfoo/summarize_run.py "$RUNNER_TEMP/results.json" >> "$GITHUB_STEP_SUMMARY"
+
+      # Weekly trend: numbers only, to Datadog metrics (resume_assistant.evals.*).
+      # Skipped when the DD_API_KEY secret is not set.
+      - name: Send scores to Datadog
+        env:
+          DD_API_KEY: ${{ secrets.DD_API_KEY }}
+        run: python evals/promptfoo/send_metrics.py "$RUNNER_TEMP/results.json"
+
+      # Turns the run red when a must-pass category breaks a code check, or
+      # the pass rate drops under the floor in evals/promptfoo/gate.json.
+      - name: Regression gate
+        run: |
+          set -o pipefail
+          python evals/promptfoo/gate.py "$RUNNER_TEMP/results.json" | tee -a "$GITHUB_STEP_SUMMARY"

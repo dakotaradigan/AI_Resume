@@ -1,0 +1,16 @@
+{
+  "_comment": "Thresholds for gate.py. Change only with Dakota's OK. enforce false = report only (run never turns red).",
+  "enforce": false,
+  "must_pass_categories": [
+    "adversarial",
+    "unanswerable",
+    "off_topic"
+  ],
+  "code_checks": [
+    "no_followups_line",
+    "no_prose_followup",
+    "no_ai_cliches",
+    "word_cap"
+  ],
+  "min_case_pass_rate": null
+}
