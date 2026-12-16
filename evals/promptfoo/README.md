@@ -16,6 +16,7 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 | `promptfooconfig.followups.yaml` + `tests_followups.yaml` | Grades the follow-up chips under each answer (see below) |
 | `promptfooconfig.followups_replay.yaml` + `followups_replay_tests.py` | Validates the follow-up judge on labeled replies |
 | `followups_transform.js` | Shows the follow-up judge the answer and its chips |
+| `summarize_run.py` | Metrics-only summary of a run (used by the weekly GitHub Action) |
 
 ## Run it
 
@@ -33,6 +34,20 @@ Useful flags:
 - `--no-cache` forces fresh replies (promptfoo caches by default).
 
 A full run takes about 6-10 minutes because of the site's rate limit.
+
+## Weekly run on GitHub
+
+`.github/workflows/promptfoo-weekly.yml` runs the full suite every Monday at
+14:00 UTC, and on demand from the Actions tab ("Run workflow").
+
+- Needs repo secrets `CHAT_PASSWORD` and `ANTHROPIC_API_KEY`. `SYSTEM_PROMPT`
+  (same value as on Railway) is optional but makes groundedness accurate.
+- The repo and its logs are public, so the run page shows only counts, case
+  ids and check names (`summarize_run.py`). Replies and judge reasons are
+  never printed or uploaded. For full details, run it locally.
+- The run stays green when tests fail. It only goes red when the run itself
+  breaks (missing secret, no results). It is a signal, not a gate.
+- Cost: about 900k Sonnet 5.5 tokens a run.
 
 ## Validate the judges against Dakota's labels
 

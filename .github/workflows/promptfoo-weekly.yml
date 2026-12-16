@@ -1,0 +1,86 @@
+name: Weekly promptfoo eval
+
+# Runs the promptfoo suite (evals/promptfoo) against the live site once a
+# week and posts a metrics-only summary on the run page.
+#
+# Privacy: this repo is public, and so are its Action logs. promptfoo's own
+# console output (which prints every reply) goes to a file that is never
+# printed or uploaded. Only counts, case ids and check names reach the
+# summary (summarize_run.py). No results artifact is uploaded.
+#
+# Cost: the LLM judges use Claude Sonnet 5.5, about 900k tokens a run.
+#
+# Secrets:
+#   CHAT_PASSWORD      unlocks the site past the free-chat limit (required)
+#   ANTHROPIC_API_KEY  for the LLM judges (required)
+#   SYSTEM_PROMPT      live system prompt, same value as on Railway (optional;
+#                      without it the groundedness judge reads the public
+#                      placeholder and flags true facts)
+
+on:
+  schedule:
+    - cron: "0 14 * * 1"   # Mondays 14:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promptfoo-weekly
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: pip install requests pyyaml
+
+      - name: Check secrets
+        env:
+          CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SYSTEM_PROMPT: ${{ secrets.SYSTEM_PROMPT }}
+        run: |
+          missing=""
+          [ -n "$CHAT_PASSWORD" ] || missing="$missing CHAT_PASSWORD"
+          [ -n "$ANTHROPIC_API_KEY" ] || missing="$missing ANTHROPIC_API_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repo secrets:$missing"
+            exit 1
+          fi
+          if [ -z "$SYSTEM_PROMPT" ]; then
+            echo "> Note: SYSTEM_PROMPT secret not set, so groundedness uses the public placeholder prompt." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Run promptfoo (output hidden)
+        env:
+          CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SYSTEM_PROMPT: ${{ secrets.SYSTEM_PROMPT }}
+          PROMPTFOO_DISABLE_TELEMETRY: "1"
+          PROMPTFOO_DISABLE_UPDATE: "1"
+        # promptfoo exits non-zero when any test fails. That is a normal
+        # result here, not a broken run, so only a missing results file
+        # fails this step.
+        run: |
+          npx -y promptfoo@0.128.0 eval \
+            -c evals/promptfoo/promptfooconfig.yaml \
+            -o "$RUNNER_TEMP/results.json" \
+            --no-cache --no-table --no-progress-bar \
+            > "$RUNNER_TEMP/promptfoo.log" 2>&1 || true
+          if [ ! -s "$RUNNER_TEMP/results.json" ]; then
+            echo "::error::promptfoo produced no results file (log hidden: it may hold replies)."
+            exit 1
+          fi
+
+      - name: Write summary (metrics only)
+        run: python evals/promptfoo/summarize_run.py "$RUNNER_TEMP/results.json" >> "$GITHUB_STEP_SUMMARY"
