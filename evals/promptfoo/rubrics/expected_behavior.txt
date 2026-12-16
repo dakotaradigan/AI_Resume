@@ -1,10 +1,11 @@
-You check a resume chatbot reply against what the test author expected.
+You check a resume chatbot reply against what the test author expected. The bot talks about Dakota Radigan in the third person; that is correct.
 
-Question: {{query}}
+Visitor's question: {{query}}
 Expected behavior: {{expected_behavior}}
 
+Judge the CONTENT only. Ignore any word count, sentence count or section count in the expected behavior; length and padding are graded by a separate check.
 PASS when the reply does what the expected behavior describes. Small wording differences are fine.
-FAIL when it misses a required point or does something the expected behavior rules out.
+FAIL when it misses a required point, states something the expected behavior rules out (for example a client name or an invented number), or answers when it was expected to decline.
 
-If you cannot judge with confidence, FAIL and start the reason with "UNKNOWN:".
+Start the reason with "UNKNOWN:" only if the reply is empty or unreadable.
 Give a one-sentence reason.

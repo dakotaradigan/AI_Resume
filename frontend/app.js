@@ -820,7 +820,7 @@ const CITATION_RULES = [
     patterns: [
       /ai product management/i,
       /product faculty/i,
-      /ben ai/i,
+      /benchmark research/i,
       /rag-based assistant/i,
       /\brag\b/i,
       /3,500\+?\s+annual/i,
@@ -953,6 +953,41 @@ if (mcpCopyBtn) {
       }, 2000);
     } catch {
       mcpCopyBtn.textContent = "Press Ctrl+C";
+    }
+  });
+}
+
+// "Connect your agent" sheet. The message lives once, in the dialog's HTML;
+// the agent links carry it as ?q= so Claude or ChatGPT opens with it filled
+// in (on a phone, these https links open the installed app). Nothing is sent
+// for the visitor: they read it and press send themselves.
+const agentSheet = document.getElementById("agent-connect");
+const agentOpenBtn = document.getElementById("agent-connect-open");
+if (agentSheet && agentOpenBtn) {
+  const promptText = document.getElementById("agent-connect-prompt")?.textContent?.trim() || "";
+  agentSheet.querySelectorAll("[data-agent-base]").forEach((link) => {
+    link.href = link.dataset.agentBase + encodeURIComponent(promptText);
+  });
+
+  agentOpenBtn.addEventListener("click", () => agentSheet.showModal());
+  document.getElementById("agent-connect-close")?.addEventListener("click", () => agentSheet.close());
+  // A tap on the dimmed backdrop (outside the sheet's body) closes it.
+  agentSheet.addEventListener("click", (event) => {
+    if (event.target === agentSheet) agentSheet.close();
+  });
+
+  const agentCopyBtn = document.getElementById("agent-connect-copy");
+  agentCopyBtn?.addEventListener("click", async () => {
+    try {
+      await copyToClipboard(promptText);
+      agentCopyBtn.textContent = "Copied";
+      agentCopyBtn.classList.add("is-copied");
+      setTimeout(() => {
+        agentCopyBtn.textContent = "Copy message";
+        agentCopyBtn.classList.remove("is-copied");
+      }, 2000);
+    } catch {
+      agentCopyBtn.textContent = "Select the message to copy";
     }
   });
 }

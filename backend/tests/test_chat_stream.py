@@ -528,7 +528,7 @@ class TestNonStreamingContract(ChatStreamTestCase):
         with self.build_client(settings) as client:
             fake_pipeline = SimpleNamespace(
                 search=lambda query, limit, score_threshold: [
-                    {"text": "chunk", "title": "Ben AI: Assistant", "type": "project",
+                    {"text": "chunk", "title": "Scout AI: Assistant", "type": "project",
                      "score": 0.61, "timeframe": ""},
                 ]
             )
@@ -538,7 +538,7 @@ class TestNonStreamingContract(ChatStreamTestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertTrue(data["used_rag"])
-        self.assertEqual(data["sources"], ["Ben AI: Assistant"])
+        self.assertEqual(data["sources"], ["Scout AI: Assistant"])
         for source in data["sources"]:
             self.assertIsInstance(source, str)
 
@@ -596,7 +596,7 @@ class TestPromptCaching(ChatStreamTestCase):
     def test_retrieved_context_is_not_cache_marked(self) -> None:
         class FakePipeline:
             def search(self, query, limit, score_threshold):
-                return [{"title": "Parametric", "text": "Built Ben AI.", "score": 0.9}]
+                return [{"title": "Parametric", "text": "Built Scout AI.", "score": 0.9}]
 
         system, used_rag, sources = chat_service.build_chat_context(
             "What did he build?", FakePipeline(), make_settings(use_rag=True)

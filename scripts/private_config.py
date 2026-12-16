@@ -36,10 +36,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.private_config import (  # noqa: E402
+    _RULE_NAME_RE,
     JD_MATCH_PROMPT_ENV,
     PRIVATE_DIRNAME,
     SYSTEM_PROMPT_ENV,
-    _RULE_NAME_RE,
     decode_value,
     encode_value,
 )

@@ -16,12 +16,12 @@
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Dakota Radigan, AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
+  <meta property="og:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How This Site Works | Dakota Radigan" />
   <meta name="twitter:description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
   <meta name="twitter:image" content="https://www.dakotaradigan.io/share-card.png" />
-  <meta name="twitter:image:alt" content="Dakota Radigan, AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
+  <meta name="twitter:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
@@ -147,9 +147,36 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
       <p>If search is temporarily unavailable, the site uses the full resume instead, so visitors can still get an answer.</p>
     </section>
 
-    <section class="hiw-section">
-      <h2 class="hiw-section-title">Human-judged LLM</h2>
-      <p>I reviewed a 100-question test set by hand, using pass/fail labels and written critiques to identify recurring problems. I then built three focused LLM graders and compare their verdicts with the human labels. The graders are still being tuned, so human judgment remains the standard. This workflow is inspired by <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
+    <section class="hiw-section" id="evals">
+      <h2 class="hiw-section-title">How I test the answers</h2>
+      <p>I don't trust an AI grader until I have checked it against my own judgment. So every grader on this site is measured against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
+      <div class="hiw-tldr hiw-stats" aria-label="Evaluation numbers">
+        <div class="hiw-point">
+          <p class="hiw-stat">51</p>
+          <p>test conversations across 9 categories, from simple questions to job-fit reviews and jailbreak attempts</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">16 of 17</p>
+          <p>replies I failed are also failed by the automated checks</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">26 of 33</p>
+          <p>replies I passed are also passed by the automated checks</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">0.62</p>
+          <p>Cohen's kappa between an LLM's first-pass labels and mine (84% raw agreement). Good, not good enough to skip human review</p>
+        </div>
+      </div>
+      <ol class="hiw-steps">
+        <li><strong>Label by hand.</strong> I read each reply and mark it pass or fail with a short note on why.</li>
+        <li><strong>Group the failures.</strong> The notes turn into a short list of failure types, and each type gets its own check.</li>
+        <li><strong>Code checks first.</strong> Anything a rule can catch is checked with code. Code checks are free, instant, and never make things up.</li>
+        <li><strong>LLM judges for the rest.</strong> Five Claude judges grade tone, length, accuracy against my resume, expected behavior, and how off-topic questions are handled.</li>
+        <li><strong>Grade the graders.</strong> Each judge is scored against my labels: how many of my fails it catches, and how many of my passes it keeps. A judge that disagrees with me gets its rubric fixed, or it doesn't ship.</li>
+        <li><strong>Watch live traffic.</strong> The code checks also run on every live reply, and the result is attached to that reply's trace in Datadog.</li>
+      </ol>
+      <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
     </section>
 
     <section class="hiw-section" id="security">

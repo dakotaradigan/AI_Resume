@@ -1,25 +1,26 @@
-# Ben AI: Intelligent Benchmark Agent
+# Agentic Benchmark Research System
 ## From Personal PoC to Production Deployment
 
 **The Journey:** Personal project (early 2025) → Production deployment at Parametric Portfolio (Morgan Stanley)
 
 ## What It Does
-A tool-using AI agent that helps financial advisors instantly determine benchmark eligibility for client portfolios. It is an agent rather than a fixed pipeline: the model chooses which functions to call and calls them iteratively until it can answer, with guardrails against infinite loops and timeouts. Reduces complex research queries from hours or days to seconds. Grounded in Salesforce data, so answers come from the system of record instead of email threads and manual searches across multiple sources.
+This is an agentic system, not a chatbot (internal name: Scout AI). It helps users find the right benchmark and determine benchmark eligibility for client portfolios. The model plans its own steps: it chooses which tools to call and calls them iteratively until it can answer, with guardrails against infinite loops and timeouts. It searches a Pinecone vector database, applies business rules, and works over Salesforce data, so answers come from the system of record instead of email threads and manual searches across multiple sources. Amazon S3 provides storage and DynamoDB is the conversation store. Reduces complex research queries from hours or days to seconds.
 
 ## The Evolution Story
 
 ### Phase 1: Personal Proof-of-Concept (Home Project)
-Built initial version at home to validate whether RAG architecture could effectively handle complex financial benchmark queries. Proved technical viability of:
+Built initial version at home to validate whether an agentic RAG architecture could effectively handle complex financial benchmark queries. Proved technical viability of:
 - Semantic search across benchmark documentation
 - Hybrid intelligence combining RAG retrieval with LLM reasoning
 - Intent classification for routing different query types
-- Real-time conversation with context retention
+- Context retention across multi-step requests
 
 ### Phase 2: Production Scaling (Parametric Deployment)
-After validating the architecture, brought Ben AI to Parametric and scaled it for production use:
+After validating the architecture, brought the system to Parametric and scaled it for production use:
 - Hardened for enterprise reliability and security
 - Optimized for production workload (2,500+ client inquiries a year)
 - Added advanced features: iterative function calling, multi-benchmark comparisons
+- Added a storage layer: Amazon S3 for storage and DynamoDB as the conversation store
 - Integrated with existing advisor workflows
 - Built comprehensive error handling and logging
 
@@ -32,18 +33,20 @@ After validating the architecture, brought Ben AI to Parametric and scaled it fo
 
 ## Tech Stack
 **Backend:** FastAPI, Python
-**AI/ML:** OpenAI Responses API, RAG Pipeline, Pinecone Vector Database, text-embedding-3-small
-**Cloud & Storage:** AWS DynamoDB, AWS S3
+**AI/ML:** OpenAI Responses API, agentic tool calling, RAG pipeline, Pinecone vector database, text-embedding-3-small
+**Cloud & Storage:** Amazon S3 (storage), AWS DynamoDB (conversation store)
 **Communication:** WebSockets (with REST API fallback)
-**Frontend:** JavaScript, Claude-inspired UI
+**Frontend:** JavaScript web interface
 
 ## Key Technical Features
-- **RAG Architecture**: Semantic search with Pinecone vector database for accurate benchmark retrieval
+- **Agentic Tool Use**: The model plans its own steps, picks which tools to call, and iterates until it can answer
+- **RAG Architecture**: Semantic search over a Pinecone vector database for accurate benchmark retrieval
 - **Intent Classification**: Smart routing to appropriate functions based on query type
-- **Iterative Function Calling**: Safety guardrails preventing infinite loops and timeout protection
+- **Loop Guardrails**: Safety limits that stop infinite tool-call loops, plus timeout protection
+- **Storage Layer**: Amazon S3 for storage and DynamoDB as the conversation store
 - **Connection Management**: WebSocket with automatic REST fallback for reliability
 - **Security**: Prompt injection protection, input/output sanitization
-- **Session Handling**: Context-aware conversation memory with intelligent compression
+- **Session Handling**: Context-aware conversation memory with intelligent compression, kept in DynamoDB
 
 ## Business Impact
 - **Time Savings**: Reduced advisor research from hours or days to <5 seconds per query
@@ -53,7 +56,7 @@ After validating the architecture, brought Ben AI to Parametric and scaled it fo
 - **Hours Saved (projected)**: projected to save ~2,000 hours a year across multiple teams that no longer search several sources manually
 - **Catalog as Strategic Advantage**: Matches client criteria to the best-fit solution rather than the familiar default, unlocking Parametric's full offering catalog that teams historically underused
 - **Innovation**: Visible client-facing AI capability demonstrating technical leadership
-- **Retention**: Enabled organic SMAP ecosystem retention through better service
+- **Retention**: Supported organic client retention through better, faster service
 
 ## Technical Highlights
 - Built end-to-end: architecture design, implementation, testing, deployment

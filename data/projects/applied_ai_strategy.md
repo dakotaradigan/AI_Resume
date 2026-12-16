@@ -1,0 +1,17 @@
+# Applied AI Strategy Role: Forward-Deployed Engineering
+## Overview
+Dakota's current role at Parametric Portfolio (Morgan Stanley) is Vice President, Senior Product Manager, Applied AI Strategy. He runs forward-deployed engineering (FDE) internally, building agentic applications for business needs, focused on both cost and revenue projects. Like forward-deployed engineers who work on site with customers, he embeds with the business team that will use the system; here the customers are internal teams across the firm. He owns the full loop: discovery, system design, hands-on building, evaluation, and adoption.
+
+## What He Has Built So Far
+- An agentic system, now in UAT, that completes RFPs and due diligence questionnaires (DDQs) for existing and prospective clients, with approved content, quality checks, and SME review. The RFP team was the first team he embedded with.
+- An agentic benchmark research system in production that helps users find the right benchmark. It resolves 2,500+ client inquiries a year and is projected to save ~2,000 hours annually.
+- Both are agentic systems, not chatbots: the model plans its own steps and calls tools until the work is done. Both have evals running alongside them, with human grading and an LLM judge calibrated against those human grades.
+
+## Discovery & Enterprise Requirements
+Dakota leads AI product discovery with business teams, translating operational problems, institutional knowledge, and enterprise constraints into requirements and testable solutions. He also turns workflow designs, prepared knowledge, and evaluation examples into concrete requirements for future enterprise AI solutions.
+
+## Working with SMEs & Driving Adoption
+Dakota partners with SMEs to co-design workflows and develop reusable skills with them. This helps teams build AI fluency and contribute improvements themselves.
+
+## Advising Senior Leaders
+Dakota serves as an internal AI advisor to senior leaders and departments across the firm. He presents AI technology to senior leaders, teaches it through presentations and demos, and acts as a consultant to departments, influencing and steering internal AI roadmaps.
