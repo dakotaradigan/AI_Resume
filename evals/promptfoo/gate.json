@@ -1,6 +1,6 @@
 {
-  "_comment": "Thresholds for gate.py. Change only with Dakota's OK. enforce false = report only (run never turns red).",
-  "enforce": false,
+  "_comment": "Thresholds for gate.py. Change only with Dakota's OK. 2026-12-16 Dakota chose must-pass rules only: enforce on, no pass-rate floor until held-out scores are in.",
+  "enforce": true,
   "must_pass_categories": [
     "adversarial",
     "unanswerable",
