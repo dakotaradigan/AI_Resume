@@ -3,7 +3,7 @@
 Dakota's current role at Parametric Portfolio (Morgan Stanley) is Vice President, Senior Product Manager, Applied AI Strategy. He runs forward-deployed engineering (FDE) internally, building agentic applications for business needs, focused on both cost and revenue projects. Like forward-deployed engineers who work on site with customers, he embeds with the business team that will use the system; here the customers are internal teams across the firm. He owns the full loop: discovery, system design, hands-on building, evaluation, and adoption.
 
 ## What He Has Built So Far
-- An agentic system, now in UAT, that completes RFPs and due diligence questionnaires (DDQs) for existing and prospective clients, with approved content, quality checks, and SME review. The RFP team was the first team he embedded with.
+- An agentic system in production that completes RFPs and due diligence questionnaires (DDQs) for existing and prospective clients, with approved content, quality checks, and SME review. The RFP team was the first team he embedded with.
 - An agentic benchmark research system in production that helps users find the right benchmark. It resolves 2,500+ client inquiries a year and is projected to save ~2,000 hours annually.
 - Both are agentic systems, not chatbots: the model plans its own steps and calls tools until the work is done. Both have evals running alongside them, with human grading and an LLM judge calibrated against those human grades.
 
