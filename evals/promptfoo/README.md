@@ -37,7 +37,7 @@ A full run takes about 6-10 minutes because of the site's rate limit.
 `.github/workflows/promptfoo-weekly.yml` runs the full suite every Monday at
 14:00 UTC, and on demand from the Actions tab ("Run workflow").
 
-- Needs repo secrets `CHAT_PASSWORD` and `ANTHROPIC_API_KEY`. `SYSTEM_PROMPT`
+- Needs repo secrets `CHAT_PASSWORD` and `ANTHROPIC_API_KEY` (or `ANTHROPIC_PROMPTFOO`). `SYSTEM_PROMPT`
   (same value as on Railway) is optional but makes groundedness accurate.
 - The repo and its logs are public, so the run page shows only counts, case
   ids and check names (`summarize_run.py`). Replies and judge reasons are

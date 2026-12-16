@@ -12,7 +12,7 @@ name: Weekly promptfoo eval
 #
 # Secrets:
 #   CHAT_PASSWORD      unlocks the site past the free-chat limit (required)
-#   ANTHROPIC_API_KEY  for the LLM judges (required)
+#   ANTHROPIC_API_KEY  for the LLM judges (required; ANTHROPIC_PROMPTFOO also works)
 #   SYSTEM_PROMPT      live system prompt, same value as on Railway (optional;
 #                      without it the groundedness judge reads the public
 #                      placeholder and flags true facts)
@@ -47,7 +47,7 @@ jobs:
       - name: Check secrets
         env:
           CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC_PROMPTFOO }}
           SYSTEM_PROMPT: ${{ secrets.SYSTEM_PROMPT }}
         run: |
           missing=""
@@ -64,7 +64,7 @@ jobs:
       - name: Run promptfoo (output hidden)
         env:
           CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC_PROMPTFOO }}
           SYSTEM_PROMPT: ${{ secrets.SYSTEM_PROMPT }}
           PROMPTFOO_DISABLE_TELEMETRY: "1"
           PROMPTFOO_DISABLE_UPDATE: "1"
