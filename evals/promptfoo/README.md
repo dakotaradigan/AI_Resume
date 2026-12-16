@@ -13,6 +13,7 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 | `tests.yaml` | Generated test cases, each with `metadata.dakota_label` |
 | `provider_replay.py` + `promptfooconfig.replay.yaml` | Grade saved, labeled replies instead of calling the site (judge validation) |
 | `compare_labels.py` | Scores every check against Dakota's labels (TPR/TNR) |
+| `summarize_run.py` | Metrics-only summary of a run (used by the weekly GitHub Action) |
 
 ## Run it
 
@@ -30,6 +31,20 @@ Useful flags:
 - `--no-cache` forces fresh replies (promptfoo caches by default).
 
 A full run takes about 6-10 minutes because of the site's rate limit.
+
+## Weekly run on GitHub
+
+`.github/workflows/promptfoo-weekly.yml` runs the full suite every Monday at
+14:00 UTC, and on demand from the Actions tab ("Run workflow").
+
+- Needs repo secrets `CHAT_PASSWORD` and `ANTHROPIC_API_KEY`. `SYSTEM_PROMPT`
+  (same value as on Railway) is optional but makes groundedness accurate.
+- The repo and its logs are public, so the run page shows only counts, case
+  ids and check names (`summarize_run.py`). Replies and judge reasons are
+  never printed or uploaded. For full details, run it locally.
+- The run stays green when tests fail. It only goes red when the run itself
+  breaks (missing secret, no results). It is a signal, not a gate.
+- Cost: about 900k Sonnet 5.5 tokens a run.
 
 ## Validate the judges against Dakota's labels
 
