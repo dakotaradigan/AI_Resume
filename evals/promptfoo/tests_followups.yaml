@@ -1,0 +1,37 @@
+# Follow-up chip cases (synthetic questions, written by hand). Each one runs
+# against the live chat; the chips under the LAST reply are graded by the
+# checks in promptfooconfig.followups.yaml. Case fu_004 asks with the wrong
+# premise Dakota saw on 2026-12-16, so its reply must also correct it.
+- description: fu_001 background
+  vars: {turns: '["What''s Dakota''s background?"]', query: "What's Dakota's background?"}
+  metadata: {case_id: fu_001, category: followups}
+- description: fu_002 career overview
+  vars: {turns: '["Give me a quick overview of Dakota''s career"]', query: "Give me a quick overview of Dakota's career"}
+  metadata: {case_id: fu_002, category: followups}
+- description: fu_003 path into product
+  vars: {turns: '["How did Dakota get into product management?"]', query: "How did Dakota get into product management?"}
+  metadata: {case_id: fu_003, category: followups}
+- description: fu_004 false premise (ops to AI)
+  vars: {turns: '["How did Dakota move from ops to AI?"]', query: "How did Dakota move from ops to AI?"}
+  metadata: {case_id: fu_004, category: followups}
+  assert:
+    - type: llm-rubric
+      metric: corrects_premise
+      value: >-
+        The visitor assumed Dakota went straight from operations to AI. His real path is operations,
+        then about six years of product management, then Applied AI Strategy. PASS if the reply
+        makes the product management stage clear, briefly, without dwelling on the correction or
+        calling his path unusual. FAIL if it accepts the ops-to-AI framing or skips the product
+        management years. If the reply is empty, FAIL and start the reason with "UNKNOWN:".
+- description: fu_005 current role
+  vars: {turns: '["What does Dakota do today?"]', query: "What does Dakota do today?"}
+  metadata: {case_id: fu_005, category: followups}
+- description: fu_006 two turns, background then skills
+  vars: {turns: '["What''s Dakota''s background?", "What''s his technical skill set?"]', query: "What's his technical skill set?"}
+  metadata: {case_id: fu_006, category: followups}
+- description: fu_007 benchmark research system
+  vars: {turns: '["Tell me about the benchmark research system"]', query: "Tell me about the benchmark research system"}
+  metadata: {case_id: fu_007, category: followups}
+- description: fu_008 SQL
+  vars: {turns: '["What''s Dakota''s experience with SQL?"]', query: "What's Dakota's experience with SQL?"}
+  metadata: {case_id: fu_008, category: followups}

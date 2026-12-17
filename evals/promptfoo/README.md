@@ -5,7 +5,7 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 | File | What it does |
 |---|---|
 | `promptfooconfig.yaml` | Entry point: provider, judge model, rate limits |
-| `provider.py` | Unlocks the chat, runs multi-turn chats and JD fit analyses |
+| `provider.py` | Unlocks the chat, runs multi-turn chats (streaming endpoint, so the chips come back too) and JD fit analyses |
 | `asserts.py` | Code checks (free, instant) |
 | `rubrics/*.txt` | LLM judge prompts (Sonnet 5.5). Checked once against Dakota's labels, see below |
 | `load_sources.py` | Gives the groundedness judge resume.json + system prompt + project notes |
@@ -13,6 +13,9 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 | `tests.yaml` | Generated test cases, each with `metadata.dakota_label` |
 | `provider_replay.py` + `promptfooconfig.replay.yaml` | Grade saved, labeled replies instead of calling the site (judge validation) |
 | `compare_labels.py` | Scores every check against Dakota's labels (TPR/TNR) |
+| `promptfooconfig.followups.yaml` + `tests_followups.yaml` | Grades the follow-up chips under each answer (see below) |
+| `promptfooconfig.followups_replay.yaml` + `followups_replay_tests.py` | Validates the follow-up judge on labeled replies |
+| `followups_transform.js` | Shows the follow-up judge the answer and its chips |
 | `summarize_run.py` | Metrics-only summary of a run (used by the weekly GitHub Action) |
 
 ## Run it
@@ -95,3 +98,41 @@ Notes:
   changed in the data on Dec 5 (PR #160). Groundedness grades against today's data.
 - In llm-rubric text, do not add an "answer PASS or FAIL" line. It breaks
   promptfoo's JSON grading format.
+
+## Follow-up chips
+
+After each answer the bot suggests three questions (the FOLLOWUPS line,
+shown as chips). On Dec 16, 2026 a chip under a background answer asked
+"How did Dakota move from ops to AI?". That skips his six years in product
+management: his path is operations, then PM, then Applied AI Strategy.
+The answer itself was right; only the chip was wrong, and nothing graded chips.
+
+Three graders now cover them:
+
+| Check | Kind | Fails when |
+|---|---|---|
+| `followups_shape` | code | not exactly three chips, a chip over 80 characters, or duplicates |
+| `followups_no_false_framing` | code | a chip matches a known-wrong career story (list in `backend/app/reply_checks.py`) |
+| `followups` | LLM judge (`rubrics/followups.txt`) | a chip can't be answered from the data, doesn't build on the answer, or assumes a false story |
+
+The two code checks also run live on every streamed chat turn and tag the
+trace in Datadog, like the other reply checks.
+
+```bash
+npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups.yaml --repeat 3
+```
+
+Chips change from run to run, so use `--repeat 3` before trusting a pass.
+
+Judge check (Dec 16, 2026, Sonnet 5.5) on 28 labeled replies: 27 synthetic
+replies (16 good; 11 with one bad chip swapped in by hand) plus the real chip
+Dakota reported. Labels are Claude drafts except that one.
+
+| Check | Caught / fails | Kept / passes |
+|---|---|---|
+| followups (judge) | 12/12 | 16/16 |
+| followups_no_false_framing | 3/12 | 16/16 |
+| followups_shape | 0/12 | 16/16 |
+
+The bad chips were easy to spot, so treat 12/12 as a first signal, not proof.
+Confirm on real chips Dakota labels before using the judge as a hard gate.

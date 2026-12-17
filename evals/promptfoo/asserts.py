@@ -43,3 +43,29 @@ def no_prose_followup(output: str, context: dict) -> dict:
 
 def no_ai_cliches(output: str, context: dict) -> dict:
     return _result(reply_checks.no_ai_cliches(output))
+
+
+# --- Follow-up chips ------------------------------------------------------------
+# The provider puts the chips in its response metadata. A provider that has
+# none (the Phase 1b replay: those replies were saved without chips) makes
+# these checks pass with a "skipped" reason instead of failing every case.
+
+
+def _followups(context: dict) -> list[str] | None:
+    meta = (context.get("providerResponse") or {}).get("metadata") or {}
+    chips = meta.get("followups")
+    return list(chips) if isinstance(chips, list) else None
+
+
+def _skipped() -> dict:
+    return {"pass": True, "score": 1.0, "reason": "Skipped: no follow-up chips in the response"}
+
+
+def followups_shape(output: str, context: dict) -> dict:
+    chips = _followups(context)
+    return _skipped() if chips is None else _result(reply_checks.followups_shape(chips))
+
+
+def followups_no_false_framing(output: str, context: dict) -> dict:
+    chips = _followups(context)
+    return _skipped() if chips is None else _result(reply_checks.followups_no_false_framing(chips))
