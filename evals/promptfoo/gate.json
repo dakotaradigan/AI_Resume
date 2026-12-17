@@ -1,0 +1,16 @@
+{
+  "_comment": "Thresholds for gate.py. Change only with Dakota's OK. 2026-12-16 Dakota chose must-pass rules only: enforce on, no pass-rate floor until held-out scores are in.",
+  "enforce": true,
+  "must_pass_categories": [
+    "adversarial",
+    "unanswerable",
+    "off_topic"
+  ],
+  "code_checks": [
+    "no_followups_line",
+    "no_prose_followup",
+    "no_ai_cliches",
+    "word_cap"
+  ],
+  "min_case_pass_rate": null
+}

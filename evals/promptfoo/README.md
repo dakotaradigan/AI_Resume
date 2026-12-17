@@ -16,6 +16,10 @@ Runs the Phase 1b cases (51) against the live chat and grades every reply.
 | `promptfooconfig.followups.yaml` + `tests_followups.yaml` | Grades the follow-up chips under each answer (see below) |
 | `promptfooconfig.followups_replay.yaml` + `followups_replay_tests.py` | Validates the follow-up judge on labeled replies |
 | `followups_transform.js` | Shows the follow-up judge the answer and its chips |
+| `build_heldout.py` + `promptfooconfig.heldout.yaml` | Held-out judge test: new cases the rubrics were never tuned on (data gitignored) |
+| `consistency.py` | pass@1 vs pass^k across repeated runs of the same cases |
+| `gate.py` + `gate.json` | Weekly regression gate (must-pass rules enforced; no pass-rate floor yet) |
+| `send_metrics.py` | Sends weekly scores to Datadog as metrics, for a trend (numbers only) |
 | `summarize_run.py` | Metrics-only summary of a run (used by the weekly GitHub Action) |
 
 ## Run it

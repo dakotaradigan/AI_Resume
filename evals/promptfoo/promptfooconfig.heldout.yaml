@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Held-out judge test: grade saved replies on cases the rubrics never saw.
+#   python evals/promptfoo/build_heldout.py CASES.jsonl LABELS.jsonl
+#   REPLAY_FILE=evals/datasets/heldout_replies.jsonl \
+#     npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.heldout.yaml -o evals/results/heldout.json
+#   python evals/promptfoo/compare_labels.py evals/results/heldout.json
+
+description: Resume Assistant - held-out judge test
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://provider_replay.py
+    label: heldout-replies
+
+defaultTest:
+  vars:
+    source_data: file://load_sources.py
+  options:
+    provider:
+      id: anthropic:messages:claude-sonnet-5-5
+      config:
+        temperature: 0
+
+evaluateOptions:
+  maxConcurrency: 4
+
+tests: file://../datasets/tests_heldout.yaml
