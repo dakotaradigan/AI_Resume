@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Follow-up chips: after each answer the bot suggests three questions
+# (the FOLLOWUPS line, shown as chips). On 2026-12-16 a chip under a
+# background answer asked "How did Dakota move from ops to AI?", which skips
+# his six years in product management. This suite grades the chips.
+#
+# Run from the repo root:
+#   export CHAT_PASSWORD=...        # the site's chat password
+#   export ANTHROPIC_API_KEY=...    # for the judge
+#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups.yaml
+#
+# Chips vary from run to run, so run with --repeat 3 before trusting a pass.
+
+description: Resume Assistant - follow-up chips
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://provider.py
+    label: resume-assistant-live
+    config:
+      workers: 1
+
+defaultTest:
+  vars:
+    source_data: file://load_sources.py
+  options:
+    provider:
+      id: anthropic:messages:claude-sonnet-5-5
+      config:
+        temperature: 0
+  assert:
+    - type: python
+      value: file://asserts.py:followups_shape
+    - type: python
+      value: file://asserts.py:followups_no_false_framing
+    - type: llm-rubric
+      metric: followups
+      value: file://rubrics/followups.txt
+      # The judge must see the chips, which travel in the provider's metadata.
+      transform: file://followups_transform.js
+
+evaluateOptions:
+  maxConcurrency: 1
+  delay: 3000
+
+tests: file://tests_followups.yaml

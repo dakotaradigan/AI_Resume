@@ -232,7 +232,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 chat_service.start_answer_check(
                     message, reply_text, ctx.conversation_key, settings
                 )
-            record_workflow_output(turn_span, reply_text)
+            record_workflow_output(turn_span, reply_text, followups)
             yield sse("done", {
                 "reply": reply_text, "used_rag": used_rag, "sources": sources,
                 "session_id": session_id, "model": model_short_label(used_model),

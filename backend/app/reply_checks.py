@@ -15,6 +15,12 @@ The checks map to the Phase 1b failure modes (Dec 2026, Dakota's labels):
     word_cap            verbose or padded (7 fails); a backstop, not the judge
     no_prose_followup   "Want me to ...?" endings (case v2_050)
     no_ai_cliches       AI-cliche or off-putting phrasing (6 fails)
+
+Follow-up chips (the FOLLOWUPS line, parsed into a list) get their own checks:
+    followups_shape             three short, distinct chips
+    followups_no_false_framing  a chip states a career story that is wrong
+                                ("How did Dakota move from ops to AI?",
+                                Dakota's report, 2026-12-16)
 """
 
 from __future__ import annotations
@@ -93,6 +99,57 @@ def no_ai_cliches(reply: str) -> CheckResult:
     found = [name for name, pattern in CLICHE_PATTERNS.items()
              if re.search(pattern, reply, flags=re.IGNORECASE)]
     return CheckResult(not found, f"Flagged phrases: {', '.join(found)}" if found else "No flagged phrases")
+
+
+# --- Follow-up chips -----------------------------------------------------------
+# The system prompt asks for three questions under 60 characters. The cap here
+# is looser on purpose: a 63-character chip is fine; a 120-character one means
+# the model wrote a sentence, not a chip.
+FOLLOWUP_COUNT = 3
+FOLLOWUP_MAX_CHARS = 80
+
+
+def followups_shape(followups: list[str]) -> CheckResult:
+    """Fail unless there are exactly three short, distinct chips."""
+    problems = []
+    if len(followups) != FOLLOWUP_COUNT:
+        problems.append(f"{len(followups)} chips (want {FOLLOWUP_COUNT})")
+    long = [q for q in followups if len(q) > FOLLOWUP_MAX_CHARS]
+    if long:
+        problems.append(f"too long: {long[0][:100]!r}")
+    if len({q.strip().lower() for q in followups}) != len(followups):
+        problems.append("duplicate chips")
+    return CheckResult(not problems, "; ".join(problems) if problems else f"{len(followups)} chips, all short")
+
+
+# Career stories that are WRONG for Dakota. His real path is operations, then
+# product management (6 years), then Applied AI Strategy. A chip that jumps
+# straight from ops to AI erases the PM years. Keep each pattern narrow: the
+# followups rubric (an LLM judge) catches framings this list can't predict.
+FALSE_FRAMINGS = {
+    "ops to AI (skips the PM years)":
+        r"\b(?:ops|operations)\b[^|?]{0,25}?\b(?:to|into)[\s-]+(?:applied\s+)?AI\b",
+}
+
+
+def followups_no_false_framing(followups: list[str]) -> CheckResult:
+    """Fail if any chip matches a known-wrong career framing."""
+    for q in followups:
+        for name, pattern in FALSE_FRAMINGS.items():
+            if re.search(pattern, q, flags=re.IGNORECASE):
+                return CheckResult(False, f"{name}: {q[:100]!r}")
+    return CheckResult(True, "No known false framing")
+
+
+FOLLOWUP_CHECKS: dict[str, Callable[[list[str]], CheckResult]] = {
+    "followups_shape": followups_shape,
+    "followups_no_false_framing": followups_no_false_framing,
+}
+
+
+def run_followup_checks(followups: list[str]) -> dict[str, CheckResult]:
+    """Every follow-up check, by name."""
+    return {name: check(followups) for name, check in FOLLOWUP_CHECKS.items()}
 
 
 # Which checks grade which kind of turn (the root span's app.turn.kind).
