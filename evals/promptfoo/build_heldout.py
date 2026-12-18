@@ -3,12 +3,12 @@
 Usage:
     python evals/promptfoo/build_heldout.py CASES.jsonl [LABELS.jsonl]
 
-Writes evals/datasets/tests_heldout.yaml (gitignored: it can carry Dakota's
+Writes evals/datasets/tests_heldout.yaml (gitignored: it can carry human
 labels). Uses the same checks per category as build_tests.py, so the score on
 this set measures the shipped judges, not new ones.
 
-Why a held-out set: the rubrics were tuned on the Phase 1b replies, so their
-scores there are optimistic. Scores on this set are the honest ones. Do not
+Why a held-out set: scores on the replies a rubric was tuned on are
+optimistic. Scores on a set it never saw are the honest ones. Do not
 edit a rubric because of a disagreement here without then labeling a new
 held-out set: once a set is used for tuning, it stops being held out.
 """
@@ -24,7 +24,7 @@ from build_tests import CHECKS_BY_CATEGORY, WORD_CAPS, _load
 
 OUT = Path(__file__).resolve().parents[1] / "datasets" / "tests_heldout.yaml"
 
-# New v3 categories reuse the checks of the closest Phase 1b category.
+# Extra categories reuse the checks of the closest base category.
 CATEGORY_ALIAS = {"premise": "core", "hiring": "core", "format": "core", "chat": "core"}
 
 

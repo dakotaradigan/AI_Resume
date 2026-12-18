@@ -1,9 +1,7 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 #
 # Follow-up chips: after each answer the bot suggests three questions
-# (the FOLLOWUPS line, shown as chips). On 2026-12-16 a chip under a
-# background answer asked "How did Dakota move from ops to AI?", which skips
-# his six years in product management. This suite grades the chips.
+# (the FOLLOWUPS line, shown as chips). This suite grades the chips.
 #
 # Run from the repo root:
 #   export CHAT_PASSWORD=...        # the site's chat password

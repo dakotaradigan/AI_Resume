@@ -82,8 +82,8 @@
     },
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
-      "role": "Associate Product Manager",
-      "duration": "Jan 2021 - Jan 2023",
+      "role": "Product Management Associate",
+      "duration": "Dec 2020 - Jan 2023",
       "location": "Seattle, WA",
       "type": "Full-time",
       "description": "Scaled direct indexing product suite and led platform configuration for new investment strategies.",
@@ -96,16 +96,16 @@
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
       "role": "Manager, Account Onboarding",
-      "duration": "Jul 2019 - Jan 2021",
+      "duration": "Jul 2019 - Dec 2020",
       "location": "Seattle, WA",
       "type": "Full-time",
       "description": "Led account onboarding team and collaborated with engineering to build internal tools.",
       "achievements": [
-        "Led a team of 11 directly overseeing the strategic onboarding of $493M in assets (1,200 accounts), optimizing daily operations to improve onboarding times by 4 hours",
+        "Led a team of 11 directly overseeing the strategic onboarding of $493M in assets (1,200 accounts), streamlining the daily onboarding process to improve onboarding times by 4 hours",
         "Direct dotted line into Engineering as a QA, helping to design and test two internal workflow tools that digitized manual tasks and improved process reliability",
         "Built SQL-based rule systems and Excel models to validate complex logic prior to implementation, reducing errors and provided onboarding metrics"
       ],
-      "technologies": ["SQL", "Excel", "Team Leadership", "QA", "Operations"]
+      "technologies": ["SQL", "Excel", "Team Leadership", "QA", "Client Onboarding"]
     },
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
@@ -124,6 +124,26 @@
       "location": "Seattle, WA",
       "type": "Full-time",
       "description": "First role at Parametric.",
+      "achievements": [],
+      "technologies": []
+    },
+    {
+      "company": "Merrill Lynch",
+      "role": "Client Associate",
+      "duration": "Aug 2016 - Jun 2017",
+      "location": "",
+      "type": "Full-time",
+      "description": "Client service.",
+      "achievements": [],
+      "technologies": ["Client Service"]
+    },
+    {
+      "company": "Merrill Lynch",
+      "role": "Summer Internship",
+      "duration": "Jun 2016 - Aug 2016",
+      "location": "",
+      "type": "Internship",
+      "description": "Summer internship.",
       "achievements": [],
       "technologies": []
     }
@@ -235,8 +255,7 @@
       "GTM Strategy",
       "OKR/KPI Development",
       "User Research",
-      "Customer Journeys",
-      "Investment Operations"
+      "Customer Journeys"
     ],
     "technical": [
       "AI Product Development (LLMs, RAG, AI Agents, Tool Calling, MCP Servers)",

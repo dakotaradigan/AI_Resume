@@ -12,26 +12,21 @@ against replies I labeled by hand.
 2. **Group the failures** into a short list of failure types.
 3. **Code checks** for anything a rule can catch (free, instant, no hallucinated verdicts).
 4. **LLM judges** (Claude Sonnet 5.5) for the rest: tone, conciseness,
-   groundedness against the resume data, expected behavior, off-topic redirects.
-5. **Grade the graders.** Every check is scored on my labels: true positive rate
-   (my fails it catches) and true negative rate (my passes it keeps).
+   groundedness against the resume data, off-topic redirects, follow-up chips.
+5. **Grade the graders.** Every check is scored on my labels, on a held-out set it
+   was never tuned on: true positive rate (my fails it catches) and true negative
+   rate (my passes it keeps).
 6. **Watch production.** The code checks run on every live reply and are attached
    to that reply's trace in Datadog LLM Observability.
 
-## Current numbers (Dec 14, 2026)
+## Results
 
-| Metric | Value |
-|---|---|
-| Test conversations | 51, across 9 categories (core, length, multi-turn, JD fit, MCP, unanswerable, off-topic, adversarial, edge cases) |
-| Human labels | 50 replies labeled by Dakota |
-| LLM first-pass labels vs Dakota | 84% agreement, Cohen's kappa 0.62 |
-| Code checks alone | catch 12 of 17 fails, keep 33 of 33 passes |
-| Code checks + tone + conciseness judges | catch 16 of 17 fails, keep 26 of 33 passes |
-| Code checks + all judges | catch 17 of 17 fails, keep 21 of 33 passes |
+Scores are measured on a held-out set of hand-labeled replies that no rubric
+was tuned on: the share of bad replies each set of graders catches, and the
+share of good replies it passes, with 95% confidence intervals. The table is
+updated after each validation run.
 
-Per-check scores are in [promptfoo/README.md](promptfoo/README.md).
-The judge rubrics were tuned on these same replies, so the numbers are
-optimistic until they are confirmed on a fresh labeled set.
+Per-check details: [promptfoo/README.md](promptfoo/README.md).
 
 ## What is here
 

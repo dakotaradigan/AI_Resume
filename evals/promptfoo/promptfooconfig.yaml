@@ -1,7 +1,6 @@
 # yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
 #
-# First promptfoo eval for the Resume Assistant (Phase 2 start, Dec 2026).
-# Runs the 51 Phase 1b cases against the live site and grades each reply
+# Runs the synthetic test cases against the live site and grades each reply
 # with code checks (asserts.py) and LLM judges (rubrics/*.txt).
 #
 # Run from the repo root:
@@ -9,11 +8,8 @@
 #   export ANTHROPIC_API_KEY=...    # for the LLM judges
 #   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.yaml
 #   npx promptfoo@latest view
-#
-# STATUS: judges checked once against Dakota's 50 labeled replies (Dec 2026, see
-# README). Good enough as a signal, not yet as a hard gate.
 
-description: Resume Assistant - Phase 1b cases (51)
+description: Resume Assistant - test cases
 
 # The "prompt" is just the question. The provider reads the real input
 # (turns or jd_text) from the test vars, so this is only a label.
@@ -30,8 +26,7 @@ defaultTest:
   vars:
     source_data: file://load_sources.py   # resume + system prompt + project notes
   options:
-    # Judge model for every llm-rubric. Sonnet 5.5: Haiku 4.5 missed padding
-    # and invented quotes when checked against Dakota's labels (Dec 2026).
+    # Judge model for every llm-rubric.
     provider:
       id: anthropic:messages:claude-sonnet-5-5
       config:

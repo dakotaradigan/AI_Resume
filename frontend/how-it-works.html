@@ -149,32 +149,32 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
 
     <section class="hiw-section" id="evals">
       <h2 class="hiw-section-title">How I test the answers</h2>
-      <p>I don't trust an AI grader until I have checked it against my own judgment. So every grader on this site is measured against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
-      <div class="hiw-tldr hiw-stats" aria-label="Evaluation numbers">
+      <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
+      <div class="hiw-tldr hiw-stats" aria-label="Evaluation at a glance">
         <div class="hiw-point">
-          <p class="hiw-stat">51</p>
-          <p>test conversations across 9 categories, from simple questions to job-fit reviews and jailbreak attempts</p>
+          <p class="hiw-stat">100+</p>
+          <p>replies labeled by hand, from simple questions to job-fit reviews and jailbreak attempts</p>
         </div>
         <div class="hiw-point">
-          <p class="hiw-stat">16 of 17</p>
-          <p>replies I failed are also failed by the automated checks</p>
+          <p class="hiw-stat">Held out</p>
+          <p>graders are scored on labeled replies they were never tuned on</p>
         </div>
         <div class="hiw-point">
-          <p class="hiw-stat">26 of 33</p>
-          <p>replies I passed are also passed by the automated checks</p>
+          <p class="hiw-stat">Every reply</p>
+          <p>live replies are checked by code, with the result on each Datadog trace</p>
         </div>
         <div class="hiw-point">
-          <p class="hiw-stat">0.62</p>
-          <p>Cohen's kappa between an LLM's first-pass labels and mine (84% raw agreement). Good, not good enough to skip human review</p>
+          <p class="hiw-stat">Weekly</p>
+          <p>the full test suite runs every week, with the trend in Datadog</p>
         </div>
       </div>
       <ol class="hiw-steps">
-        <li><strong>Label by hand.</strong> I read each reply and mark it pass or fail with a short note on why.</li>
-        <li><strong>Group the failures.</strong> The notes turn into a short list of failure types, and each type gets its own check.</li>
+        <li><strong>Label by hand.</strong> I mark each reply pass or fail, with a short reason.</li>
+        <li><strong>Group the failures</strong> into a short list of failure types. Each type gets its own check.</li>
         <li><strong>Code checks first.</strong> Anything a rule can catch is checked with code. Code checks are free, instant, and never make things up.</li>
-        <li><strong>LLM judges for the rest.</strong> Five Claude judges grade tone, length, accuracy against my resume, expected behavior, and how off-topic questions are handled.</li>
-        <li><strong>Grade the graders.</strong> Each judge is scored against my labels: how many of my fails it catches, and how many of my passes it keeps. A judge that disagrees with me gets its rubric fixed, or it doesn't ship.</li>
-        <li><strong>Watch live traffic.</strong> The code checks also run on every live reply, and the result is attached to that reply's trace in Datadog.</li>
+        <li><strong>LLM judges for the rest.</strong> Claude judges grade tone, length, accuracy against my resume, and the suggested follow-up questions.</li>
+        <li><strong>Grade the graders</strong> on a held-out set they were never tuned on: how many bad replies they catch, and how many good replies they pass. A judge ships only if it agrees with me.</li>
+        <li><strong>Watch live traffic.</strong> The code checks run on every live reply, and the full suite runs every week.</li>
       </ol>
       <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
     </section>

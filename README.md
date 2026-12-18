@@ -21,7 +21,7 @@ semantic search, vector databases, production guardrails, and a clean UI — bui
 - Real SSE token streaming with a live pipeline status timeline
 - Model router: TypeSafe Jev picks the model; Sonnet 5 is the default and Opus 4.8 handles complex synthesis, with fail-safe fallback
 - Prompt caching: the system prompt and the static resume context are cache-marked on every chat and fit-analysis call, so repeated input tokens bill at a tenth of the base price
-- Human-first evals: every reply graded by code checks and Claude judges that are scored against hand-labeled replies (16 of 17 human fails caught), run with promptfoo; code checks also run on every live reply and land on its Datadog trace. See [evals/](evals/README.md)
+- Human-first evals: every reply graded by code checks and Claude judges that are scored against hand-labeled replies on a held-out set, run with promptfoo; code checks also run on every live reply and land on its Datadog trace. See [evals/](evals/README.md)
 - Hybrid retrieval: dense vectors + in-process BM25 fused with reciprocal rank fusion, measured against an owner-approved golden dataset
 - Recruiter tools: job-description fit analysis, screening briefs, password-gated PDF download
 - Requirement map: Jev (TypeSafe) scores every requirement in a pasted or uploaded JD against the resume in one typed pass; the page regroups and re-sorts the probabilities without another model call, and draws them as a heat map: a tile per requirement, the description shaded line by line, and a matrix of requirement by part of the resume (a second Jev request). An uploaded PDF is read in the browser (vendored pdf.js), so only its text is sent

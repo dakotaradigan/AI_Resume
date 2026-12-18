@@ -1,13 +1,13 @@
 """promptfoo provider that REPLAYS saved replies instead of calling the site.
 
-Use it to validate the checks and judges: it grades the exact replies Dakota
-labeled, so a disagreement is the judge's fault, not a new reply's. It also
+Use it to validate the checks and judges: it grades the exact replies that were
+labeled by hand, so a disagreement is the judge's fault, not a new reply's. It also
 spends none of the live site's daily model-call budget.
 
 Environment:
     REPLAY_FILE  JSONL with {"id": "v2_001", "reply": "..."} per line, plus an
                  optional "followups": [...] list (the chips shown with it).
-                 Default: evals/datasets/phase1b_labeled_replies.jsonl
+                 Default: evals/datasets/labeled_replies.jsonl
                  (datasets/ is gitignored).
 """
 
@@ -17,7 +17,7 @@ import json
 import os
 from pathlib import Path
 
-DEFAULT = Path(__file__).resolve().parents[1] / "datasets" / "phase1b_labeled_replies.jsonl"
+DEFAULT = Path(__file__).resolve().parents[1] / "datasets" / "labeled_replies.jsonl"
 _replies: dict[str, dict] | None = None
 
 

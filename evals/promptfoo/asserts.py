@@ -47,7 +47,7 @@ def no_ai_cliches(output: str, context: dict) -> dict:
 
 # --- Follow-up chips ------------------------------------------------------------
 # The provider puts the chips in its response metadata. A provider that has
-# none (the Phase 1b replay: those replies were saved without chips) makes
+# none (a replay of replies saved without chips) makes
 # these checks pass with a "skipped" reason instead of failing every case.
 
 

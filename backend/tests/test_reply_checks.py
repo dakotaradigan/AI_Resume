@@ -82,7 +82,7 @@ class FollowupChecksTest(unittest.TestCase):
         self.assertFalse(followups_shape(GOOD_CHIPS[:2] + [GOOD_CHIPS[0].upper()]).passed)
 
     def test_ops_to_ai_is_a_false_framing(self) -> None:
-        # The chip Dakota reported on 2026-12-16.
+        # A chip that skips his product management years.
         bad = GOOD_CHIPS[:2] + ["How did Dakota move from ops to AI?"]
         result = followups_no_false_framing(bad)
         self.assertFalse(result.passed)
@@ -90,9 +90,14 @@ class FollowupChecksTest(unittest.TestCase):
         self.assertFalse(followups_no_false_framing(["How did he go from operations into applied AI?"]).passed)
 
     def test_real_steps_are_fine(self) -> None:
-        ok = ["What was his path from ops to product?", "What did he do in operations?",
-              "How did he go from PM to AI?"]
+        ok = ["How did he go from client service to product?", "What did he do in account onboarding?",
+              "How did he go from PM to AI?", "How does he work with ops teams?"]
         self.assertTrue(followups_no_false_framing(ok).passed)
+
+    def test_putting_him_in_ops_is_a_false_framing(self) -> None:
+        # He never worked in operations: his first stage was client service and onboarding.
+        for chip in ["What did he do in operations?", "What was his path from ops to product?"]:
+            self.assertFalse(followups_no_false_framing([chip]).passed, chip)
 
 
 class SpanVerdictsTest(unittest.TestCase):
