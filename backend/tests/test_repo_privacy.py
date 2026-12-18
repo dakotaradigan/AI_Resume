@@ -1,8 +1,9 @@
 """Guard: the public repo must not hold real visitor data.
 
 Real chats stay in Datadog. This test fails CI if a data file is committed
-under evals/datasets/ or evals/results/, or if a tracked eval file holds an
-email (other than Dakota's public one) or a phone number.
+under evals/datasets/ or evals/results/, if a tracked eval file holds an
+email (other than Dakota's public one) or a phone number, or if a tracked
+test file carries human labels (those stay private).
 """
 
 import re
@@ -51,6 +52,13 @@ class RepoPrivacyTests(unittest.TestCase):
             hits += [f"{rel}: phone-like {m}" for m in PHONE.findall(text)
                      if not FICTIONAL_PHONE.search(m)]
         self.assertEqual(hits, [], "Mask or remove personal data before committing.")
+
+    def test_no_human_labels_in_tracked_test_files(self):
+        label_keys = re.compile(r"^\s*(?:dakota_label|dakota_note|human_label)\s*:", re.MULTILINE)
+        hits = [rel for rel in tracked_files("evals")
+                if rel.endswith((".yaml", ".yml", ".json", ".jsonl"))
+                and label_keys.search((ROOT / rel).read_text(encoding="utf-8", errors="ignore"))]
+        self.assertEqual(hits, [], "Human labels stay private; keep them out of tracked test files.")
 
 
 if __name__ == "__main__":

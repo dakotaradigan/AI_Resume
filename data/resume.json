@@ -101,11 +101,11 @@
       "type": "Full-time",
       "description": "Led account onboarding team and collaborated with engineering to build internal tools.",
       "achievements": [
-        "Led a team of 11 directly overseeing the strategic onboarding of $493M in assets (1,200 accounts), optimizing daily operations to improve onboarding times by 4 hours",
+        "Led a team of 11 directly overseeing the strategic onboarding of $493M in assets (1,200 accounts), streamlining the daily onboarding process to improve onboarding times by 4 hours",
         "Direct dotted line into Engineering as a QA, helping to design and test two internal workflow tools that digitized manual tasks and improved process reliability",
         "Built SQL-based rule systems and Excel models to validate complex logic prior to implementation, reducing errors and provided onboarding metrics"
       ],
-      "technologies": ["SQL", "Excel", "Team Leadership", "QA", "Operations"]
+      "technologies": ["SQL", "Excel", "Team Leadership", "QA", "Client Onboarding"]
     },
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
@@ -235,8 +235,7 @@
       "GTM Strategy",
       "OKR/KPI Development",
       "User Research",
-      "Customer Journeys",
-      "Investment Operations"
+      "Customer Journeys"
     ],
     "technical": [
       "AI Product Development (LLMs, RAG, AI Agents, Tool Calling, MCP Servers)",

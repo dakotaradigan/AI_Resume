@@ -16,7 +16,7 @@ Two kinds of rule (see gate.json):
   noisy, so this is a floor set below the usual score, not a target. null
   means no floor.
 - enforce: false prints the verdict but never fails the run. Flip it to true
-  once Dakota approves the thresholds.
+  once the thresholds are agreed.
 """
 
 from __future__ import annotations

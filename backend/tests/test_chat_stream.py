@@ -30,7 +30,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 SIMPLE_MESSAGE = "Does Dakota know Python?"  # short, no multi-part markers -> fast-path
 COMPLEX_MESSAGE = (
     "Compare Dakota's product management experience, his AI engineering work, "
-    "and his operations background, and explain which roles fit him best?"
+    "and his client service background, and explain which roles fit him best?"
 )
 
 

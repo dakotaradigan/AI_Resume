@@ -19,8 +19,7 @@ The checks map to the Phase 1b failure modes (Dec 2026, Dakota's labels):
 Follow-up chips (the FOLLOWUPS line, parsed into a list) get their own checks:
     followups_shape             three short, distinct chips
     followups_no_false_framing  a chip states a career story that is wrong
-                                ("How did Dakota move from ops to AI?",
-                                Dakota's report, 2026-12-16)
+                                ("How did Dakota move from ops to AI?")
 """
 
 from __future__ import annotations
@@ -122,13 +121,17 @@ def followups_shape(followups: list[str]) -> CheckResult:
     return CheckResult(not problems, "; ".join(problems) if problems else f"{len(followups)} chips, all short")
 
 
-# Career stories that are WRONG for Dakota. His real path is operations, then
-# product management (6 years), then Applied AI Strategy. A chip that jumps
-# straight from ops to AI erases the PM years. Keep each pattern narrow: the
+# Career stories that are WRONG for Dakota. His real path is client service and
+# account onboarding, then product management (6 years), then Applied AI
+# Strategy. He never worked in operations, so a chip that puts him in "ops" is
+# wrong, and one that jumps from there to AI also erases the PM years. Keep each
+# pattern narrow: the
 # followups rubric (an LLM judge) catches framings this list can't predict.
 FALSE_FRAMINGS = {
     "ops to AI (skips the PM years)":
         r"\b(?:ops|operations)\b[^|?]{0,25}?\b(?:to|into)[\s-]+(?:applied\s+)?AI\b",
+    "puts him in operations (he was in client service and onboarding)":
+        r"\b(?:his|in|from)\s+(?:ops|operations)\b(?!\s+teams?\b)",
 }
 
 

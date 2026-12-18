@@ -1,7 +1,7 @@
 # Follow-up chip cases (synthetic questions, written by hand). Each one runs
 # against the live chat; the chips under the LAST reply are graded by the
-# checks in promptfooconfig.followups.yaml. Case fu_004 asks with the wrong
-# premise Dakota saw on 2026-12-16, so its reply must also correct it.
+# checks in promptfooconfig.followups.yaml. Case fu_004 asks with a wrong
+# premise, so its reply must also correct it.
 - description: fu_001 background
   vars: {turns: '["What''s Dakota''s background?"]', query: "What's Dakota's background?"}
   metadata: {case_id: fu_001, category: followups}
