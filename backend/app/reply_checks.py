@@ -122,7 +122,7 @@ def followups_shape(followups: list[str]) -> CheckResult:
 
 
 # Career stories that are WRONG for Dakota. His real path is client service and
-# account onboarding, then product management (6 years), then Applied AI
+# account onboarding, then product management (from Dec 2020), then Applied AI
 # Strategy. He never worked in operations, so a chip that puts him in "ops" is
 # wrong, and one that jumps from there to AI also erases the PM years. Keep each
 # pattern narrow: the

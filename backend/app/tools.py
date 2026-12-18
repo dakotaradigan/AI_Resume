@@ -2,7 +2,7 @@
 
 One tool today, ``calculate_experience``: exact date math over the
 experience section of data/resume.json. Language models are unreliable at
-adding up month ranges ("Jul 2019 - Jan 2021" plus four more roles), so the
+adding up month ranges ("Jul 2019 - Dec 2020" plus four more roles), so the
 model asks this code instead and gets the same answer every time for the
 same resume and date. That is what "deterministic" means here: no model, no
 network, no randomness. Pure Python over a JSON file.
@@ -42,9 +42,10 @@ TOOLS: list[dict[str, Any]] = [
             "Calculate Dakota's exact years and months of professional "
             "experience from the dates on his resume, counted up to today. "
             "Call this whenever an answer states how long Dakota has worked "
-            "overall, at one company, or in a role, instead of doing the date "
-            "math yourself. Returns the total, plus each role with its start, "
-            "end and length in months."
+            "overall, at one company, or in product management, instead of "
+            "doing the date math yourself or quoting a fixed number. Returns "
+            "the total (internships are listed but not counted), plus each "
+            "role with its start, end and length in months."
         ),
         "input_schema": {
             "type": "object",
@@ -55,6 +56,13 @@ TOOLS: list[dict[str, Any]] = [
                         "Optional. Count only roles at a company whose name "
                         "contains this text, e.g. 'Parametric'. Leave it out "
                         "for all experience."
+                    ),
+                },
+                "role": {
+                    "type": "string",
+                    "description": (
+                        "Optional. Count only roles whose title contains this "
+                        "text, e.g. 'Product' for his product management years."
                     ),
                 },
             },
@@ -104,12 +112,16 @@ def _merged_months(spans: list[tuple[date, date]]) -> int:
 
 
 def calculate_experience(
-    resume: dict[str, Any], company: str | None = None, today: date | None = None
+    resume: dict[str, Any],
+    company: str | None = None,
+    today: date | None = None,
+    role: str | None = None,
 ) -> dict[str, Any]:
     """The tool itself: a pure function, so a test can pin ``today``.
 
-    Raises ValueError for a company filter that matches no role, so the
-    caller can tell Claude which companies exist.
+    Raises ValueError for a filter that matches no role, so the caller can
+    tell Claude which companies exist. Internships are listed but left out of
+    the total.
     """
     today = today or date.today()
     roles = []
@@ -117,25 +129,31 @@ def calculate_experience(
     for entry in resume.get("experience", []):
         if company and company.lower() not in entry.get("company", "").lower():
             continue
+        if role and role.lower() not in entry.get("role", "").lower():
+            continue
         start_text, _, end_text = entry.get("duration", "").partition(" - ")
         start, end = _parse_month(start_text, today), _parse_month(end_text, today)
-        spans.append((start, end))
+        counted = entry.get("type", "").lower() != "internship"
+        if counted:
+            spans.append((start, end))
         roles.append({
             "company": entry.get("company", ""),
             "role": entry.get("role", ""),
             "start": start_text.strip(),
             "end": end_text.strip(),
             "months": _months_between(start, end),
+            "counted": counted,
         })
 
     if not roles:
         known = sorted({e.get("company", "") for e in resume.get("experience", [])})
-        raise ValueError(f"No roles match company {company!r}. Companies: {known}")
+        raise ValueError(f"No roles match company {company!r} / role {role!r}. Companies: {known}")
 
     total = _merged_months(spans)
     return {
         "as_of": today.isoformat(),
         "company_filter": company,
+        "role_filter": role,
         "total_months": total,
         "total_years": round(total / 12, 1),
         "years_and_months": f"{total // 12} years, {total % 12} months",
@@ -153,14 +171,15 @@ def run_tool(name: str, tool_input: Any, today: date | None = None) -> tuple[str
         return f"Unknown tool {name!r}.", True
     # Validate the input ourselves: the schema guides the model but does not
     # guarantee what it sends.
-    if not isinstance(tool_input, dict) or set(tool_input) - {"company"}:
-        return "Invalid input: only an optional 'company' string is accepted.", True
-    company = tool_input.get("company")
-    if company is not None and not isinstance(company, str):
-        return "Invalid input: 'company' must be a string.", True
+    if not isinstance(tool_input, dict) or set(tool_input) - {"company", "role"}:
+        return "Invalid input: only optional 'company' and 'role' strings are accepted.", True
+    company, role = tool_input.get("company"), tool_input.get("role")
+    for key, value in (("company", company), ("role", role)):
+        if value is not None and not isinstance(value, str):
+            return f"Invalid input: '{key}' must be a string.", True
     try:
         result = calculate_experience(
-            load_resume_json_public(), company=company or None, today=today
+            load_resume_json_public(), company=company or None, today=today, role=role or None
         )
     except ValueError as exc:
         return str(exc), True

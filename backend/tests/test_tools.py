@@ -86,6 +86,21 @@ class TestCalculateExperience(unittest.TestCase):
             calculate_experience(RESUME, company="Initech", today=TODAY)
         self.assertIn("Acme Corp", str(caught.exception))
 
+    def test_role_filter_counts_only_matching_titles(self) -> None:
+        result = calculate_experience(RESUME, role="pm", today=TODAY)
+        self.assertEqual(result["total_months"], 47)  # Jan 2023 -> Dec 2026
+        self.assertEqual({r["role"] for r in result["roles"]}, {"Senior PM", "PM"})
+
+    def test_internships_are_listed_but_not_counted(self) -> None:
+        resume = {"experience": [
+            {"company": "A", "role": "Associate", "duration": "Aug 2016 - Jun 2017"},
+            {"company": "A", "role": "Summer Internship", "duration": "Jun 2016 - Aug 2016",
+             "type": "Internship"},
+        ]}
+        result = calculate_experience(resume, today=TODAY)
+        self.assertEqual(result["total_months"], 10)
+        self.assertEqual([r["counted"] for r in result["roles"]], [True, False])
+
     def test_the_real_resume_parses(self) -> None:
         # Guards the date format: a new resume entry in another format
         # would break the tool, so this test runs over data/resume.json.
@@ -105,6 +120,7 @@ class TestRunTool(unittest.TestCase):
         cases = {
             "unknown tool": ("delete_everything", {}),
             "extra field": (EXPERIENCE_TOOL_NAME, {"company": "x", "sql": "drop"}),
+            "wrong role type": (EXPERIENCE_TOOL_NAME, {"role": 7}),
             "wrong type": (EXPERIENCE_TOOL_NAME, {"company": 42}),
             "not a dict": (EXPERIENCE_TOOL_NAME, "Parametric"),
             "no match": (EXPERIENCE_TOOL_NAME, {"company": "Initech"}),

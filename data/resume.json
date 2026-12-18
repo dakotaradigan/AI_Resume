@@ -82,8 +82,8 @@
     },
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
-      "role": "Associate Product Manager",
-      "duration": "Jan 2021 - Jan 2023",
+      "role": "Product Management Associate",
+      "duration": "Dec 2020 - Jan 2023",
       "location": "Seattle, WA",
       "type": "Full-time",
       "description": "Scaled direct indexing product suite and led platform configuration for new investment strategies.",
@@ -96,7 +96,7 @@
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
       "role": "Manager, Account Onboarding",
-      "duration": "Jul 2019 - Jan 2021",
+      "duration": "Jul 2019 - Dec 2020",
       "location": "Seattle, WA",
       "type": "Full-time",
       "description": "Led account onboarding team and collaborated with engineering to build internal tools.",
@@ -124,6 +124,26 @@
       "location": "Seattle, WA",
       "type": "Full-time",
       "description": "First role at Parametric.",
+      "achievements": [],
+      "technologies": []
+    },
+    {
+      "company": "Merrill Lynch",
+      "role": "Client Associate",
+      "duration": "Aug 2016 - Jun 2017",
+      "location": "",
+      "type": "Full-time",
+      "description": "Client service.",
+      "achievements": [],
+      "technologies": ["Client Service"]
+    },
+    {
+      "company": "Merrill Lynch",
+      "role": "Summer Internship",
+      "duration": "Jun 2016 - Aug 2016",
+      "location": "",
+      "type": "Internship",
+      "description": "Summer internship.",
       "achievements": [],
       "technologies": []
     }
