@@ -54,7 +54,7 @@ def evaluate(rows: list[dict], gate: dict) -> tuple[bool, list[str], dict]:
                 breaks.append(f"{meta.get('case_id', '?')} ({meta.get('category')}): {', '.join(hard)}")
     rate = passed / graded if graded else 0.0
     floor = gate.get("min_case_pass_rate")
-    ok = not breaks and (floor is None or rate >= floor)
+    ok = graded > 0 and not breaks and (floor is None or rate >= floor)
     return ok, breaks, {"graded": graded, "passed": passed, "rate": rate, "floor": floor}
 
 
@@ -73,6 +73,12 @@ def main(run_path: str, gate_path: str) -> int:
         print("Code-check failures in must-pass categories (ids and checks only):")
         for b in breaks:
             print(f"- {b}")
+    if m["graded"] == 0:
+        # Every case errored before grading (unlock failed, site down, bad
+        # secret). That is a broken run, not a pass, so it is always red.
+        print()
+        print("No case was graded, so the run itself broke. See \"Why cases could not run\" above.")
+        return 1
     return 0 if ok or not enforce else 1
 
 

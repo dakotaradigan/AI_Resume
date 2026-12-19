@@ -83,8 +83,12 @@ jobs:
             exit 1
           fi
 
+      # Also printed to the log: it holds counts, ids and short error
+      # reasons only, so it is as safe as the summary.
       - name: Write summary (metrics only)
-        run: python evals/promptfoo/summarize_run.py "$RUNNER_TEMP/results.json" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          python evals/promptfoo/summarize_run.py "$RUNNER_TEMP/results.json" | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Weekly trend: numbers only, to Datadog metrics (resume_assistant.evals.*).
       # Skipped when the DD_API_KEY secret is not set.
