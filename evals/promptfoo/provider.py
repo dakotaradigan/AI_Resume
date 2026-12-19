@@ -41,7 +41,8 @@ def _session() -> requests.Session:
     if password:
         r = http.post(f"{BASE_URL}/api/unlock", json={"password": password}, timeout=15)
         if not (r.ok and r.json().get("success")):
-            raise RuntimeError(f"Unlock failed: HTTP {r.status_code}")
+            detail = r.json().get("message", "") if r.ok else ""
+            raise RuntimeError(f"Unlock failed: HTTP {r.status_code} {detail}".strip())
     _http = http
     return http
 
