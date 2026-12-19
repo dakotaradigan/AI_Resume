@@ -20,12 +20,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from compare_labels import SKIP_MARKERS, check_name, load_rows  # noqa: E402
 
 
+def _short_error(error: object) -> str:
+    """First line of a provider error, cut short. Provider errors come from
+    the HTTP client or the unlock step (status codes, URLs), never from a
+    reply, so they are safe to show."""
+    text = str(error or "unknown error").strip().splitlines()[0]
+    return text[:160] + ("..." if len(text) > 160 else "")
+
+
 def summarize(path: str) -> str:
     rows = load_rows(path)
     checks = defaultdict(lambda: {"pass": 0, "fail": 0, "skipped": 0})
     categories = defaultdict(lambda: {"pass": 0, "total": 0})
     failed_cases: list[tuple[str, list[str]]] = []
     errored: list[str] = []
+    error_reasons: dict[str, int] = defaultdict(int)
 
     for row in rows:
         meta = row.get("testCase", {}).get("metadata") or {}
@@ -33,6 +42,7 @@ def summarize(path: str) -> str:
         grading = row.get("gradingResult") or {}
         if row.get("error") and not grading.get("componentResults"):
             errored.append(case_id)
+            error_reasons[_short_error(row.get("error"))] += 1
             continue
         failed_checks = []
         for comp in grading.get("componentResults", []):
@@ -72,7 +82,8 @@ def summarize(path: str) -> str:
         out += [f"- {cid}: {', '.join(names)}" for cid, names in sorted(failed_cases)]
         out += ["", "</details>"]
     if errored:
-        out += ["", f"Could not run: {', '.join(sorted(errored))}"]
+        out += ["", f"Could not run: {', '.join(sorted(errored))}", "", "**Why cases could not run**", ""]
+        out += [f"- {n}x {reason}" for reason, n in sorted(error_reasons.items(), key=lambda kv: -kv[1])]
 
     data = json.load(open(path))
     usage = ((data.get("results") or {}).get("stats") or {}).get("tokenUsage") or {}
