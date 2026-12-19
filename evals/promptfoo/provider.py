@@ -29,20 +29,26 @@ TIMEOUT_S = 120
 # One session per worker process. promptfoo keeps the process alive between
 # tests, so the unlock happens once. Run with workers: 1 (set in the config).
 _http: requests.Session | None = None
+# A failed unlock is remembered, so a wrong password costs one attempt per
+# run instead of one per test (the site locks out repeated attempts).
+_unlock_error: str | None = None
 
 
 def _session() -> requests.Session:
     """Return the unlocked session, unlocking on first use."""
-    global _http
+    global _http, _unlock_error
     if _http is not None:
         return _http
+    if _unlock_error:
+        raise RuntimeError(_unlock_error)
     http = requests.Session()
     password = os.getenv("CHAT_PASSWORD")
     if password:
         r = http.post(f"{BASE_URL}/api/unlock", json={"password": password}, timeout=15)
         if not (r.ok and r.json().get("success")):
             detail = r.json().get("message", "") if r.ok else ""
-            raise RuntimeError(f"Unlock failed: HTTP {r.status_code} {detail}".strip())
+            _unlock_error = f"Unlock failed: HTTP {r.status_code} {detail}".strip()
+            raise RuntimeError(_unlock_error)
     _http = http
     return http
 
