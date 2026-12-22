@@ -30,9 +30,8 @@ jobs:
         run: python -m unittest discover -s evals/scripts -p 'test*.py' -v
 
   # Security gates: dependency advisories, SAST and secret scanning on every
-  # push. Treat a red here like a failing test: do not merge. There is no
-  # lockfile, so pip-audit resolves requirements.txt the way a fresh Docker
-  # build does and audits that set.
+  # push. Treat a red here like a failing test: do not merge. pip-audit
+  # checks requirements.txt, the same file that the Docker build installs.
   security:
     runs-on: ubuntu-latest
     # gitleaks-action lists the PR's commits via the API on pull_request
