@@ -8,10 +8,17 @@ CHAT_LIMIT_MESSAGE = (
 )
 
 # 403 so the frontend shows the same password-unlock form as the free-chat wall:
-# once unlocked, the visitor is unlimited and bypasses this per-IP cap.
+# once unlocked, the visitor gets the higher daily cap for unlocked visitors.
 IP_DAILY_LIMIT_MESSAGE = (
     "This network has reached today's free limit. To keep going, enter the "
     "password found on Dakota's resume."
+)
+
+# 429, not 403: this visitor already has the password, so the unlock form
+# would be a dead end.
+UNLOCKED_DAILY_LIMIT_MESSAGE = (
+    "That's a lot of questions for one day! Please come back tomorrow, or "
+    "email dakotaradigan@gmail.com."
 )
 
 BUSY_MESSAGE = (

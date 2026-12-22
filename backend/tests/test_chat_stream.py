@@ -336,9 +336,10 @@ class TestGuardrailsBeforeStream(ChatStreamTestCase):
 
 
 class TestPerIpDailyCap(ChatStreamTestCase):
-    """The per-IP daily cap: no single IP can burn tokens past the cap; only the
-    password (unlimited) bypasses it. free_chat_limit is set high so the cap,
-    not the chat quota, is what rejects."""
+    """The per-IP daily cap: no single IP can burn tokens past the cap; the
+    password moves a visitor to a higher cap with its own counter.
+    free_chat_limit is set high so the cap, not the chat quota, is what
+    rejects."""
 
     def _settings(self, **over) -> Settings:
         import dataclasses
@@ -375,9 +376,9 @@ class TestPerIpDailyCap(ChatStreamTestCase):
             # A different client IP has its own budget.
             self.assertEqual(self._post(client, "b0", "198.51.100.2").status_code, 200)
 
-    def test_unlocked_visitor_bypasses_ip_cap(self) -> None:
+    def test_unlocked_visitor_has_a_higher_cap_of_its_own(self) -> None:
         FakeAnthropic.messages_api = FakeStreamingMessages(["ok"])
-        settings = self._settings()
+        settings = self._settings(per_ip_unlocked_daily_limit=5)
         with self.build_client(settings) as client:
             visitor_id = "11111111-2222-4333-8444-555555555555"
             client.cookies.set(
@@ -389,6 +390,14 @@ class TestPerIpDailyCap(ChatStreamTestCase):
             ip = "203.0.113.50"
             for i in range(5):  # well past per_ip_daily_limit=2
                 self.assertEqual(self._post(client, f"s{i}", ip).status_code, 200)
+            # Past the cap: 429, because a 403 would show the password form to
+            # someone who already has the password.
+            blocked = self._post(client, "s5", ip)
+            self.assertEqual(blocked.status_code, 429)
+            self.assertIn("tomorrow", blocked.json()["detail"])
+            # Free visitors on the same network keep their own share.
+            client.cookies.clear()
+            self.assertEqual(self._post(client, "free", ip).status_code, 200)
 
     def test_cap_inactive_without_proxy_trust(self) -> None:
         # Without trusted client IPs every visitor shares the proxy IP, so the

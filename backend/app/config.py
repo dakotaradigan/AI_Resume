@@ -61,9 +61,13 @@ class Settings:
     daily_conversation_limit: int = 1000  # Global model-call budget per day (all visitors)
     # Hard per-client-IP daily cap on token-spending requests (chat + JD).
     # Survives cookie rotation, so no single IP can drain the global budget;
-    # password-unlocked visitors bypass it. Only enforced when trust_proxy_headers
-    # is true (else every visitor shares the proxy IP). 0 disables.
+    # password-unlocked visitors get their own, higher cap. Only enforced when
+    # trust_proxy_headers is true (else every visitor shares the proxy IP).
+    # 0 disables.
     per_ip_daily_limit: int = 150
+    # The same cap for password-unlocked visitors. It leaves room for a full
+    # eval run, and keeps one unlocked IP under a third of the global budget.
+    per_ip_unlocked_daily_limit: int = 300
 
     # JD fit analysis ("Paste a job description")
     max_jd_chars: int = 15000  # Job descriptions are much longer than chat messages
@@ -190,6 +194,7 @@ def get_settings() -> Settings:
         free_chat_limit=_to_int(os.getenv("FREE_CHAT_LIMIT"), 20),
         daily_conversation_limit=_to_int(os.getenv("DAILY_CONVERSATION_LIMIT"), 1000),
         per_ip_daily_limit=_to_int(os.getenv("PER_IP_DAILY_LIMIT"), 150),
+        per_ip_unlocked_daily_limit=_to_int(os.getenv("PER_IP_UNLOCKED_DAILY_LIMIT"), 300),
         max_jd_chars=_to_int(os.getenv("MAX_JD_CHARS"), 15000),
         jd_daily_limit=_to_int(os.getenv("JD_DAILY_LIMIT"), 3),
         jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),

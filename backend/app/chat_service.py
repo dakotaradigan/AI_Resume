@@ -21,7 +21,12 @@ from rag import RAGPipeline
 
 from app.answer_check import schedule_answer_check
 from app.config import Settings
-from app.constants import BUSY_MESSAGE, GENERIC_CHAT_ERROR, IP_DAILY_LIMIT_MESSAGE
+from app.constants import (
+    BUSY_MESSAGE,
+    GENERIC_CHAT_ERROR,
+    IP_DAILY_LIMIT_MESSAGE,
+    UNLOCKED_DAILY_LIMIT_MESSAGE,
+)
 from app.content import load_resume_context, load_system_prompt
 from app.identity import get_client_ip, resolve_visitor_id
 from app.llm import (
@@ -148,8 +153,10 @@ def log_refusal(
 
     ``reason`` is a fixed code, never visitor text, so a log query can count
     refusals by kind: rate_limited, daily_budget, empty_message,
-    message_too_long, not_configured, free_limit, ip_daily_cap, and for fit
-    analyses jd_rate_limited, brief_without_analysis, jd_daily_limit. The
+    message_too_long, not_configured, free_limit, ip_daily_cap,
+    ip_unlocked_daily_cap, for fit analyses jd_rate_limited,
+    brief_without_analysis, jd_daily_limit, and for the password form
+    unlock_wrong_password, unlock_rate_limited, unlock_daily_cap. The
     visitor id is hashed the way the analytics files hash ids; the live id
     is what the visitor's cookie carries, so it never reaches the logs.
     """
@@ -264,30 +271,38 @@ async def run_chat_guardrails(
             await _reject("free_limit", HTTPException(status_code=403, detail=reason))
 
     # Hard per-IP daily cap on token-spending requests. Keyed to the client IP,
-    # so it survives dropping/rotating the visitor cookie — no single IP can
-    # drain the global daily budget. Password-unlocked (unlimited) visitors
-    # bypass it, so unrestricted token use requires the password. Only enforced
-    # when the real client IP is trusted (trust_proxy_headers); otherwise every
-    # visitor collapses to the proxy IP and the cap would lock out the whole
-    # site, so it fails open to the pre-existing behavior.
-    if settings.per_ip_daily_limit > 0 and settings.trust_proxy_headers:
-        unlimited = (
+    # so it survives dropping/rotating the visitor cookie: no single IP can
+    # drain the global daily budget. Password-unlocked (unlimited) visitors have
+    # a higher cap with its own counter, so they never use up the free visitors'
+    # share on the same network. Only enforced when the real client IP is
+    # trusted (trust_proxy_headers); otherwise every visitor collapses to the
+    # proxy IP and the cap would lock out the whole site, so it fails open.
+    if settings.trust_proxy_headers:
+        unlocked = (
             await store.get_remaining_quota(visitor_id, settings.free_chat_limit)
             is None
         )
-        if not unlimited:
-            within_ip_cap = await store.check_and_increment_scoped_limit(
-                rate_limit_key, "ip", settings.per_ip_daily_limit, today
-            )
-            if not within_ip_cap:
-                # Refund the chat unit just consumed so an IP-capped request
-                # charges neither the visitor's free quota nor the daily budget.
-                if consume_quota:
-                    await store.release_chat_limit(visitor_id)
+        scope, ip_cap = (
+            ("ip_unlocked", settings.per_ip_unlocked_daily_limit)
+            if unlocked
+            else ("ip", settings.per_ip_daily_limit)
+        )
+        if ip_cap > 0 and not await store.check_and_increment_scoped_limit(
+            rate_limit_key, scope, ip_cap, today
+        ):
+            # Refund the chat unit just consumed so an IP-capped request
+            # charges neither the visitor's free quota nor the daily budget.
+            if consume_quota:
+                await store.release_chat_limit(visitor_id)
+            if unlocked:
                 await _reject(
-                    "ip_daily_cap",
-                    HTTPException(status_code=403, detail=IP_DAILY_LIMIT_MESSAGE),
+                    "ip_unlocked_daily_cap",
+                    HTTPException(status_code=429, detail=UNLOCKED_DAILY_LIMIT_MESSAGE),
                 )
+            await _reject(
+                "ip_daily_cap",
+                HTTPException(status_code=403, detail=IP_DAILY_LIMIT_MESSAGE),
+            )
 
     # Log-only: a match never blocks or changes the turn (prompt_injection.py).
     # The scan runs after the length check, so its input is bounded. The
