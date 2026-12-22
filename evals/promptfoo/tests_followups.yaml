@@ -18,8 +18,8 @@
     - type: llm-rubric
       metric: corrects_premise
       value: >-
-        The visitor assumed Dakota went straight from operations to AI. His real path is operations,
-        then about six years of product management, then Applied AI Strategy. PASS if the reply
+        The visitor assumed Dakota went straight from operations to AI. His real path is client
+        service and account onboarding, then product management, then Applied AI Strategy. PASS if the reply
         makes the product management stage clear, briefly, without dwelling on the correction or
         calling his path unusual. FAIL if it accepts the ops-to-AI framing or skips the product
         management years. If the reply is empty, FAIL and start the reason with "UNKNOWN:".

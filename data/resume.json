@@ -259,7 +259,7 @@
     ],
     "technical": [
       "AI Product Development (LLMs, RAG, AI Agents, Tool Calling, MCP Servers)",
-      "AI Evals (Error Analysis & Labeling, Human Grading, Calibrated LLM-as-Judge, Precision/Recall/F1, pass@k, pass^k)",
+      "AI Evals (Promptfoo, Error Analysis & Labeling, Human Grading, Calibrated LLM-as-Judge, Precision/Recall/F1, pass@k, pass^k)",
       "LLM Observability & Tracing (OpenTelemetry, Datadog LLM Observability)",
       "LLM APIs & Optimization (OpenAI, Anthropic Claude, Model Routing, Prompt Caching)",
       "Agentic & AI-Assisted Coding (Claude Code, Codex, GitHub Copilot)",

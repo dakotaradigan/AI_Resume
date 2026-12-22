@@ -66,11 +66,11 @@ def render_resume_pdf() -> bytes:
     )
     section_style = ParagraphStyle(
         "section", fontName="Helvetica-Bold", fontSize=8.5, leading=11,
-        textColor=colors.HexColor(_PDF_MUTED), spaceBefore=12, spaceAfter=2,
+        textColor=colors.HexColor(_PDF_MUTED), spaceBefore=9, spaceAfter=2,
     )
     role_style = ParagraphStyle(
         "role", fontName="Helvetica-Bold", fontSize=10, leading=13,
-        textColor=colors.HexColor(_PDF_TEXT), spaceBefore=5,
+        textColor=colors.HexColor(_PDF_TEXT), spaceBefore=4,
     )
     body_style = ParagraphStyle(
         "body", fontName="Helvetica", fontSize=9, leading=12,
@@ -160,10 +160,10 @@ def render_resume_pdf() -> bytes:
     SimpleDocTemplate(
         buffer,
         pagesize=letter,
-        leftMargin=0.75 * inch,
-        rightMargin=0.75 * inch,
-        topMargin=0.6 * inch,
-        bottomMargin=0.6 * inch,
+        leftMargin=0.7 * inch,
+        rightMargin=0.7 * inch,
+        topMargin=0.5 * inch,
+        bottomMargin=0.5 * inch,
         title=f"{personal.get('name', 'Resume')} — Resume",
         author=personal.get("name", ""),
     ).build(story)

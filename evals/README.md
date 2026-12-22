@@ -19,12 +19,11 @@ against replies I labeled by hand.
 6. **Watch production.** The code checks run on every live reply and are attached
    to that reply's trace in Datadog LLM Observability.
 
-## Results
+## How the graders are scored
 
 Scores are measured on a held-out set of hand-labeled replies that no rubric
 was tuned on: the share of bad replies each set of graders catches, and the
-share of good replies it passes, with 95% confidence intervals. The table is
-updated after each validation run.
+share of good replies it passes, with 95% confidence intervals.
 
 Per-check details: [promptfoo/README.md](promptfoo/README.md).
 

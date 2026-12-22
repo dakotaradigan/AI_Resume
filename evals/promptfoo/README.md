@@ -49,8 +49,9 @@ A full run takes about 6-10 minutes because of the site's rate limit.
 - The repo and its logs are public, so the run page shows only counts, case
   ids and check names (`summarize_run.py`). Replies and judge reasons are
   never printed or uploaded. For full details, run it locally.
-- The run stays green when tests fail. It only goes red when the run itself
-  breaks (missing secret, no results). It is a signal, not a gate.
+- The run goes red when a must-pass category (`gate.json`) breaks a code check,
+  or when the run itself breaks (missing secret, no results, no case graded).
+  Other failing checks only show in the summary: there is no pass-rate floor yet.
 - Cost: about 900k Sonnet 5.5 tokens a run.
 
 ## Validate the judges against human labels
