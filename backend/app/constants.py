@@ -27,7 +27,7 @@ JD_BUSY_MESSAGE = (
     "works, or email dakotaradigan@gmail.com about the role."
 )
 JD_LIMIT_MESSAGE = (
-    "You've used today's free fit analysis. Enter the password from Dakota's "
+    "You've used today's free fit analyses. Enter the password from Dakota's "
     "resume for unlimited access, or email dakotaradigan@gmail.com — he'd "
     "love to hear about the role."
 )
