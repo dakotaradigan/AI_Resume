@@ -22,6 +22,7 @@ import httpx
 
 from app.config import Settings
 from app.systemone import post_systemone
+from app.telemetry import job_description_marker
 
 logger = logging.getLogger(__name__)
 
@@ -234,7 +235,7 @@ async def build_fit_matrix(
             settings,
             fit_matrix_payload(lines, parts, settings),
             purpose="fit_matrix",
-            input_text="\n".join(lines),
+            input_text=job_description_marker("\n".join(lines)),
             timeout=TIMEOUT_SECONDS,
         )
     except asyncio.CancelledError:

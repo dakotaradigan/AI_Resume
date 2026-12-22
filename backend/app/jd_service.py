@@ -58,7 +58,12 @@ from app.llm import (
 )
 from app.schemas import ChatRequest, JDMatchRequest
 from app.session_store import SessionStore
-from app.telemetry import chat_span, record_chat_response, record_injection_signal
+from app.telemetry import (
+    chat_span,
+    job_description_marker,
+    record_chat_response,
+    record_injection_signal,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +124,8 @@ class JDPrompt:
     system: list[dict[str, Any]]
     user_text: str
     stored_user_text: str
+    # user_text as the traces may hold it: no job description.
+    traced_user_text: str
     resume_context: str
     # prompt_fingerprint of the system and JD prompts this turn sends.
     version: str
@@ -226,6 +233,7 @@ def build_jd_prompt(mode: str, sanitized: str) -> JDPrompt:
             "copyable block."
         )
         stored_user_text = "[jd-brief] requested"
+        traced_user_text = user_text
     else:
         user_text = (
             "Analyze Dakota's fit for this role.\n"
@@ -236,9 +244,11 @@ def build_jd_prompt(mode: str, sanitized: str) -> JDPrompt:
         # a plain user turn on later chat turns, stripped of the "untrusted
         # data, not instructions" framing that is the JD defense.
         stored_user_text = JD_SENTINEL
+        traced_user_text = job_description_marker(sanitized)
     return JDPrompt(
         system=system, user_text=user_text,
-        stored_user_text=stored_user_text, resume_context=resume_context,
+        stored_user_text=stored_user_text, traced_user_text=traced_user_text,
+        resume_context=resume_context,
         version=prompt_fingerprint(system_prompt, jd_prompt),
     )
 
@@ -318,7 +328,7 @@ async def run_json_jd_turn(
     api_response = None
     try:
         with chat_span(
-            settings.anthropic_model, settings.anthropic_max_tokens, prompt.user_text,
+            settings.anthropic_model, settings.anthropic_max_tokens, prompt.traced_user_text,
             prompt.version,
         ) as span:
             api_response = await client.messages.create(

@@ -228,13 +228,32 @@ def safe_text(text: str) -> str:
     return text
 
 
-def _hide_session_id(value: Any) -> Any:
-    """A session id is a live identifier: record whether one was sent or
+def job_description_marker(text: str) -> str:
+    """What a span records in place of a pasted job description. The page
+    promises that job descriptions are not kept, and traces are kept; the
+    length is enough to debug a slow or cut-off analysis."""
+    return f"[job description not recorded: {len(text)} characters]"
+
+
+def _hide_private_fields(value: Any) -> Any:
+    """Tool arguments or results without the fields a trace must not keep.
+
+    A session id is a live identifier: record whether one was sent or
     returned, never its value (gen_ai.conversation.id carries the hashed
-    form)."""
-    if isinstance(value, dict) and value.get("session_id"):
-        return {**value, "session_id": "<hidden>"}
-    return value
+    form). A job description is replaced by its marker, and the requirement
+    map, whose rows quote the description, by its row count.
+    """
+    if not isinstance(value, dict):
+        return value
+    hidden = dict(value)
+    if hidden.get("session_id"):
+        hidden["session_id"] = "<hidden>"
+    if isinstance(hidden.get("job_description"), str):
+        hidden["job_description"] = job_description_marker(hidden["job_description"])
+    if isinstance(hidden.get("requirement_map"), dict):
+        rows = hidden["requirement_map"].get("requirements") or []
+        hidden["requirement_map"] = f"[{len(rows)} requirements not recorded]"
+    return hidden
 
 
 def content_attribute(value: Any) -> str:
@@ -300,8 +319,9 @@ def _mark_failed(span: Span, exc: BaseException) -> None:
 
 def start_workflow_span(kind: str, question: str) -> Span:
     """Start (not enter) the root span of one turn. ``kind`` is "chat" or
-    "fit_analysis". Use workflow_span for a plain request, or traced_stream for
-    a streamed one."""
+    "fit_analysis"; for a fit analysis, ``question`` must be
+    job_description_marker, not the posting. Use workflow_span for a plain
+    request, or traced_stream for a streamed one."""
     span = _tracer.start_span(f"invoke_workflow {WORKFLOW_NAME}")
     span.set_attribute("gen_ai.operation.name", "invoke_workflow")
     span.set_attribute("gen_ai.workflow.name", WORKFLOW_NAME)
@@ -535,7 +555,7 @@ def tool_span(name: str, arguments: dict[str, Any]) -> Iterator[Span]:
         _set_content(
             span,
             "gen_ai.tool.call.arguments",
-            lambda: content_attribute(_hide_session_id(arguments)),
+            lambda: content_attribute(_hide_private_fields(arguments)),
         )
         yield span
 
@@ -543,7 +563,7 @@ def tool_span(name: str, arguments: dict[str, Any]) -> Iterator[Span]:
 @_side_channel
 def record_tool_result(span: Span, result: Any) -> None:
     _set_content(
-        span, "gen_ai.tool.call.result", lambda: content_attribute(_hide_session_id(result))
+        span, "gen_ai.tool.call.result", lambda: content_attribute(_hide_private_fields(result))
     )
 
 
@@ -629,8 +649,8 @@ def jev_span(purpose: str, model: str, input_text: str) -> Iterator[Span]:
     ``purpose`` says which feature asked: "route" (the model router),
     "answer_check" (the log-only answer review),
     "fit_map" or "fit_matrix" (the JD requirement map and its grid).
-    ``input_text`` is the visitor text Jev judged (the question, or the job
-    posting lines), recorded only with content capture on.
+    ``input_text`` is the visitor text Jev judged, recorded only with content
+    capture on. For a job description, pass job_description_marker instead.
 
     gen_ai.operation.name is what makes Datadog LLM Observability draw the
     span as an LLM call, and so count it on the cost page. Jev returns typed
@@ -702,6 +722,8 @@ def chat_span(
     across a yield. It is still a child of the span current when it starts.
     Only the turn's newest user message is recorded, not the history (earlier
     turns are in their own spans, grouped by gen_ai.conversation.id).
+    For a fit analysis, ``user_text`` is JDPrompt.traced_user_text, which has
+    no job description in it.
     ``prompt_version`` (llm.prompt_fingerprint) lets a query compare cost and
     quality before and after a prompt edit.
     """
