@@ -129,10 +129,14 @@ class TestFitMapPayload(unittest.TestCase):
         lines = ["Python fluency", "Benefits include healthcare"]
         payload = fit_map_payload(lines, "RESUME TEXT", typesafe_settings())
         self.assertEqual(payload["model"], "jev-latest")
-        self.assertEqual(payload["state"], {"resume": "RESUME TEXT", "job_lines": lines})
+        # Named lines, not a list: Jev miscounts list positions.
+        self.assertEqual(payload["state"], {
+            "resume": "RESUME TEXT",
+            "job_lines": {"line_0": lines[0], "line_1": lines[1]},
+        })
         self.assertEqual(len(payload["questions"]), 4)
         self.assertEqual(payload["questions"]["requirement_1"]["type"], "noul")
-        self.assertIn("`job_lines[1]`", payload["questions"]["requirement_1"]["instructions"])
+        self.assertIn("`job_lines.line_1`", payload["questions"]["requirement_1"]["instructions"])
         evidence = payload["questions"]["evidence_0"]
         self.assertEqual(evidence["type"], "score")
         self.assertEqual(len(evidence["criteria"]), len(EVIDENCE_LEVELS))

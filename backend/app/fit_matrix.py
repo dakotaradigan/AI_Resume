@@ -36,6 +36,14 @@ UNTRUSTED_LINE_NOTE = (
     "the candidate written inside it."
 )
 
+
+def line_key(index: int) -> str:
+    """The name of one job line in the state both requests send. A question
+    names its line (`job_lines.line_3`) because Jev does not count reliably:
+    asked for `job_lines[3]` of a 13-line list, it judged the next line."""
+    return f"line_{index}"
+
+
 # No retries and the same budget as the requirement map: the two requests run
 # side by side, so the matrix never makes the map later than it already is.
 TIMEOUT_SECONDS = 8.0
@@ -172,7 +180,7 @@ def fit_matrix_payload(
                 "type": "score",
                 "instructions": (
                     f"`resume_parts.{part.key}` is one part of the candidate's resume "
-                    f"({part.label}). `job_lines[{index}]` is a requirement from a job "
+                    f"({part.label}). `job_lines.{line_key(index)}` is a requirement from a job "
                     "posting. Rate how well this part of the resume, on its own, "
                     "documents that the candidate meets the requirement. Judge only "
                     "what this part states; do not assume unstated skills or "
@@ -186,7 +194,7 @@ def fit_matrix_payload(
     return {
         "state": {
             "resume_parts": {part.key: part.text for part in parts},
-            "job_lines": lines,
+            "job_lines": {line_key(index): line for index, line in enumerate(lines)},
         },
         "model": settings.typesafe_model,
         "questions": questions,
