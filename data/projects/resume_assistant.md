@@ -41,7 +41,7 @@ Built an AI-powered chatbot that serves as an interactive professional portfolio
 - **Tool Calling**: Claude can call a deterministic calculate_experience tool for date math over the resume data, so years-of-experience answers are computed, not guessed
 - **MCP Server**: get_resume, ask, and analyze_fit tools let a recruiter's own AI agent query the resume directly
 - **Observability**: OpenTelemetry traces every chat turn (retrieval, model routing, tool calls, model calls) and sends them to Datadog LLM Observability
-- **Evals**: Error analysis on hand-labeled conversations finds failure modes; five LLM-as-judge checks (groundedness, conciseness, tone, expected behavior, and redirect of off-topic questions), each scored against Dakota's hand labels, plus code checks on tool calls, track them
+- **Evals**: Error analysis on hand-labeled conversations finds failure modes; six LLM-as-judge checks, run with promptfoo (groundedness, conciseness, tone, expected behavior, redirect of off-topic questions, and follow-up questions), each scored against Dakota's hand labels, plus code checks on tool calls, track them
 - **Resilient**: Falls back to full-resume context if vector search is unavailable, with optional Redis-backed shared state
 
 ## The Impact

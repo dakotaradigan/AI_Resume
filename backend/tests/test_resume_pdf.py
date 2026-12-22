@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -88,6 +89,11 @@ class TestResumePdf(RenderCacheMixin, VisitorQuotaTestCase):
             resume_pdf.render_resume_pdf.cache_clear()
             pdf = resume_pdf.render_resume_pdf()
         self.assertTrue(pdf.startswith(b"%PDF-"))
+
+    def test_pdf_fits_on_two_pages(self) -> None:
+        # New resume rows once pushed three certifications onto a third page.
+        pdf = resume_pdf.render_resume_pdf()
+        self.assertLessEqual(len(re.findall(rb"/Type /Page\b", pdf)), 2)
 
     def test_download_rate_limited(self) -> None:
         with self.build_client(make_settings()) as client:

@@ -63,7 +63,7 @@ class MatrixColumn:
 # state field Jev reads, so keep it a short lowercase identifier.
 MATRIX_COLUMNS: tuple[MatrixColumn, ...] = (
     MatrixColumn("current_role", "Current role", experience=slice(0, 1)),
-    MatrixColumn("earlier_roles", "Earlier Parametric roles", experience=slice(1, None)),
+    MatrixColumn("earlier_roles", "Earlier roles", experience=slice(1, None)),
     MatrixColumn("projects", "Current projects", projects=True),
     MatrixColumn("education", "Education & certs", education=True, certifications=True),
 )
