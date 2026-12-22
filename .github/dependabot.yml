@@ -1,0 +1,28 @@
+# One grouped PR a month for each ecosystem. Merge it when CI is green.
+# Major versions are left out: they can break the app, so each one is its own
+# planned change.
+version: 2
+updates:
+  # Reads requirements.in and recompiles requirements.txt (pip-compile).
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  # Moves the pinned commit and the version comment beside it.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

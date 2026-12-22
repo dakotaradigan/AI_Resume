@@ -5,6 +5,10 @@ on:
   push:
     branches:
       - main
+  # Every Monday, also without a commit: a pinned package can get a new
+  # security advisory at any time, and the audit job turns red when it does.
+  schedule:
+    - cron: "0 15 * * 1"
 
 permissions:
   contents: read
