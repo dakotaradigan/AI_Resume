@@ -18,7 +18,7 @@ Primary goals:
 Backend (`backend/`):
 - `app/main.py`: application factory (`build_app`) and ASGI entrypoint (`uvicorn app.main:app`); wires middleware, routers, the MCP route, and the static frontend mount.
 - `app/config.py`: environment-backed settings (`Settings`, `get_settings`).
-- `app/routes/`: one module per endpoint group — `chat` (`/api/chat`, `/api/chat/stream`), `jd_match` (`/api/jd-match`), `resume` (`/api/resume`, `/llms.txt`, `/api/resume.pdf`), `unlock`, `feedback` (`/api/feedback`, `/api/stop-event`), `health`, `admin`.
+- `app/routes/`: one module per endpoint group — `chat` (`/api/chat`, `/api/chat/stream`), `jd_match` (`/api/jd-match`), `resume` (`/api/resume`, `/llms.txt`, `/.well-known/security.txt`, `/api/resume.pdf`), `unlock`, `feedback` (`/api/feedback`, `/api/stop-event`), `health`, `admin`.
 - `app/chat_service.py`: shared chat-turn logic — guardrails, compaction, starter cache, persistence, SSE framing, and `run_json_chat_turn`, the complete non-streaming turn behind `/api/chat` and the MCP `ask` tool.
 - `app/jd_service.py`: the fit-analysis turn shared by `/api/jd-match` and the MCP `analyze_fit` tool — guardrails and budgets, prompt assembly, persistence, and the non-streaming `run_json_jd_turn`.
 - `app/session_store.py`: async-safe session/quota/rate-limit storage (in-memory or Redis).

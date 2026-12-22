@@ -1,0 +1,5 @@
+# Everyone is welcome, AI agents too. A digest made for them is at /llms.txt.
+User-agent: *
+Allow: /
+
+Sitemap: https://www.dakotaradigan.io/sitemap.xml

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
@@ -46,6 +48,30 @@ class TestLlmsTxt(RenderCacheMixin, VisitorQuotaTestCase):
         phone = _real_phone()
         if phone:
             self.assertNotIn(phone, body)
+
+    def test_crawler_and_security_files_are_served(self) -> None:
+        with self.build_client(make_settings()) as client:
+            robots = client.get("/robots.txt")
+            sitemap = client.get("/sitemap.xml")
+            security = client.get("/.well-known/security.txt")
+        for response in (robots, sitemap, security):
+            self.assertEqual(response.status_code, 200)
+        self.assertIn("Sitemap: https://www.dakotaradigan.io/sitemap.xml", robots.text)
+        self.assertNotIn("Disallow", robots.text)
+
+        # Every page in the sitemap is a page this app serves.
+        pages = re.findall(r"<loc>https://www\.dakotaradigan\.io(/[^<]*)</loc>", sitemap.text)
+        self.assertEqual(pages, ["/", "/how-it-works.html"])
+        with self.build_client(make_settings()) as client:
+            for page in pages:
+                self.assertEqual(client.get(page).status_code, 200, page)
+
+        # RFC 9116: a contact, and an expiry in the future, under a year away.
+        fields = dict(line.split(": ", 1) for line in security.text.splitlines())
+        self.assertTrue(fields["Contact"].startswith("mailto:"))
+        expires = datetime.fromisoformat(fields["Expires"])
+        left = expires - datetime.now(timezone.utc)
+        self.assertTrue(timedelta(days=30) < left < timedelta(days=365))
 
     def test_llms_txt_cache_cleared_by_admin_endpoint(self) -> None:
         with self.build_client(make_settings()) as client:

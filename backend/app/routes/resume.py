@@ -1,15 +1,17 @@
-"""Public resume data: JSON payload, llms.txt digest, gated PDF download."""
+"""Public resume data: JSON payload, llms.txt digest, gated PDF download.
+Also security.txt, whose contact is the resume's own email address."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import datetime, timedelta, timezone
 
 from analytics.analytics import anonymize_session_id
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 
-from app.constants import PDF_LOCKED_MESSAGE
+from app.constants import PDF_LOCKED_MESSAGE, SITE_URL
 from app.content import load_resume_json_public, render_llms_text
 from app.dependencies import app_settings
 from app.identity import get_client_ip, resolve_visitor_id, set_visitor_cookie
@@ -44,6 +46,24 @@ async def llms_txt() -> PlainTextResponse:
     except RuntimeError as exc:
         logger.exception("Failed to render llms.txt")
         raise HTTPException(status_code=500, detail="Unable to render llms.txt") from exc
+
+
+@router.get("/.well-known/security.txt")
+async def security_txt() -> PlainTextResponse:
+    """Where to report a security problem (RFC 9116). The standard requires an
+    expiry date under a year away; a computed one never needs a yearly edit."""
+    try:
+        email = load_resume_json_public()["personal"]["email"]
+    except (RuntimeError, KeyError) as exc:
+        logger.exception("Failed to render security.txt")
+        raise HTTPException(status_code=500, detail="Unable to render security.txt") from exc
+    expires = datetime.now(timezone.utc) + timedelta(days=180)
+    return PlainTextResponse(
+        f"Contact: mailto:{email}\n"
+        f"Expires: {expires:%Y-%m-%dT%H:%M:%SZ}\n"
+        "Preferred-Languages: en\n"
+        f"Canonical: {SITE_URL}/.well-known/security.txt\n"
+    )
 
 
 @router.get("/api/resume.pdf")
