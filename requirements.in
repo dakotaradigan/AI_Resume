@@ -1,0 +1,42 @@
+# The packages this app asks for, as version ranges. requirements.txt is
+# compiled from this file: it pins every package, so a rebuild installs
+# exactly what CI tested. After an edit here, or to take new releases, run:
+#   pip install pip-tools
+#   pip-compile --upgrade --strip-extras requirements.in   (Python 3.12, Linux or Mac)
+# Leave out --upgrade to change only what you edited. On Windows, install this
+# file instead of requirements.txt (uvloop has no Windows build).
+
+# Core Backend Dependencies
+# Keep FastAPI/Starlette current: old pins ship Starlette versions with known
+# CVEs (e.g. CVE-2024-47874 multipart DoS, fixed in Starlette 0.40).
+# Upper bounds stop an unreviewed breaking major from shipping with the next
+# compile.
+fastapi>=0.165.0,<1.0  # 0.165+: built-in OpenTelemetry (app/telemetry.py)
+uvicorn[standard]>=0.32.0,<1.0
+python-dotenv>=1.0.0,<2.0
+
+# AI & LLM
+anthropic>=0.40.0,<1.0
+httpx>=0.27.0,<1.0  # TypeSafe Jev model router (already an anthropic transitive dep)
+
+# Shared state
+redis>=5.0.1,<7.0
+
+# Vector Search (Phase 3 - RAG Pipeline)
+qdrant-client==1.12.0
+openai>=1.75.0,<2.0
+tenacity==8.2.3  # Retry logic with exponential backoff
+
+# PDF resume download (Phase E)
+reportlab>=4.2.0,<5.0
+
+# MCP endpoint: /mcp with a single data-only get_resume tool (Phase E)
+mcp>=1.28.0,<2.0
+
+# Tracing (app/telemetry.py): the OpenTelemetry SDK and OTLP/HTTP exporter, and
+# automatic spans for httpx calls. Incoming requests are traced by FastAPI
+# itself. The SDK (1.x) and the instrumentation package (0.x beta) release in
+# lockstep; pip resolves a matching set from these ranges.
+opentelemetry-sdk>=1.45.0,<2.0
+opentelemetry-exporter-otlp-proto-http>=1.45.0,<2.0
+opentelemetry-instrumentation-httpx>=0.66b0,<1.0

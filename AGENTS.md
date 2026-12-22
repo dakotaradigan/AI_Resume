@@ -66,6 +66,12 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000.
 
+Packages: edit `requirements.in`, never `requirements.txt`. `pip-compile`
+writes the second file from the first and pins every package; Docker and CI
+install it. The command is at the top of `requirements.in`. Dependabot opens
+one grouped PR a month, without major versions, and CI audits the pins every
+Monday.
+
 ## Tests
 
 Run backend tests from the repo root:
