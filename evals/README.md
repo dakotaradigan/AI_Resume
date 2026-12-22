@@ -36,7 +36,6 @@ Per-check details: [promptfoo/README.md](promptfoo/README.md).
 | [`judges/`](judges/) | Judge design notes |
 | [`scripts/`](scripts/) | Grade Datadog traces, build review sheets, mask personal data |
 | [`docs/`](docs/) | Eval method and judge design |
-| [`APP_EVAL_PLAN.md`](APP_EVAL_PLAN.md) | Original eval plan |
 
 ## What is not here, on purpose
 

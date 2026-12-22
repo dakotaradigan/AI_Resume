@@ -202,7 +202,7 @@ Security and privacy:
 - Shutdown budget: the Dockerfile's `--timeout-graceful-shutdown` (10 s for answers in progress) plus the 2 s span flush must stay under `drainingSeconds` in `railway.json` (15 s), Railway's wait before a hard kill.
 - Key stored conversation data by visitor identity plus session id (`chat_service.visitor_session_key`), never by the client's session id alone.
 - Keep dependencies current, especially FastAPI, Starlette, and multipart/form parsing packages.
-- CI runs pip-audit, bandit (medium+) and a full-history gitleaks scan on every push; a red there blocks like a failing test.
+- CI runs pip-audit, bandit (medium+) and a full-history gitleaks scan on every push. Treat a red there like a failing test: do not merge.
 - Preserve XSS protections in the frontend markdown rendering path.
 
 ## Board (Linear)
@@ -248,6 +248,7 @@ Production-deployed portfolio app with:
 - Optional Qdrant/OpenAI RAG pipeline with static-context fallback.
 - Session handling, message compaction, rate limiting, chat unlock flow, and analytics export.
 - Evals framework with judge prompts and historical result artifacts.
-- Uptime probe (`.github/workflows/uptime.yml`): every 30 minutes it checks
+- Uptime probe (`.github/workflows/uptime.yml`): scheduled every 30 minutes,
+  but GitHub starts it only every few hours. It checks
   `/health`, the home page, and that HSTS is present (production-mode drift),
   and opens one `uptime` issue on failure.
