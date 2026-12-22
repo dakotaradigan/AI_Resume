@@ -1,5 +1,9 @@
 # Resume Assistant Security Assessment
 
+> **Status: historical report.** Its finding is fixed (see the end of this
+> file), and the file paths and line numbers below are from that date.
+> `AGENTS.md` and current source describe the app today.
+
 Date: 2026-07-02
 
 Assessed revision: `6f5718f` plus the security tests added with this report

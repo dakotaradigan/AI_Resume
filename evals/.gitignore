@@ -7,6 +7,9 @@ datasets/*
 results/*
 !results/README.md
 
+# The working plan lists failure examples and counts, so it stays local.
+APP_EVAL_PLAN.md
+
 # promptfoo local cache and output
 promptfoo/.promptfoo/
 promptfoo/output*

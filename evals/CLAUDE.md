@@ -14,7 +14,8 @@ whether an approach is industry-standard, fetch these and cross-reference:
 - [Lenny's: Why AI Evals Are the Hottest New Skill](https://www.lennysnewsletter.com/p/why-ai-evals-are-the-hottest-new-skill)
 
 ## Key Files
-- `APP_EVAL_PLAN.md` — The tailored eval plan for this app (the main working doc).
+- `APP_EVAL_PLAN.md` — The tailored eval plan for this app: a local working doc, gitignored because it lists failure examples. Create it from `docs/EVALS_FRAMEWORK.md` when it is missing.
+- `README.md` — The public description of how the evals work today. `promptfoo/README.md` covers the current runner.
 - `docs/CORE_MENTAL_MODEL.md` — The distilled mental model. Read this first for context.
 - `docs/EVALS_FRAMEWORK.md` — The full working template with `[TAILOR]` sections to fill in per app.
 - `docs/JUDGE_SYSTEM_DESIGN.md` — Architecture decisions for the LLM judge pipeline.
@@ -23,7 +24,7 @@ whether an approach is industry-standard, fetch these and cross-reference:
 ```
 evals/
 ├── CLAUDE.md              ← You are here. Instructions for Claude Code.
-├── APP_EVAL_PLAN.md       ← Tailored plan for this specific app
+├── APP_EVAL_PLAN.md       ← Tailored plan for this specific app (local, gitignored)
 ├── docs/                  ← Reference docs and design decisions
 │   ├── CORE_MENTAL_MODEL.md   ← Reference mental model (do not modify)
 │   ├── EVALS_FRAMEWORK.md     ← Full template (do not modify)
@@ -172,7 +173,7 @@ decisions. Claude Code drives the structure and does the heavy lifting.
 ## Git Policy
 
 **Commit (treat as code):**
-- `CLAUDE.md`, `APP_EVAL_PLAN.md`, `docs/*.md`
+- `CLAUDE.md`, `README.md`, `docs/*.md`
 - `judges/*.md` — judge prompts are eval logic, they belong in PRs
 - `scripts/*.py` — eval runner scripts
 - `.gitignore`
@@ -180,11 +181,12 @@ decisions. Claude Code drives the structure and does the heavy lifting.
 **Gitignored (may contain PII or sensitive user data):**
 - `datasets/*.json`, `datasets/*.csv`, `datasets/*.jsonl`
 - `results/*.json`, `results/*.csv`, `results/*.jsonl`
+- `APP_EVAL_PLAN.md`
 
 **Rules:**
 - Never commit dataset or result files without explicit user approval
 - When changing a judge prompt or eval script, mention it in the commit message — these changes affect product quality
-- If the user asks to commit eval work, only stage the code files (judges/, scripts/, APP_EVAL_PLAN.md), not data files
+- If the user asks to commit eval work, only stage the code files (judges/, scripts/, promptfoo/), not data files or the plan
 - If datasets need to be shared, ask the user whether they've been sanitized of PII first
 
 ## Running Eval Scripts
