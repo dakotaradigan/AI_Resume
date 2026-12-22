@@ -26,6 +26,7 @@ from app.schemas import JDMatchRequest
 from app.session_store import get_session_store
 from app.telemetry import (
     chat_span,
+    job_description_marker,
     record_chat_response,
     record_conversation,
     record_injection_signal,
@@ -80,7 +81,8 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
         client = make_anthropic_client(settings)
         try:
             with chat_span(
-                settings.anthropic_model, settings.anthropic_max_tokens, prompt.user_text,
+                settings.anthropic_model, settings.anthropic_max_tokens,
+                prompt.traced_user_text,
                 prompt.version,
             ) as span:
                 async with client.messages.stream(
@@ -144,7 +146,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
 
     # The turn's root span starts after the guardrails passed and ends with
     # the stream (traced_stream).
-    turn_span = start_workflow_span("fit_analysis", turn.sanitized)
+    turn_span = start_workflow_span("fit_analysis", job_description_marker(turn.sanitized))
     record_conversation(turn_span, turn.session_id, settings)
     record_injection_signal(turn.injection_rules, turn_span)
     streaming_response = StreamingResponse(

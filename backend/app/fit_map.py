@@ -26,6 +26,7 @@ from app.config import Settings
 from app.fit_matrix import UNTRUSTED_LINE_NOTE, build_fit_matrix
 from app.llm import typesafe_http_client
 from app.systemone import post_systemone
+from app.telemetry import job_description_marker
 
 logger = logging.getLogger(__name__)
 
@@ -317,7 +318,7 @@ async def _request_fit_map(
             settings,
             fit_map_payload(lines, resume_context, settings),
             purpose="fit_map",
-            input_text="\n".join(lines),
+            input_text=job_description_marker("\n".join(lines)),
             timeout=TIMEOUT_SECONDS,
         )
     except asyncio.CancelledError:

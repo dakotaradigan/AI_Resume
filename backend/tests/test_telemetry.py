@@ -300,6 +300,65 @@ class TestMcpTurnTrace(TracingTestCase):
                 self.assertIn("<hidden>", attributes[key])
 
 
+class TestJobDescriptionsStayOut(TracingTestCase):
+    """The page says job descriptions are not kept, and traces are kept: with
+    content capture on, no span may hold a line of the posting."""
+
+    ANALYSIS = "Strong match on AI product leadership."
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.capture(True)
+        self.settings = dataclasses.replace(
+            self.trusted(), typesafe_api_key="test-typesafe-key",
+        )
+        # A real client to a fake Jev, so the map, the grid and their spans run.
+        patcher = patch(
+            "app.fit_map.typesafe_http_client", return_value=typesafe_http(jev_handler())
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def assert_no_posting_text(self) -> None:
+        lines = [line.strip("- ").strip() for line in REALISTIC_JD.splitlines()]
+        lines = [line for line in lines if len(line) > 12]
+        self.assertTrue(lines)
+        spans = EXPORTER.get_finished_spans()
+        self.assertEqual(
+            sorted(s.attributes["app.jev.purpose"] for s in spans if "app.jev.purpose" in s.attributes),
+            ["fit_map", "fit_matrix"],
+        )
+        for span in spans:
+            recorded = " ".join(str(value) for value in span.attributes.values())
+            for line in lines:
+                self.assertNotIn(line, recorded, span.name)
+
+    def test_a_web_analysis_records_the_length_and_the_analysis_only(self) -> None:
+        FakeAnthropic.messages_api = FakeStreamingMessages([self.ANALYSIS])
+        with self.build_client(self.settings) as client:
+            response = client.post("/api/jd-match", json={"jd_text": REALISTIC_JD})
+        self.assertIn("event: fitmap", response.text)
+        self.assert_no_posting_text()
+        root = next(
+            s for s in EXPORTER.get_finished_spans() if s.name.startswith("invoke_workflow")
+        )
+        self.assertIn("job description not recorded", root.attributes["gen_ai.input.messages"])
+        self.assertIn(self.ANALYSIS, root.attributes["gen_ai.output.messages"])
+
+    def test_an_mcp_analysis_records_the_length_and_the_analysis_only(self) -> None:
+        with self.build_client(self.settings) as client:
+            result = tool_json(mcp_call(
+                client, "analyze_fit", {"job_description": REALISTIC_JD}, ip=IP,
+            ))
+        # The agent still gets the full map; only the trace leaves it out.
+        self.assertTrue(result["requirement_map"]["requirements"])
+        self.assert_no_posting_text()
+        attributes = self.only_tool_span().attributes
+        self.assertIn("job description not recorded", attributes["gen_ai.tool.call.arguments"])
+        self.assertIn(REPLY, attributes["gen_ai.tool.call.result"])
+        self.assertIn("requirements not recorded", attributes["gen_ai.tool.call.result"])
+
+
 class TestPartialUsage(unittest.TestCase):
     def test_a_stream_cut_before_its_first_event_records_nothing(self) -> None:
         stream = FakeStreamContext(["never sent"], None, 0)  # no event read yet

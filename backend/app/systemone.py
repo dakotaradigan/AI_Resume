@@ -28,7 +28,8 @@ async def post_systemone(
 
     Raises on transport errors and non-2xx responses, as a bare ``http.post``
     plus ``raise_for_status`` would; the span is marked failed first.
-    ``purpose`` and ``input_text`` are passed to jev_span.
+    ``purpose`` and ``input_text`` are passed to jev_span: ``input_text`` goes
+    on a trace, so it must not be a job description.
     """
     with jev_span(purpose, settings.typesafe_model, input_text) as span:
         response = await http.post(
