@@ -26,11 +26,12 @@ from app.content import load_resume_context, load_system_prompt
 from app.identity import get_client_ip, resolve_visitor_id
 from app.llm import (
     build_api_messages,
+    effort_kwargs,
     estimate_cost_usd,
     make_anthropic_client,
     prompt_fingerprint,
+    reply_is_complete,
     route_model,
-    sampling_kwargs,
     system_blocks,
     usage_record,
 )
@@ -435,7 +436,7 @@ async def persist_chat(
     """Post-generation bookkeeping. reply_text must already be FOLLOWUPS-stripped.
     (The daily budget was reserved up front in the guardrails.)"""
     # Cache response for starter questions (populate lazily on first real answer).
-    # cacheable is False when reply_text is a canned error/empty-response fallback,
+    # cacheable is False when reply_text was cut short or is a canned fallback,
     # so a transient blip on the first click never latches as the chip's answer.
     if cacheable and history_was_empty:
         cache_starter_reply(cache_key, reply_text)
@@ -497,14 +498,15 @@ async def create_with_tools(
     settings: Settings,
     *,
     prompt_version: str = "",
-) -> tuple[str, dict[str, int] | None]:
+) -> tuple[str, dict[str, int] | None, bool]:
     """A non-streaming answer with the manual tool-use loop.
 
     Each request is one chat span. When Claude stops to call a tool, the
     tool runs (an execute_tool span), its result goes back as a user turn,
-    and Claude is asked again. Returns the reply text from every round and
-    the summed token usage. The tool exchange stays inside this turn: only
-    the final reply is saved to the conversation history.
+    and Claude is asked again. Returns the reply text from every round, the
+    summed token usage, and whether the reply is complete. The tool exchange
+    stays inside this turn: only the final reply is saved to the conversation
+    history.
     """
     messages = list(messages)
     texts: list[str] = []
@@ -516,7 +518,7 @@ async def create_with_tools(
             response = await client.messages.create(
                 model=model,
                 max_tokens=settings.anthropic_max_tokens,
-                **sampling_kwargs(model, 0.1),
+                **effort_kwargs(settings),
                 **tool_round_kwargs(round_index),
                 system=system,
                 messages=messages,
@@ -532,7 +534,7 @@ async def create_with_tools(
         # thinking blocks, unchanged), then the results in one user message.
         messages.append({"role": "assistant", "content": response.content})
         messages.append({"role": "user", "content": run_tool_calls(response.content)})
-    return "\n\n".join(texts), usage
+    return "\n\n".join(texts), usage, reply_is_complete(response, model)
 
 
 @dataclass(frozen=True)
@@ -610,10 +612,10 @@ async def run_json_chat_turn(
         candidate_models.append(settings.anthropic_model)
 
     try:
-        reply_text, usage = None, None
+        reply_text, usage, complete = None, None, False
         for attempt_index, attempt_model in enumerate(candidate_models):
             try:
-                reply_text, usage = await create_with_tools(
+                reply_text, usage, complete = await create_with_tools(
                     client, attempt_model, system,
                     build_api_messages(history, message), message, settings,
                     prompt_version=prompt_version,
@@ -649,7 +651,7 @@ async def run_json_chat_turn(
         store, settings, ctx.conversation_key, message, reply_text,
         history_was_empty=not history, cache_key=cache_key,
         model_id=model_id, route_reason=route_reason,
-        cacheable=had_text, usage=usage,
+        cacheable=had_text and complete, usage=usage,
         prompt_version=prompt_version,
     )
     if had_text:

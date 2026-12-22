@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 import os
 import unittest
@@ -18,7 +19,7 @@ from fastapi.testclient import TestClient
 os.environ["USE_RAG"] = "false"
 
 from anthropic import AnthropicError
-from app import chat_service, content, identity, llm, session_store
+from app import chat_service, config, content, identity, llm, session_store
 from app import main as app_main
 from app.config import Settings
 from app.constants import GENERIC_CHAT_ERROR
@@ -71,9 +72,10 @@ class FakeStreamContext:
 
     def __init__(
         self, chunks: list[str], error_kind: str | None, error_at: int,
-        usage: SimpleNamespace | None = FAKE_USAGE,
+        usage: SimpleNamespace | None = FAKE_USAGE, stop_reason: str = "end_turn",
     ):
         self._chunks = chunks
+        self._stop_reason = stop_reason
         self._error_kind = error_kind
         self._error_at = error_at
         self._usage = usage
@@ -116,7 +118,7 @@ class FakeStreamContext:
     async def get_final_message(self) -> SimpleNamespace:
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text="".join(self._chunks))],
-            usage=self._usage,
+            usage=self._usage, stop_reason=self._stop_reason,
         )
 
 
@@ -138,6 +140,7 @@ class FakeStreamingMessages:
         self.router_raises = router_raises
         self.fail_models = fail_models or set()
         self.usage = usage
+        self.stop_reason = "end_turn"
         self.create_calls: list[dict] = []
         self.stream_calls: list[dict] = []
 
@@ -147,14 +150,16 @@ class FakeStreamingMessages:
             raise AnthropicError("router unavailable")
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text=self.router_label)],
-            usage=self.usage,
+            usage=self.usage, stop_reason=self.stop_reason,
         )
 
     def stream(self, **kwargs) -> FakeStreamContext:
         self.stream_calls.append(kwargs)
         if kwargs.get("model") in self.fail_models:
             raise AnthropicError(f"model {kwargs['model']} unavailable")
-        return FakeStreamContext(self.chunks, self.error_kind, self.error_at, self.usage)
+        return FakeStreamContext(
+            self.chunks, self.error_kind, self.error_at, self.usage, self.stop_reason
+        )
 
 
 class FakeAnthropic:
@@ -657,6 +662,8 @@ class TestUsageCapture(ChatStreamTestCase):
         self.assertEqual(llm.estimate_cost_usd("claude-opus-4-8", usage), 0.011)
         # Haiku 5.5 at $0.10/$0.50: 1700 * 0.1 + 100 * 0.5, per million.
         self.assertEqual(llm.estimate_cost_usd("claude-haiku-5-5", usage), 0.00022)
+        # Opus 5.6 at $4/$20, cache reads $0.20: 1500 * 4 + 2000 * 0.2 + 100 * 20.
+        self.assertEqual(llm.estimate_cost_usd("claude-opus-5-6", usage), 0.0084)
         self.assertIsNone(llm.estimate_cost_usd("gpt-5.6-luna", usage))
 
 
@@ -812,27 +819,66 @@ class TestRouterLabel(unittest.TestCase):
         self.assertEqual(llm.router_short_label("router-error", typesafe_settings()), "Fallback")
 
 
-class TestSamplingParams(unittest.TestCase):
-    def test_temperature_omitted_for_models_that_reject_it(self) -> None:
-        for model in (
-            "claude-sonnet-5",
-            "claude-opus-4-8",
-            "claude-opus-4-7",
-            "claude-fable-5",
-            "claude-mythos-5",
-        ):
-            self.assertEqual(llm.sampling_kwargs(model, 0.1), {}, model)
+class TestRequestParams(ChatStreamTestCase):
+    """What every messages call sends: nothing a current model rejects."""
 
-    def test_temperature_kept_for_older_models(self) -> None:
-        for model in (
-            "claude-sonnet-4-5-20250929",
-            "claude-haiku-4-5-20251001",
-            "claude-opus-4-5-20251101",
-            "test-opus",
-        ):
-            self.assertEqual(
-                llm.sampling_kwargs(model, 0.1), {"temperature": 0.1}, model
-            )
+    def calls(self, settings) -> list[dict]:
+        """The kwargs of one streamed chat, one JSON chat (with the Claude
+        router) and one fit analysis."""
+        FakeAnthropic.messages_api = FakeStreamingMessages(["Fine."])
+        with self.build_client(settings) as client:
+            self.stream_events(client, COMPLEX_MESSAGE, "s1")
+            client.post("/api/chat", json={"message": COMPLEX_MESSAGE, "session_id": "s2"})
+            client.post("/api/jd-match", json={"jd_text": "Requirements: SQL and Python."})
+        api = FakeAnthropic.messages_api
+        self.assertEqual((len(api.stream_calls), len(api.create_calls)), (2, 3))
+        return api.stream_calls + api.create_calls
+
+    def test_no_call_sets_a_sampling_param(self) -> None:
+        # Opus 4.7 and later answer temperature, top_p and top_k with a 400.
+        for call in self.calls(make_settings()):
+            self.assertFalse({"temperature", "top_p", "top_k"} & set(call), call["model"])
+            self.assertNotIn("output_config", call)
+
+    def test_effort_goes_to_the_answers_and_not_to_the_router(self) -> None:
+        # Haiku 4.5, the default router model, rejects the effort setting.
+        settings = dataclasses.replace(make_settings(), anthropic_effort="low")
+        for call in self.calls(settings):
+            expected = None if call["model"] == "test-router" else {"effort": "low"}
+            self.assertEqual(call.get("output_config"), expected, call["model"])
+
+    def test_an_unknown_effort_falls_back_to_the_model_default(self) -> None:
+        self.assertEqual(config._to_effort(" High "), "high")
+        self.assertEqual(config._to_effort(None), "")
+        with self.assertLogs("app.config", level="WARNING"):
+            self.assertEqual(config._to_effort("hihg"), "")
+
+
+class TestRepliesCutShort(ChatStreamTestCase):
+    """Out of tokens, or stopped by a safety classifier: a 200 response with
+    part of a reply. The visitor sees it once; it is never cached."""
+
+    STARTER = "What's Dakota's background?"
+
+    def test_a_cut_reply_is_logged_and_not_cached_for_the_next_visitor(self) -> None:
+        for stop_reason, cached in (("max_tokens", False), ("refusal", False), ("end_turn", True)):
+            with self.subTest(stop_reason=stop_reason):
+                chat_service.clear_starter_cache()
+                api = FakeStreamingMessages(["Dakota is a"], router_label="Dakota is a")
+                api.stop_reason = stop_reason
+                FakeAnthropic.messages_api = api
+                with self.build_client(make_settings()) as client:
+                    if cached:
+                        self.stream_events(client, self.STARTER, f"s-{stop_reason}")
+                    else:
+                        with self.assertLogs("app.llm", level="WARNING") as logs:
+                            self.stream_events(client, self.STARTER, f"s-{stop_reason}")
+                        self.assertIn(stop_reason, logs.output[0])
+                        with self.assertLogs("app.llm", level="WARNING"):
+                            client.post("/api/chat", json={
+                                "message": self.STARTER, "session_id": f"j-{stop_reason}",
+                            })
+                self.assertEqual(bool(chat_service._starter_cache), cached)
 
 
 class TestModelIdGuard(unittest.TestCase):

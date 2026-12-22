@@ -16,6 +16,8 @@ logger = logging.getLogger(__name__)
 BASE_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_DIR = BASE_DIR / "data"
 
+EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -30,6 +32,8 @@ class Settings:
     # small classifier model.
     anthropic_model_simple: str = "claude-sonnet-5"
     anthropic_router_model: str = "claude-haiku-4-5-20251001"
+    # output_config.effort for answers and fit analyses; "" = model default.
+    anthropic_effort: str = ""
 
     # TypeSafe Jev router: when typesafe_api_key is set, the tier decision is a
     # typed Choice classification (no text generation to parse) instead of the
@@ -142,6 +146,16 @@ def _to_float(value: str | None, default: float) -> float:
         return default
 
 
+def _to_effort(value: str | None) -> str:
+    """An effort level the Messages API knows, else "" (the model default):
+    a typo here would otherwise fail every chat request with a 400."""
+    effort = (value or "").strip().lower()
+    if effort and effort not in EFFORT_LEVELS:
+        logger.warning(f"Invalid ANTHROPIC_EFFORT '{value}', using the model default")
+        return ""
+    return effort
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     load_dotenv()
@@ -166,6 +180,7 @@ def get_settings() -> Settings:
             "ANTHROPIC_ROUTER_MODEL",
             "claude-haiku-4-5-20251001",
         ),
+        anthropic_effort=_to_effort(os.getenv("ANTHROPIC_EFFORT")),
         typesafe_api_key=os.getenv("TYPESAFE_API_KEY", ""),
         typesafe_model=os.getenv("TYPESAFE_MODEL", "jev-latest"),
         typesafe_base_url=os.getenv("TYPESAFE_BASE_URL", "https://api.typesafe.ai"),

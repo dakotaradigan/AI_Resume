@@ -78,36 +78,46 @@ _ROUTE_COMPLEX_MIN_PROBABILITY = 0.7
 # serial latency. A failed call simply routes to the primary model.
 _ROUTE_TIMEOUT_SECONDS = 2.0
 
-# Newer Anthropic models (Sonnet 5, Opus 4.7/4.8, Fable/Mythos) reject requests
-# that set non-default sampling params like temperature with 400 Bad Request.
-_NO_SAMPLING_MODEL_MARKERS = ("sonnet-5", "opus-4-7", "opus-4-8", "fable", "mythos")
+# No request here sets temperature, top_p or top_k. Every Claude model since
+# Opus 4.7 answers them with 400 Bad Request, and so does every model on the
+# 2026-10-21 API version. Without them, a new model id needs no code change.
+
+# Stop reasons that mean Claude finished (or paused to call a tool). Anything
+# else cut the reply short: "max_tokens", "refusal" (a safety classifier).
+_COMPLETE_STOP_REASONS = frozenset({"end_turn", "stop_sequence", "tool_use"})
 
 # Prompt caching. The system prompt is byte-identical on every chat and JD
 # call, and the static resume context on every call that did not retrieve,
 # so both are cache breakpoints: repeated input tokens then bill at a tenth
-# of the base price (a write costs 1.25x; the 5-minute entry is refreshed by
-# every hit). Retrieved context changes with the question and never carries
+# of the base price or less (a write costs 1.25x; the 5-minute entry is
+# refreshed by every hit). Retrieved context changes with the question and never carries
 # a marker, because a breakpoint after per-request text only pays the write
 # premium. The prompt alone is ~3.9K tokens, above the 1,024-token minimum
 # the Opus 4.8 and Sonnet 5 families cache (Opus 4.6 and Haiku 4.5 need
 # 4,096, so a classifier-sized prompt would silently not cache).
 _CACHE_MARKER = {"type": "ephemeral"}
 
-# Anthropic list prices per million tokens (input, output) as of 2026-10, by
-# model-family marker, first match wins. Cache reads bill at a tenth of the
-# input price and cache writes at 1.25x (five-minute entries). The result is
-# an estimate for the analytics record, not billing truth: the invoice is.
-_PRICES_PER_MTOK: tuple[tuple[str, float, float], ...] = (
-    ("haiku-5-5", 0.10, 0.50),
-    ("haiku", 1.00, 5.00),
-    ("sonnet-4-6", 3.00, 15.00),
-    ("sonnet", 2.00, 10.00),
-    ("opus-5-5", 4.00, 20.00),
-    ("opus", 5.00, 25.00),
-    ("fable", 10.00, 50.00),
-    ("mythos", 10.00, 50.00),
+# Anthropic list prices per million tokens (input, cache read, output) as of
+# 2026-12, by model-family marker, first match wins. Cache writes bill at
+# 1.25x the input price (five-minute entries). The result is an estimate for
+# the analytics record, not billing truth: the invoice is.
+_PRICES_PER_MTOK: tuple[tuple[str, float, float, float], ...] = (
+    ("haiku-5-5", 0.10, 0.01, 0.50),
+    ("haiku", 1.00, 0.10, 5.00),
+    ("sonnet-5-6", 2.00, 0.10, 10.00),
+    ("sonnet-5-5", 2.00, 0.10, 10.00),
+    ("sonnet-4-6", 3.00, 0.30, 15.00),
+    ("sonnet", 2.00, 0.20, 10.00),
+    ("opus-5-6", 4.00, 0.20, 20.00),
+    ("opus-5-5", 4.00, 0.20, 20.00),
+    ("opus", 5.00, 0.50, 25.00),
+    ("fable-5-2", 8.00, 0.20, 40.00),
+    ("fable-5-1", 10.00, 0.25, 50.00),
+    ("fable", 10.00, 1.00, 50.00),
+    ("mythos-5-2", 8.00, 0.20, 40.00),
+    ("mythos-5-1", 10.00, 0.25, 50.00),
+    ("mythos", 10.00, 1.00, 50.00),
 )
-_CACHE_READ_FACTOR = 0.1
 _CACHE_WRITE_FACTOR = 1.25
 
 # TypeSafe Jev list price as of 2026-12 (docs.typesafe.ai/models): $0.042 per
@@ -203,17 +213,20 @@ def usage_record(message: Any) -> dict[str, int] | None:
 def estimate_cost_usd(model_id: str, usage: dict[str, int]) -> float | None:
     """List-price estimate for one call, or None for an unknown model family."""
     lowered = model_id.lower()
-    for marker, input_price, output_price in _PRICES_PER_MTOK:
+    for marker, input_price, cache_read_price, output_price in _PRICES_PER_MTOK:
         if marker in lowered:
             break
     else:
         return None
     billed_input = (
         usage.get("input_tokens", 0)
-        + usage.get("cache_read_input_tokens", 0) * _CACHE_READ_FACTOR
         + usage.get("cache_creation_input_tokens", 0) * _CACHE_WRITE_FACTOR
     )
-    cost = billed_input * input_price + usage.get("output_tokens", 0) * output_price
+    cost = (
+        billed_input * input_price
+        + usage.get("cache_read_input_tokens", 0) * cache_read_price
+        + usage.get("output_tokens", 0) * output_price
+    )
     return round(cost / 1_000_000, 6)
 
 
@@ -223,12 +236,24 @@ def estimate_jev_cost_usd(input_tokens: int) -> float:
     return input_tokens * _JEV_USD_PER_MTOK_INPUT / 1_000_000
 
 
-def sampling_kwargs(model_id: str, temperature: float) -> dict[str, Any]:
-    """Sampling params for a messages call, omitted for models that reject them."""
-    lowered = model_id.lower()
-    if any(marker in lowered for marker in _NO_SAMPLING_MODEL_MARKERS):
+def effort_kwargs(settings: Settings) -> dict[str, Any]:
+    """The ``output_config`` for an answer: how hard the model works, from
+    ANTHROPIC_EFFORT. Unset sends nothing, so the model uses its own default
+    ("high" on Opus 4.8 and Sonnet 5, "medium" on the 5.6 models)."""
+    if not settings.anthropic_effort:
         return {}
-    return {"temperature": temperature}
+    return {"output_config": {"effort": settings.anthropic_effort}}
+
+
+def reply_is_complete(message: Any, model_id: str) -> bool:
+    """False, with a warning, when the reply was cut short: it ran out of
+    ANTHROPIC_MAX_TOKENS, or a safety classifier stopped it. Both arrive as a
+    normal 200 response, so nothing else reports them."""
+    stop_reason = getattr(message, "stop_reason", None)
+    if stop_reason is None or stop_reason in _COMPLETE_STOP_REASONS:
+        return True
+    logger.warning("Model reply cut short: model=%s stop_reason=%s", model_id, stop_reason)
+    return False
 
 
 def is_fast_path_simple(message: str) -> bool:
@@ -341,8 +366,9 @@ async def route_model(
         response = await asyncio.wait_for(
             client.messages.create(
                 model=settings.anthropic_router_model,
-                max_tokens=4,
-                **sampling_kwargs(settings.anthropic_router_model, 0.0),
+                # One word is enough for the answer; the rest is room for a
+                # router model that thinks first (Haiku 5.5).
+                max_tokens=512,
                 system=_ROUTER_SYSTEM,
                 messages=[{"role": "user", "content": [{"type": "text", "text": message}]}],
             ),
