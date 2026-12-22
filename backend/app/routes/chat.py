@@ -29,11 +29,12 @@ from app.dependencies import app_settings, rag_pipeline
 from app.identity import set_visitor_cookie
 from app.llm import (
     build_api_messages,
+    effort_kwargs,
     make_anthropic_client,
     model_short_label,
     prompt_fingerprint,
+    reply_is_complete,
     router_short_label,
-    sampling_kwargs,
     usage_record,
 )
 from app.schemas import ChatRequest, ChatResponse
@@ -176,7 +177,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                             async with client.messages.stream(
                                 model=attempt_model,
                                 max_tokens=settings.anthropic_max_tokens,
-                                **sampling_kwargs(attempt_model, 0.1),
+                                **effort_kwargs(settings),
                                 **tool_round_kwargs(round_index),
                                 system=system,
                                 messages=messages,
@@ -204,6 +205,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                         messages.append(
                             {"role": "user", "content": run_tool_calls(final.content)}
                         )
+                    complete = reply_is_complete(final, attempt_model)
                     used_model = attempt_model
                     break
                 except AnthropicError:
@@ -225,7 +227,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 store, settings, ctx.conversation_key, message, reply_text,
                 history_was_empty=not history, cache_key=cache_key,
                 model_id=used_model, route_reason=route_reason,
-                cacheable=had_text, usage=usage,
+                cacheable=had_text and complete, usage=usage,
                 prompt_version=prompt_version,
             )
             if had_text:

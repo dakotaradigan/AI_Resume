@@ -22,7 +22,7 @@ Backend (`backend/`):
 - `app/chat_service.py`: shared chat-turn logic — guardrails, compaction, starter cache, persistence, SSE framing, and `run_json_chat_turn`, the complete non-streaming turn behind `/api/chat` and the MCP `ask` tool.
 - `app/jd_service.py`: the fit-analysis turn shared by `/api/jd-match` and the MCP `analyze_fit` tool — guardrails and budgets, prompt assembly, persistence, and the non-streaming `run_json_jd_turn`.
 - `app/session_store.py`: async-safe session/quota/rate-limit storage (in-memory or Redis).
-- `app/llm.py`: Anthropic client construction, model routing (TypeSafe Jev or Claude classifier), sampling params, prompt-cache system blocks, model-id checks.
+- `app/llm.py`: Anthropic client construction, model routing (TypeSafe Jev or Claude classifier), effort, prices, cut-off replies, prompt-cache system blocks, model-id checks. No request sets temperature, top_p or top_k: current Claude models reject them.
 - `app/fit_map.py`: the requirement map — one TypeSafe request per fit analysis that asks Jev, for every candidate line of the pasted JD, whether it is a requirement (Noul) and how well the resume documents it (Score over four levels); streamed as the `fitmap` SSE event before `done`, best-effort, never blocking the prose. The event also echoes the description as split lines (`lines`) and each requirement's index into them (`line`), which the page's heat map draws; the MCP tool drops `lines`.
 - `app/fit_matrix.py`: the requirement matrix — a second TypeSafe request that runs beside the map and asks the same graded question once per part of the resume (`MATRIX_COLUMNS`: current role, earlier roles, projects, education and certs), adding `columns` to the map and `sources` to each requirement. Isolated: any failure returns the map without it. `FIT_MATRIX_ENABLED=false` switches it off.
 - `app/tools.py`: tools Claude may call during a chat turn. One today, `calculate_experience`: deterministic date math over `data/resume.json` experience (total and per-role months, optional company filter). The manual tool-use loop lives in `chat_service.create_with_tools` (JSON route, MCP `ask`) and the streaming route; at most `MAX_TOOL_ROUNDS` tool rounds, then `tool_choice: none` forces an answer. Only the final reply is saved to history.
@@ -90,6 +90,9 @@ Required for chat:
 Model routing (optional, defaults provided):
 - `ANTHROPIC_MODEL_SIMPLE` — answers simple factual queries
 - `ANTHROPIC_ROUTER_MODEL` — small Claude classifier that picks the tier
+- `ANTHROPIC_EFFORT` — `low` to `max` for answers and fit analyses; unset uses
+  the model's default. Opus 5.6 and Sonnet 5.6 always think, and thinking
+  counts toward `ANTHROPIC_MAX_TOKENS`, so raise that before moving to them
 - `TYPESAFE_API_KEY` / `TYPESAFE_MODEL` — when the key is set, the tier is
   picked by TypeSafe's Jev model (typed `Choice` classification returning a
   probability per label) instead of the Claude classifier. Sonnet is the

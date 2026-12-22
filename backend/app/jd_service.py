@@ -50,9 +50,10 @@ from app.fit_map import build_fit_map
 from app.identity import get_client_ip
 from app.llm import (
     build_api_messages,
+    effort_kwargs,
     make_anthropic_client,
     prompt_fingerprint,
-    sampling_kwargs,
+    reply_is_complete,
     system_blocks,
     usage_record,
 )
@@ -324,11 +325,12 @@ async def run_json_jd_turn(
             api_response = await client.messages.create(
                 model=settings.anthropic_model,
                 max_tokens=settings.anthropic_max_tokens,
-                **sampling_kwargs(settings.anthropic_model, 0.1),
+                **effort_kwargs(settings),
                 system=prompt.system,
                 messages=build_api_messages(turn.history, prompt.user_text),
             )
             record_chat_response(span, api_response)
+        reply_is_complete(api_response, settings.anthropic_model)  # logs a cut-off
     except RateLimitError as exc:
         logger.warning("Anthropic rate limit or spending cap hit")
         await turn.release_budgets()

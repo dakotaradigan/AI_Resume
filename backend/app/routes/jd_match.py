@@ -21,7 +21,13 @@ from app.jd_service import (
     prepare_jd_turn,
     start_fit_map,
 )
-from app.llm import build_api_messages, make_anthropic_client, sampling_kwargs, usage_record
+from app.llm import (
+    build_api_messages,
+    effort_kwargs,
+    make_anthropic_client,
+    reply_is_complete,
+    usage_record,
+)
 from app.schemas import JDMatchRequest
 from app.session_store import get_session_store
 from app.telemetry import (
@@ -86,7 +92,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
                 async with client.messages.stream(
                     model=settings.anthropic_model,
                     max_tokens=settings.anthropic_max_tokens,
-                    **sampling_kwargs(settings.anthropic_model, 0.1),
+                    **effort_kwargs(settings),
                     system=prompt.system,
                     messages=build_api_messages(turn.history, prompt.user_text),
                 ) as stream:
@@ -98,6 +104,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
                                 yield sse("fitmap", fit_map)
                     final = await stream.get_final_message()
                 record_chat_response(span, final)
+            reply_is_complete(final, settings.anthropic_model)  # logs a cut-off
 
             if fit_task is not None:
                 # Jev is normally long done by now. Give it a short grace so
