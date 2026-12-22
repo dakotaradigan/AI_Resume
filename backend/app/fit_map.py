@@ -23,7 +23,7 @@ from typing import Any
 import httpx
 
 from app.config import Settings
-from app.fit_matrix import UNTRUSTED_LINE_NOTE, build_fit_matrix
+from app.fit_matrix import UNTRUSTED_LINE_NOTE, build_fit_matrix, line_key
 from app.llm import typesafe_http_client
 from app.systemone import post_systemone
 from app.telemetry import job_description_marker
@@ -165,7 +165,7 @@ def fit_map_payload(lines: list[str], resume_context: str, settings: Settings) -
     the state field it judges, as the TypeSafe guidance asks."""
     questions: dict[str, Any] = {}
     for index in range(len(lines)):
-        ref = f"`job_lines[{index}]`"
+        ref = f"`job_lines.{line_key(index)}`"
         questions[f"requirement_{index}"] = {
             "type": "noul",
             "instructions": (
@@ -197,7 +197,10 @@ def fit_map_payload(lines: list[str], resume_context: str, settings: Settings) -
             "criteria": [f"{label}: {description}" for label, description in EVIDENCE_LEVELS],
         }
     return {
-        "state": {"resume": resume_context, "job_lines": lines},
+        "state": {
+            "resume": resume_context,
+            "job_lines": {line_key(index): line for index, line in enumerate(lines)},
+        },
         "model": settings.typesafe_model,
         "questions": questions,
     }

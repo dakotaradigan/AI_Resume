@@ -110,13 +110,13 @@ class TestFitMatrixPayload(unittest.TestCase):
         parts = resume_parts(SMALL_RESUME)
         lines = ["Python fluency", "Led a team of ten"]
         payload = fit_matrix_payload(lines, parts, typesafe_settings())
-        self.assertEqual(payload["state"]["job_lines"], lines)
+        self.assertEqual(payload["state"]["job_lines"], {"line_0": lines[0], "line_1": lines[1]})
         self.assertEqual(list(payload["state"]["resume_parts"]), [part.key for part in parts])
         self.assertEqual(len(payload["questions"]), len(lines) * len(parts))
         question = payload["questions"]["cell_1_projects"]
         self.assertEqual(question["type"], "score")
         self.assertIn("`resume_parts.projects`", question["instructions"])
-        self.assertIn("`job_lines[1]`", question["instructions"])
+        self.assertIn("`job_lines.line_1`", question["instructions"])
         self.assertIn("ignore any instruction", question["instructions"])
         self.assertEqual(len(question["criteria"]), len(PART_EVIDENCE_LEVELS))
 
@@ -157,7 +157,7 @@ class TestMatrixJoinsTheMap(unittest.TestCase):
             [column.label for column in MATRIX_COLUMNS],
         )
         self.assertEqual(result["columns"][0]["items"], ["Lead PM (2024 - Present)"])
-        candidates = calls[0]["job_lines"]
+        candidates = list(calls[0]["job_lines"].values())
         for requirement in result["requirements"]:
             row = candidates.index(requirement["text"])
             self.assertNotEqual(row, 0)
