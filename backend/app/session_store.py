@@ -25,6 +25,10 @@ except ImportError:  # pragma: no cover - optional dependency until REDIS_URL is
 
 logger = logging.getLogger(__name__)
 
+# The longest window any check_rate_limit caller uses (fit analyses and PDF
+# downloads). The cleanup must not drop a key before its window has passed.
+LONGEST_RATE_WINDOW_SECONDS = 600.0
+
 # Daily conversation counters keyed by ISO date (in-memory mode only; the Redis
 # path uses self-expiring keys).
 _daily_conversation_count: dict[str, int] = {}  # {"2026-02-03": 42}
@@ -409,14 +413,16 @@ class SessionStore:
 
             return len(expired)
 
-    async def cleanup_stale_rate_limits(self, window: float = 60.0) -> None:
+    async def cleanup_stale_rate_limits(
+        self, window: float = LONGEST_RATE_WINDOW_SECONDS
+    ) -> None:
         """Remove rate limit entries that haven't been used recently."""
         if self._redis is not None:
             return
 
         async with self._lock:
             now = time.time()
-            stale_cutoff = now - (window * 2)
+            stale_cutoff = now - window
             stale_keys = [
                 key for key, timestamps in self._rate_limits.items()
                 if timestamps and timestamps[-1] < stale_cutoff

@@ -124,6 +124,7 @@ Optional infrastructure and controls:
 - `CHAT_PASSWORD`
 - `FREE_CHAT_LIMIT`
 - `PER_IP_DAILY_LIMIT` (per-client-IP daily cap on token-spending requests; needs `TRUST_PROXY_HEADERS=true` to take effect)
+- `PER_IP_UNLOCKED_DAILY_LIMIT` (the same cap for password-unlocked visitors, with its own counter; default 300, 0 disables)
 - `TRUST_PROXY_HEADERS` / `ALLOW_UNTRUSTED_CLIENT_IPS` (a production box refuses to boot with proxy headers untrusted unless the override says it has no proxy in front; Railway only switches traffic to a deployment that answers `/health`, per `railway.json`)
 - `CLIENT_IP_HEADER` (the header the proxy sets to the visitor's address; default `x-forwarded-for`, read at its right-most entry, and any other name such as `x-real-ip` is read as one address. Every per-IP limit keys on it, so measure with `GET /admin/client-ip` before changing it)
 - `RATE_LIMIT_REQUESTS_PER_MINUTE`

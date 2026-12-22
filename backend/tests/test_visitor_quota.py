@@ -18,6 +18,7 @@ from app import chat_service, content, llm, session_store
 from app import main as app_main
 from app.config import Settings
 from app.constants import JD_LIMIT_MESSAGE
+from app.routes import unlock as unlock_route
 from app.session_store import SessionStore
 
 from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, make_settings
@@ -183,6 +184,54 @@ class TestQuotaRekeyedToVisitor(VisitorQuotaTestCase):
             unlock = client.post("/api/unlock", json={"password": "café"})
         self.assertEqual(unlock.status_code, 200)
         self.assertFalse(unlock.json()["success"])
+
+    def try_password(self, client: TestClient, password: str, ip: str) -> dict:
+        """One try as a new visitor, with the 5-a-minute limit out of the way."""
+        client.cookies.clear()
+        session_store.get_session_store()._rate_limits.clear()
+        response = client.post(
+            "/api/unlock", json={"password": password}, headers={"X-Forwarded-For": ip}
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def test_wrong_passwords_have_a_daily_cap_per_ip(self) -> None:
+        settings = dataclasses.replace(make_settings(), trust_proxy_headers=True)
+        with (
+            self.build_client(settings) as client,
+            patch.object(unlock_route, "WRONG_PASSWORDS_PER_DAY", 3),
+            self.assertLogs("app.chat_service", level="INFO") as logs,
+        ):
+            # The right password never uses up a try.
+            for _ in range(5):
+                self.assertTrue(self.try_password(client, "test-chat-password", "203.0.113.5")["success"])
+            for _ in range(3):
+                self.assertIn("Incorrect", self.try_password(client, "guess", "203.0.113.5")["message"])
+            # At the cap, a right guess is refused too; another IP is not.
+            capped = self.try_password(client, "test-chat-password", "203.0.113.5")
+            self.assertFalse(capped["success"])
+            self.assertIn("tomorrow", capped["message"])
+            self.assertTrue(self.try_password(client, "test-chat-password", "203.0.113.6")["success"])
+        output = "\n".join(logs.output)
+        self.assertEqual(output.count("reason=unlock_wrong_password"), 3)
+        self.assertEqual(output.count("reason=unlock_daily_cap"), 1)
+        self.assertNotIn("guess", output)
+
+    def test_cleanup_keeps_a_ten_minute_limit_for_ten_minutes(self) -> None:
+        async def run() -> tuple[bool, bool]:
+            store = SessionStore()
+            with patch.object(session_store.time, "time", return_value=1000.0):
+                await store.check_rate_limit("jd:ip", max_requests=1, window=600.0)
+            with patch.object(session_store.time, "time", return_value=1300.0):
+                await store.cleanup_stale_rate_limits()
+                during = await store.check_rate_limit("jd:ip", max_requests=1, window=600.0)
+            with patch.object(session_store.time, "time", return_value=1601.0):
+                await store.cleanup_stale_rate_limits()
+                self.assertNotIn("jd:ip", store._rate_limits)
+                after = await store.check_rate_limit("jd:ip", max_requests=1, window=600.0)
+            return during, after
+
+        self.assertEqual(asyncio.run(run()), (False, True))
 
     def test_jd_budget_keyed_to_visitor_not_session(self) -> None:
         jd = "Requirements: 5+ years of experience in product management, SQL. " * 5
