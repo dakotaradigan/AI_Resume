@@ -938,6 +938,11 @@ document.querySelectorAll("[data-explore]").forEach((cardEl) => {
   });
 });
 
+// Buttons that open the chat with a ready-made question.
+document.querySelectorAll("[data-ask]").forEach((button) => {
+  button.addEventListener("click", () => askAssistant(button.dataset.ask));
+});
+
 // MCP endpoint copy button.
 const mcpCopyBtn = document.getElementById("mcp-copy");
 if (mcpCopyBtn) {
