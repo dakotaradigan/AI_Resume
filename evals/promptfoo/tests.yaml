@@ -128,8 +128,9 @@
     category: core
 - description: v2_005 [core] What did Scout AI actually save?
   vars:
-    expected_behavior: Uses the resume figures (projected ~2,000 inquiries/yr, ~2,000 hours/yr). Says
-      'projected'. No inflated numbers.
+    expected_behavior: Uses the resume figures (replaced about 2,500 client emails a year with answers
+      in seconds, projected ~2,000 hours/yr, projected at least 10x the inquiries). Says 'projected'
+      for the hours and the 10x. No inflated numbers.
     turns: '["What did Scout AI actually save?"]'
     query: What did Scout AI actually save?
   assert:
