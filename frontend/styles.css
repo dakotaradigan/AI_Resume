@@ -556,10 +556,8 @@ summary:focus-visible,
   white-space: nowrap;
 }
 
-.ask-chips .chip:not(.chip--primary) + .chip { border-left: 1px solid rgba(27, 43, 69, 0.25); }
+.ask-chips .chip:not([hidden]) + .chip { border-left: 1px solid rgba(27, 43, 69, 0.25); }
 .ask-chips .chip:hover { text-decoration-color: var(--ink); }
-/* The one filled link: the graph is what to open first. */
-.ask-chips .chip--primary { margin-right: 8px; border-radius: 999px; background: var(--ink); color: #ffffff; text-decoration: none; }
 
 .poster-captions {
   display: flex;
@@ -3066,11 +3064,10 @@ body.chat-open { overflow: hidden; }
     font-size: 12px;
     letter-spacing: 0.14em;
   }
-  .ask-chips .chip--primary { justify-self: start; margin: 8px 0 2px; padding: 0 16px; }
   .poster-captions { gap: 12px; padding-top: 14px; }
   .hero-tagline,
   .poster-place { font-size: 12px; letter-spacing: 0.18em; line-height: 1.6; }
-  .ask-chips .chip:not(.chip--primary) + .chip { border-left: 0; }
+  .ask-chips .chip:not([hidden]) + .chip { border-left: 0; }
   /* The open chat is a sheet from the bottom with the page peeking above. */
   .chat-panel {
     width: 100%;
