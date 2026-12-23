@@ -735,7 +735,7 @@
      "Evals for both agents": 2,
      "AI Champion task force": 2,
      "OfferBirds": 2,
-     "Resume Assistant": 2
+     "AI Product Management": 2
     }
    },
    {
@@ -750,7 +750,7 @@
     ],
     "links": {
      "Product AI roadmap": 3,
-     "Governance and controls": 2,
+     "Governance and controls": 3,
      "Daily work with FDEs and sales": 2,
      "Benchmark research agent": 2,
      "RFP and DDQ agent": 2,
@@ -760,7 +760,8 @@
      "AI Champion task force": 2,
      "Leadership council": 2,
      "Two internal tools": 2,
-     "OfferBirds": 2
+     "OfferBirds": 2,
+     "AI Product Management": 2
     }
    },
    {
@@ -774,7 +775,6 @@
      0
     ],
     "links": {
-     "Daily work with FDEs and sales": 2,
      "Benchmark research agent": 2,
      "RFP and DDQ agent": 2,
      "Evals for both agents": 2,
@@ -813,12 +813,10 @@
     "links": {
      "SQL product analytics": 2,
      "SQL reporting and heatmaps": 2,
-     "Onboarding team of 11": 2,
      "SQL rule systems": 2,
      "OfferBirds": 2,
      "Resume Assistant": 2,
-     "Nearby3D": 2,
-     "PCAP Python": 2
+     "Nearby3D": 2
     }
    },
    {
@@ -844,10 +842,10 @@
      "AI Champion task force": 3,
      "Workflow scalability": 3,
      "$200M+ deals with Sales": 3,
-     "SQL product analytics": 2,
-     "Leadership council": 2,
+     "SQL product analytics": 3,
+     "Leadership council": 3,
      "18 benchmark strategies": 3,
-     "SQL reporting and heatmaps": 2,
+     "SQL reporting and heatmaps": 3,
      "Onboarding team of 11": 3,
      "Two internal tools": 2,
      "SQL rule systems": 3,
@@ -866,8 +864,7 @@
     ],
     "links": {
      "Governance and controls": 3,
-     "Benchmark research agent": 3,
-     "RFP and DDQ agent": 2
+     "Benchmark research agent": 3
     }
    },
    {
@@ -881,7 +878,8 @@
      0
     ],
     "links": {
-     "AI Champion task force": 2
+     "AI Champion task force": 2,
+     "Onboarding team of 11": 2
     }
    },
    {
@@ -957,8 +955,7 @@
      "0 to 1 investment solution": 2,
      "Mutual fund workflows": 3,
      "$200M+ deals with Sales": 2,
-     "18 benchmark strategies": 2,
-     "Onboarding team of 11": 2
+     "18 benchmark strategies": 2
     }
    }
   ]
