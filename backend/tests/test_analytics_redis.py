@@ -1,5 +1,4 @@
-"""The analytics logs in Redis: writes, export, retention, and the copy from
-the old volume's files.
+"""The analytics logs in Redis: writes, export and retention.
 
 The Redis tests need a real server: set TEST_REDIS_URL (CI starts one). They
 use keys of their own and delete only those.
@@ -30,11 +29,6 @@ from tests.test_security import SecurityTestCase, make_settings
 
 TEST_REDIS_URL = os.getenv("TEST_REDIS_URL", "")
 NOW = datetime(2026, 10, 13, 12, 0, tzinfo=timezone.utc)
-
-
-def line(days_ago: float, query: str) -> str:
-    stamp = (NOW - timedelta(days=days_ago)).isoformat()
-    return json.dumps({"timestamp": stamp, "query": query})
 
 
 @unittest.skipUnless(TEST_REDIS_URL, "TEST_REDIS_URL is not set")
@@ -82,34 +76,19 @@ class TestLogsInRedis(SecurityTestCase):
         self.assertEqual(json.loads(response.text)["query"], "exported")
 
     def test_prune_drops_only_entries_past_the_window(self) -> None:
-        self.queries.write_text(
-            "\n".join([line(100, "old"), line(90, "on-the-cutoff"), line(1, "fresh")]) + "\n"
-        )
-        analytics.copy_files_to_redis()
+        for days_ago, query in ((100, "old"), (90, "on-the-cutoff"), (1, "fresh")):
+            stamp = (NOW - timedelta(days=days_ago)).isoformat()
+            analytics._append(self.queries, {"timestamp": stamp, "query": query})
         self.assertEqual(analytics.prune_old_entries(self.queries, 0, now=NOW), 0)
         self.assertEqual(analytics.prune_old_entries(self.queries, 90, now=NOW), 1)
         kept = [json.loads(x)["query"] for x in analytics.read_log(self.queries).splitlines()]
         self.assertEqual(kept, ["on-the-cutoff", "fresh"])
 
-    def test_the_copy_is_complete_repeatable_and_leaves_the_files(self) -> None:
-        text = "\n".join([line(3, "a"), line(2, "b"), "not json at all", ""]) + "\n"
-        self.queries.write_text(text)
-        expected = {self.queries.stem: "3 of 3"}
 
-        self.assertEqual(analytics.copy_files_to_redis(), expected)
-        analytics.log_query("s1", "written after the copy", "r")
-        self.assertEqual(analytics.copy_files_to_redis(), expected)
-
-        lines = analytics.read_log(self.queries).splitlines()
-        self.assertEqual(len(lines), 4)
-        self.assertIn("not json at all", lines)  # undated lines are kept
-        self.assertEqual(self.queries.read_text(), text)
-
-
-class TestWithoutTheVolume(unittest.TestCase):
+class TestWithoutAStore(unittest.TestCase):
     def test_the_app_starts_when_the_log_folder_cannot_be_made(self) -> None:
-        # ANALYTICS_DIR may still name the mount after the volume is detached,
-        # and the app user cannot create folders at the root of the disk.
+        # In production ANALYTICS_DIR may name a folder that does not exist and
+        # that the app user cannot create.
         result = subprocess.run(
             [sys.executable, "-c", "import analytics.analytics"],
             env={**os.environ, "ANALYTICS_DIR": "/dev/null/analytics"},
@@ -128,20 +107,19 @@ class TestWithoutTheVolume(unittest.TestCase):
         self.assertIn("Failed to log query", logs.output[0])
 
 
-class TestUpkeep(unittest.TestCase):
+class TestRetentionLoop(unittest.TestCase):
     def test_failures_are_logged_and_the_daily_loop_goes_on(self) -> None:
         sleep = AsyncMock(side_effect=[None, asyncio.CancelledError])
         down = redis.ConnectionError("redis is down")
         with (
-            patch.object(app_main, "copy_files_to_redis", side_effect=down),
             patch.object(app_main, "prune_analytics", side_effect=down) as prune,
             patch.object(app_main.asyncio, "sleep", sleep),
             self.assertLogs("app.main", "WARNING") as logs,
             self.assertRaises(asyncio.CancelledError),
         ):
-            asyncio.run(app_main._analytics_upkeep(90))
+            asyncio.run(app_main._retention_loop(90))
         self.assertEqual(prune.call_count, 2)
-        self.assertEqual(len(logs.output), 3)
+        self.assertEqual(len(logs.output), 2)
 
 
 if __name__ == "__main__":

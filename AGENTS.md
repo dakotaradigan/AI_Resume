@@ -212,7 +212,7 @@ Security and privacy:
 - Per-IP limits are only as good as `CLIENT_IP_HEADER`. Trust a header only after `GET /admin/client-ip` shows that the proxy sets it to the visitor's address and replaces a value the caller sent.
 - Refund budget units only for failures on our side (upstream errors, rejected input). A client disconnect keeps them spent: the model call is already billed.
 - Operational log lines carry fixed codes and hashed ids (`anonymize_session_id`), never visitor text, the admin token, or a live visitor id. Admin audit lines are the one place a raw client IP is logged. Refusals log `reason=<code>` through `chat_service.log_refusal`.
-- The container starts as root only long enough for `docker-entrypoint.sh` to hand the analytics volume to `appuser`, then drops for good (`setpriv --no-new-privs`). Keep Railway's Custom Start Command empty: it replaces that entrypoint.
+- The container starts as root only long enough for `docker-entrypoint.sh` to drop to `appuser` for good (`setpriv --no-new-privs`). Keep Railway's Custom Start Command empty: it replaces that entrypoint.
 - Shutdown budget: the Dockerfile's `--timeout-graceful-shutdown` (10 s for answers in progress) plus the 2 s span flush must stay under `drainingSeconds` in `railway.json` (15 s), Railway's wait before a hard kill.
 - Key stored conversation data by visitor identity plus session id (`chat_service.visitor_session_key`), never by the client's session id alone.
 - Keep dependencies current, especially FastAPI, Starlette, and multipart/form parsing packages.

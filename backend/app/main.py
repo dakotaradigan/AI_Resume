@@ -9,7 +9,7 @@ import os
 import pwd
 from pathlib import Path
 
-from analytics.analytics import copy_files_to_redis, prune_analytics
+from analytics.analytics import prune_analytics
 from fastapi import FastAPI
 from starlette.routing import Route as StarletteRoute
 from starlette.staticfiles import StaticFiles
@@ -48,18 +48,6 @@ async def _retention_loop(retention_days: int) -> None:
             if any(dropped.values()):
                 logger.info("Analytics retention (%d days): dropped %s", retention_days, dropped)
         await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
-
-
-async def _analytics_upkeep(retention_days: int) -> None:
-    """Bring over the logs from the old volume, then keep the window."""
-    try:
-        copied = await asyncio.to_thread(copy_files_to_redis)
-    except Exception as exc:
-        logger.warning("Copying the analytics files to Redis failed: %s", exc)
-    else:
-        if copied:
-            logger.info("Analytics files copied to Redis: %s", copied)
-    await _retention_loop(retention_days)
 
 
 def _log_process_user() -> None:
@@ -156,13 +144,13 @@ def build_app() -> FastAPI:
         # The MCP session manager requires a running lifespan; the retention
         # task and the session store are stopped on shutdown.
         _log_process_user()
-        upkeep = asyncio.create_task(_analytics_upkeep(settings.analytics_retention_days))
+        retention = asyncio.create_task(_retention_loop(settings.analytics_retention_days))
         async with mcp_server.session_manager.run():
             yield
         try:
-            upkeep.cancel()
+            retention.cancel()
             with contextlib.suppress(asyncio.CancelledError):
-                await upkeep
+                await retention
             await get_session_store().close()
         finally:
             # Last, so the spans of the final requests are all queued. The
