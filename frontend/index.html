@@ -69,10 +69,10 @@
             </button>
           </div>
           <div id="ask-chips" class="ask-chips">
+            <button class="chip chip--primary" type="button" aria-haspopup="dialog" data-sample-graph>See my fit graph</button>
             <button class="chip" type="button" data-action="upload">Upload a JD</button>
             <button class="chip" type="button" data-question="What's Dakota's background?">Dakota's background</button>
             <button class="chip" type="button" data-question="Tell me about Dakota's AI projects">AI projects</button>
-            <button id="hero-sample" class="chip" type="button" aria-haspopup="dialog" hidden>Sample heat map</button>
           </div>
         </form>
       </div>
@@ -85,6 +85,21 @@
   </section>
 
   <div class="page">
+    <!-- The sample fit graph, live: the first thing under the hero. -->
+    <section id="fit" class="home-section" aria-labelledby="fit-title">
+      <div class="home-section-head">
+        <h2 id="fit-title" class="section-title">See how I fit a role</h2>
+        <p class="section-sub">Each line runs from something a job asks for to the work behind it. This is a sample role. Bring yours, and get your own graph.</p>
+      </div>
+      <button class="fit-feature" type="button" aria-haspopup="dialog" aria-label="Open the sample fit graph" data-sample-graph>
+        <span id="fit-picture" class="fit-feature-picture"></span>
+      </button>
+      <div class="fit-feature-actions">
+        <button class="chip chip--primary" type="button" aria-haspopup="dialog" data-sample-graph>Explore the graph</button>
+        <button class="chip" type="button" data-explore="jd">Map your own role</button>
+      </div>
+    </section>
+
     <!-- What I bring: four pillars, separated by spacing rather than rules or cards. -->
     <section id="what" class="home-section" aria-labelledby="what-title">
       <h2 id="what-title" class="section-title">What I bring</h2>
@@ -122,7 +137,7 @@
         </button>
         <button class="interface-card" type="button" data-explore="jd">
           <h3 class="interface-title">Compare a role</h3>
-          <p class="interface-text">Upload a JD for a visual heat map, a fit graph you can share, and a written fit analysis: strengths, honest gaps, and interview questions.</p>
+          <p class="interface-text">Upload a JD for a fit graph you can share, a visual heat map, and a written fit analysis: strengths, honest gaps, and interview questions.</p>
           <span class="interface-go" aria-hidden="true">Upload a JD &rarr;</span>
         </button>
         <a class="interface-card" href="#mcp">
@@ -248,7 +263,7 @@
         <div id="step-announcer" class="sr-only" role="status" aria-live="polite"></div>
         <div id="suggestions" class="chat-suggestions">
           <div class="chips">
-            <button class="chip" type="button" data-action="upload">Upload a JD for a heat map</button>
+            <button class="chip" type="button" data-action="upload">Upload a JD for a fit graph</button>
             <button class="chip" type="button">What's Dakota's background?</button>
             <button class="chip" type="button">Tell me about Dakota's AI projects</button>
             <button class="chip" type="button">What can Dakota do for my company?</button>

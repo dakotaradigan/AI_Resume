@@ -556,8 +556,10 @@ summary:focus-visible,
   white-space: nowrap;
 }
 
-.ask-chips .chip:not([hidden]) + .chip:not([hidden]) { border-left: 1px solid rgba(27, 43, 69, 0.25); }
+.ask-chips .chip:not(.chip--primary) + .chip { border-left: 1px solid rgba(27, 43, 69, 0.25); }
 .ask-chips .chip:hover { text-decoration-color: var(--ink); }
+/* The one filled link: the graph is what to open first. */
+.ask-chips .chip--primary { margin-right: 8px; border-radius: 999px; background: var(--ink); color: #ffffff; text-decoration: none; }
 
 .poster-captions {
   display: flex;
@@ -1365,6 +1367,26 @@ body.chat-open { overflow: hidden; }
 
 .home-link:hover { color: var(--link-hover); text-decoration: underline; text-underline-offset: 4px; }
 
+/* The sample fit graph, live. It is one big button: the graph inside takes no
+   touches, so a finger on it still scrolls the page. */
+.fit-feature {
+  display: block;
+  width: 100%;
+  height: clamp(340px, 42vw, 520px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 6px;
+  background: var(--card);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.fit-feature:hover { box-shadow: var(--shadow-sun); transform: translateY(-2px); }
+.fit-feature-picture { display: block; height: 100%; pointer-events: none; }
+.fit-feature-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.fit-feature-actions .chip { min-height: 44px; padding-inline: 20px; font-size: 14px; }
+
 /* What I do: four columns, separated by spacing. */
 .pillars-grid {
   display: grid;
@@ -2127,7 +2149,7 @@ body.chat-open { overflow: hidden; }
 .fit-graph-card .fit-graph-text { margin: 0; font-size: 14px; line-height: 1.5; }
 .fit-graph-link { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px 4px 13px; border: 1px solid var(--hairline-strong); border-radius: 999px; background: #ffffff; }
 .fit-graph-url { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-.fit-graph-card a.chip--primary { justify-content: center; color: #ffffff; text-align: center; text-decoration: none; }
+.msg.bot .fit-graph-card a.chip--primary { justify-content: center; color: #ffffff; text-align: center; text-decoration: none; }
 .fit-graph-card .fit-graph-note { margin: 0; color: var(--label); font-size: 12.5px; line-height: 1.45; }
 .fit-graph-card[aria-busy] :is(.fit-graph-picture, .chip) { opacity: 0.45; cursor: default; }
 @media (min-width: 700px) {
@@ -3044,10 +3066,11 @@ body.chat-open { overflow: hidden; }
     font-size: 12px;
     letter-spacing: 0.14em;
   }
+  .ask-chips .chip--primary { justify-self: start; margin: 8px 0 2px; padding: 0 16px; }
   .poster-captions { gap: 12px; padding-top: 14px; }
   .hero-tagline,
   .poster-place { font-size: 12px; letter-spacing: 0.18em; line-height: 1.6; }
-  .ask-chips .chip:not([hidden]) + .chip:not([hidden]) { border-left: 0; }
+  .ask-chips .chip:not(.chip--primary) + .chip { border-left: 0; }
   /* The open chat is a sheet from the bottom with the page peeking above. */
   .chat-panel {
     width: 100%;
@@ -3118,6 +3141,7 @@ body.chat-open { overflow: hidden; }
   .interface-card,
   .interface-go,
   .footer-link-row { transition: none; }
-  .interface-card:hover { transform: none; }
+  .interface-card:hover,
+  .fit-feature:hover { transform: none; }
   .status-step { opacity: 1; transform: none; }
 }
