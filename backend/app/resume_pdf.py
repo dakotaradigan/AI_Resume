@@ -70,7 +70,11 @@ def render_resume_pdf() -> bytes:
     )
     role_style = ParagraphStyle(
         "role", fontName="Helvetica-Bold", fontSize=10, leading=13,
-        textColor=colors.HexColor(_PDF_TEXT), spaceBefore=4,
+        textColor=colors.HexColor(_PDF_TEXT), spaceBefore=3,
+    )
+    employer_style = ParagraphStyle(
+        "employer", parent=role_style, textColor=colors.HexColor(_PDF_ACCENT),
+        keepWithNext=1,
     )
     body_style = ParagraphStyle(
         "body", fontName="Helvetica", fontSize=9, leading=12,
@@ -108,10 +112,16 @@ def render_resume_pdf() -> bytes:
         story.append(Paragraph(esc(personal["summary"]), body_style))
 
     section("Experience")
+    employer = None
     for job in data.get("experience", []):
+        # Name each employer once, above its roles: on every role line, a long
+        # employer name wraps and pushes the resume onto a third page.
+        if job.get("company") != employer:
+            employer = job.get("company")
+            story.append(Paragraph(esc(employer or ""), employer_style))
         story.append(
             Paragraph(
-                f"{esc(job.get('role', ''))} — {esc(job.get('company', ''))}"
+                f"{esc(job.get('role', ''))}"
                 f" <font color='{_PDF_MUTED}' size='8.5'>({esc(job.get('duration', ''))})</font>",
                 role_style,
             )
