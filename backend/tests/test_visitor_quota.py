@@ -91,6 +91,7 @@ class TestVisitorCookie(VisitorQuotaTestCase):
             self.assertRegex(minted, r"^[0-9a-f-]{36}\.[0-9a-f]{32}$")
 
             # A tampered, non-UUID cookie is replaced with a fresh mint.
+            client.cookies.clear()  # set() alone would send the minted one too
             client.cookies.set(COOKIE, "totally-not-a-uuid")
             third = self.chat(client, "s1")
             replaced = third.cookies.get(COOKIE)
@@ -102,6 +103,7 @@ class TestVisitorCookie(VisitorQuotaTestCase):
             # visitors.
             unsigned = minted.split(".")[0]
             for forged in (unsigned, unsigned + "." + "0" * 32):
+                client.cookies.clear()
                 client.cookies.set(COOKIE, forged)
                 again = self.chat(client, "s1").cookies.get(COOKIE)
                 self.assertTrue(again)

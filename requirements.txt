@@ -15,6 +15,7 @@ anyio==4.16.0
     #   anthropic
     #   fastapi
     #   httpx
+    #   httpx2
     #   mcp
     #   openai
     #   sse-starlette
@@ -58,6 +59,7 @@ grpcio-tools==1.86.1
 h11==0.16.0
     # via
     #   httpcore
+    #   httpcore2
     #   uvicorn
 h2==4.4.1
     # via httpx
@@ -65,16 +67,17 @@ hpack==4.2.0
     # via h2
 httpcore==1.0.9
     # via httpx
+httpcore2==2.18.1
+    # via httpx2
 httptools==0.9.0
     # via uvicorn
 httpx==0.29.0
     # via
     #   -r requirements.in
     #   anthropic
-    #   mcp
     #   openai
     #   qdrant-client
-httpx-sse==0.4.3
+httpx2==2.18.1
     # via mcp
 hyperframe==6.2.1
     # via h2
@@ -82,6 +85,7 @@ idna==3.22
     # via
     #   anyio
     #   httpx
+    #   httpx2
     #   requests
 jiter==0.21.0
     # via
@@ -91,8 +95,10 @@ jsonschema==4.26.0
     # via mcp
 jsonschema-specifications==2025.9.1
     # via jsonschema
-mcp==1.30.0
+mcp==2.4.1
     # via -r requirements.in
+mcp-types==2.4.1
+    # via mcp
 numpy==2.5.5
     # via qdrant-client
 openai==1.109.1
@@ -100,6 +106,7 @@ openai==1.109.1
 opentelemetry-api==1.46.2
     # via
     #   fastapi
+    #   mcp
     #   opentelemetry-exporter-http-transport
     #   opentelemetry-exporter-otlp-proto-http
     #   opentelemetry-instrumentation
@@ -152,19 +159,16 @@ pydantic==2.14.4
     #   anthropic
     #   fastapi
     #   mcp
+    #   mcp-types
     #   openai
-    #   pydantic-settings
     #   qdrant-client
 pydantic-core==2.50.5
     # via pydantic
-pydantic-settings==2.16.4
-    # via mcp
 pyjwt==2.15.1
     # via mcp
 python-dotenv==1.2.4
     # via
     #   -r requirements.in
-    #   pydantic-settings
     #   uvicorn
 python-multipart==0.0.37
     # via mcp
@@ -203,13 +207,19 @@ tenacity==8.2.3
     # via -r requirements.in
 tqdm==4.70.2
     # via openai
+truststore==0.10.5
+    # via
+    #   httpcore2
+    #   httpx2
 typing-extensions==4.16.0
     # via
     #   anthropic
     #   anyio
     #   fastapi
     #   grpcio
+    #   httpx2
     #   mcp
+    #   mcp-types
     #   openai
     #   opentelemetry-api
     #   opentelemetry-exporter-otlp-proto-http
@@ -217,7 +227,6 @@ typing-extensions==4.16.0
     #   opentelemetry-semantic-conventions
     #   pydantic
     #   pydantic-core
-    #   pydantic-settings
     #   referencing
     #   starlette
     #   typing-inspection
@@ -226,7 +235,6 @@ typing-inspection==0.4.5
     #   fastapi
     #   mcp
     #   pydantic
-    #   pydantic-settings
 urllib3==2.8.1
     # via
     #   qdrant-client

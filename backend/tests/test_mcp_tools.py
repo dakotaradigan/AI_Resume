@@ -23,6 +23,7 @@ from app import jd_service, mcp_server, session_store
 from app.chat_service import UNEXPECTED_ERROR_MESSAGE
 from app.constants import CHAT_LIMIT_MESSAGE, GENERIC_CHAT_ERROR, JD_LIMIT_MESSAGE, JD_SENTINEL
 from app.mcp_server import mcp_visitor_id
+from mcp_types import CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY
 
 from tests.test_chat_stream import (
     ChatStreamTestCase,
@@ -34,6 +35,7 @@ from tests.test_chat_stream import (
 from tests.test_jd_match import REALISTIC_JD
 
 MCP_HEADERS = {"Accept": "application/json, text/event-stream"}
+CLIENT_INFO = {"name": "test-client", "version": "9.9"}
 REPLY = "A helpful reply about Dakota."
 ANALYSIS = "## Strong Matches\n- Shipped LLM products"
 
@@ -48,12 +50,29 @@ def rpc(client, method: str, params: dict | None = None, *, req_id: int = 1, ip:
     return client.post("/mcp", headers=headers, json=body)
 
 
+def new_protocol(method: str, params: dict | None = None, *, version: str = "2026-07-28") -> dict:
+    """The headers and body of a request from an MCP 2026-07-28 client. It
+    never sends initialize: each request says who sent it and in which version."""
+    params = {**(params or {}), "_meta": {
+        PROTOCOL_VERSION_META_KEY: version,
+        CLIENT_CAPABILITIES_META_KEY: {},
+        CLIENT_INFO_META_KEY: CLIENT_INFO,
+    }}
+    headers = {**MCP_HEADERS, "MCP-Protocol-Version": version, "Mcp-Method": method}
+    if "name" in params:
+        headers["Mcp-Name"] = params["name"]
+    return {"headers": headers, "json": {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}}
+
+
 def mcp_call(client, tool: str, arguments: dict, **kwargs):
     return rpc(client, "tools/call", {"name": tool, "arguments": arguments}, **kwargs)
 
 
 def rpc_result(response) -> dict:
     assert response.status_code == 200, response.text
+    # Plain JSON for a 2026-07-28 client, an event stream for older ones.
+    if response.headers["content-type"] == "application/json":
+        return response.json()["result"]
     # The MCP SDK's SSE writer uses \r\n line endings.
     for event, data in parse_sse(response.text.replace("\r\n", "\n")):
         if event == "message" and "result" in data:
@@ -103,6 +122,41 @@ class TestToolSurface(McpTestCase):
             with self.subTest(tool=tool["name"]):
                 self.assertTrue(tool.get("title"))
                 self.assertIs(tool["annotations"]["readOnlyHint"], True)
+
+
+class TestNewProtocol(McpTestCase):
+    """A 2026-07-28 client is served as is, under the limits of any other."""
+
+    def _call(self, client, tool: str, arguments: dict):
+        request = new_protocol("tools/call", {"name": tool, "arguments": arguments})
+        request["headers"]["X-Forwarded-For"] = "203.0.113.9"
+        return client.post("/mcp", **request)
+
+    def test_discover_and_the_same_tools(self) -> None:
+        with self.build_client(make_settings()) as client:
+            found = rpc_result(client.post("/mcp", **new_protocol("server/discover")))
+            new = rpc_result(client.post("/mcp", **new_protocol("tools/list")))
+            old = rpc_result(rpc(client, "tools/list"))
+        self.assertIn("2026-07-28", found["supportedVersions"])
+        self.assertEqual(new["tools"], old["tools"])
+
+    def test_both_protocols_spend_one_free_quota(self) -> None:
+        with self.build_client(self.trusted(free_chat_limit=1)) as client:
+            self.assertEqual(tool_json(self._call(client, "ask", {"question": "Hello?"}))["reply"], REPLY)
+            refused = (
+                self._call(client, "ask", {"question": "Again?"}),
+                mcp_call(client, "ask", {"question": "Again?"}, ip="203.0.113.9"),
+            )
+        for response in refused:
+            is_error, text = tool_result(response)
+            self.assertTrue(is_error)
+            self.assertTrue(text.endswith(CHAT_LIMIT_MESSAGE), text)
+
+    def test_nothing_to_subscribe_to(self) -> None:
+        # Each subscription would hold a stream open on a public server.
+        with self.build_client(make_settings()) as client:
+            response = client.post("/mcp", **new_protocol("subscriptions/listen", {"notifications": {}}))
+        self.assertEqual(response.status_code, 404)
 
 
 class TestOriginCheck(McpTestCase):
@@ -227,7 +281,7 @@ class TestAsk(McpTestCase):
         with self.build_client(make_settings()) as client:
             is_error, text = tool_result(mcp_call(client, "ask", {"question": "   "}))
             self.assertTrue(is_error)
-            # FastMCP prefixes tool errors with "Error executing tool <name>:".
+            # The SDK prefixes tool errors with "Error executing tool <name>:".
             self.assertTrue(text.endswith("Message cannot be empty."), text)
 
             FakeAnthropic.messages_api = FakeStreamingMessages(["x"], router_raises=True)

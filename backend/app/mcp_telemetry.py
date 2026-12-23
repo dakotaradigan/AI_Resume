@@ -9,9 +9,9 @@ No visitor content: tool arguments, the raw client IP and the raw session id
 stay out. A caller controls its own name, version, User-Agent, method and
 tool name, so those are cleaned and capped first.
 
-The server is stateless (build_mcp_server), so it keeps no session to tie a
-later request to its initialize: the client's name is on initialize, and on
-any request that carries it in _meta, as MCP 2026-07-28 clients do.
+The server keeps no session (build_mcp_http_app), so nothing ties a later
+request to its initialize. An MCP 2026-07-28 client names itself in every
+request's _meta; an older one is named on its initialize only.
 """
 
 from __future__ import annotations
@@ -23,6 +23,16 @@ import re
 from typing import Any
 
 from analytics.analytics import anonymize_session_id
+from mcp_types import CLIENT_INFO_META_KEY
+from mcp_types.jsonrpc import (
+    HEADER_MISMATCH,
+    INVALID_PARAMS,
+    INVALID_REQUEST,
+    METHOD_NOT_FOUND,
+    MISSING_REQUIRED_CLIENT_CAPABILITY,
+    PARSE_ERROR,
+    UNSUPPORTED_PROTOCOL_VERSION,
+)
 from opentelemetry import trace
 from opentelemetry.trace import Span
 from starlette.requests import Request
@@ -37,7 +47,6 @@ MCP_PATH = "/mcp"
 # Marks the owner's own test traffic. This name because claude.ai only lets a
 # connector send header names from its approved list, and this one is on it.
 OWNER_HEADER = "x-auth-token"
-CLIENT_INFO_META_KEY = "io.modelcontextprotocol/clientInfo"
 MAX_CLIENT_TEXT_CHARS = 100
 
 # The shape of an MCP method or tool name. A sentence never matches, so text
@@ -45,21 +54,22 @@ MAX_CLIENT_TEXT_CHARS = 100
 _IDENTIFIER_RE = re.compile(r"[A-Za-z0-9_./-]{1,100}")
 
 # Fixed codes only. The SDK's own message can quote the request back, so it
-# is matched here and never recorded.
-_BAD_REQUEST_REASONS = (
-    ("Parse error", "invalid_json"),
-    ("Validation error", "invalid_jsonrpc"),
-    ("Bad Request: Unsupported protocol version", "unsupported_protocol_version"),
-    ("Bad Request: Missing session ID", "missing_session"),
-    ("Invalid Content-Type header", "unsupported_media_type"),
-)
+# is never recorded.
 _STATUS_REASONS = {
     403: "origin_not_allowed",
-    404: "session_not_found",
     405: "method_not_allowed",
     406: "not_acceptable",
     413: "body_too_large",
-    415: "unsupported_media_type",
+}
+# 400 and 404 have several causes, told apart by the JSON-RPC error code.
+_RPC_ERROR_REASONS = {
+    PARSE_ERROR: "invalid_json",
+    INVALID_REQUEST: "invalid_jsonrpc",
+    INVALID_PARAMS: "invalid_params",
+    METHOD_NOT_FOUND: "method_not_found",
+    HEADER_MISMATCH: "header_mismatch",
+    MISSING_REQUIRED_CLIENT_CAPABILITY: "missing_client_capability",
+    UNSUPPORTED_PROTOCOL_VERSION: "unsupported_protocol_version",
 }
 
 
@@ -92,14 +102,16 @@ def _identifier(value: Any) -> str:
 
 
 def _error_reason(status: int, response_body: bytes) -> str:
-    if status == 400:
-        error = _as_dict(_json_object(response_body).get("error"))
-        # One of the SDK's checks answers in plain text, the rest in JSON-RPC.
-        message = str(error.get("message") or response_body.decode("utf-8", "replace"))
-        for prefix, reason in _BAD_REQUEST_REASONS:
-            if message.startswith(prefix):
-                return reason
-    return _STATUS_REASONS.get(status, f"http_{status}")
+    if status in _STATUS_REASONS:
+        return _STATUS_REASONS[status]
+    # Two of the SDK's 400s are not JSON-RPC: an empty one, sent for form's
+    # sake to a caller that hung up, and its Content-Type check.
+    if status == 400 and not response_body:
+        return "client_disconnected"
+    if response_body == b"Invalid Content-Type header":
+        return "unsupported_media_type"
+    code = _as_dict(_json_object(response_body).get("error")).get("code")
+    return _RPC_ERROR_REASONS.get(code, f"http_{status}")
 
 
 def _record_request(

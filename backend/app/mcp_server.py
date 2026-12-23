@@ -26,10 +26,11 @@ server to reject a request whose Origin header is present and not its own
 (403), so a web page in a visitor's browser cannot drive the tools; clients
 that send no Origin (Claude, Claude Code, agents) are unaffected.
 
-Error posture: FastMCP sends str(exception) to the client, so every tool
-runs behind _run_tool, which passes through guardrail refusals (their
-detail strings are visitor-facing) and replaces everything else with the
-generic strings the web routes use.
+Error posture: the MCP SDK sends a ToolError's message to the client and
+hides every other exception's, so every tool runs behind _run_tool, which
+turns guardrail refusals into a ToolError (their detail strings are
+visitor-facing) and replaces everything else with the generic strings the
+web routes use.
 """
 
 from __future__ import annotations
@@ -42,8 +43,13 @@ from typing import Any, Awaitable, Callable
 
 from fastapi import HTTPException
 from fastapi.responses import JSONResponse, RedirectResponse
+from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
+from mcp_types import ToolAnnotations
 from opentelemetry import trace
 from pydantic import ValidationError
+from starlette.applications import Starlette
 from starlette.requests import Request
 
 from app.chat_service import UNEXPECTED_ERROR_MESSAGE, run_json_chat_turn
@@ -71,7 +77,7 @@ logger = logging.getLogger(__name__)
 _current_scope: ContextVar[dict | None] = ContextVar("mcp_current_scope", default=None)
 
 
-class _SafeToolError(ValueError):
+class _SafeToolError(ToolError):
     """A tool error whose message is visitor-facing by construction."""
 
 
@@ -188,15 +194,16 @@ async def _analyze_fit_impl(job_description: str, session_id: str | None) -> dic
     return result
 
 
-def build_mcp_server():
-    """FastMCP server with three read-only tools: get_resume (data-only),
+def build_mcp_server() -> MCPServer:
+    """MCP server with three read-only tools: get_resume (data-only),
     ask, and analyze_fit (both guarded and metered like the page)."""
-    from mcp.server.fastmcp import FastMCP
-    from mcp.server.transport_security import TransportSecuritySettings
-    from mcp.types import ToolAnnotations
+    # At INFO the SDK logs an unknown tool's name as the caller sent it, and
+    # log lines here carry no visitor text.
+    logging.getLogger("mcp.server.mcpserver").setLevel(logging.WARNING)
 
-    server = FastMCP(
+    server = MCPServer(
         "dakota-resume",
+        version="1.0.0",
         instructions=(
             "Dakota Radigan's resume agent. Call get_resume for the full "
             "structured resume JSON (experience, projects, skills, education, "
@@ -205,25 +212,21 @@ def build_mcp_server():
             "both are rate-limited and quota-bound exactly like the web page. "
             "Pass the returned session_id back to continue a conversation."
         ),
-        stateless_http=True,
+        # The tools never change while the server runs, so a client has
+        # nothing to subscribe to, and each subscription holds a stream open.
+        subscriptions=False,
     )
-    # The sub-app is mounted at /mcp by the parent app; serve at its root.
-    server.settings.streamable_http_path = "/"
-    # The SDK's DNS-rebinding protection rejects any Host not on its
-    # allowlist (default: localhost only) with 421, including the real
-    # domain. This server is public, unauthenticated, and guarded per call,
-    # so rebinding protection defends nothing; disable it rather than chase
-    # the domain list.
-    server.settings.transport_security = TransportSecuritySettings(
-        enable_dns_rebinding_protection=False
-    )
+    # The SDK's own tracing, first in the list by its docs. Its span carries
+    # gen_ai.* attributes, so Datadog LLM Observability would show every tool
+    # call twice: once from it and once from _run_tool's execute_tool span.
+    del server.middleware[0]
 
     # No tool changes anything the caller owns (ask and analyze_fit spend
     # server-side quota, which is not caller data), so all three are
     # read-only. Clients such as Claude use the hint to group the tools and
     # skip a confirmation prompt per call. openWorldHint=False: the domain
     # is this resume, not outside systems reached on the caller's behalf.
-    read_only = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+    read_only = ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
     @server.tool(title="Get resume", annotations=read_only)
     async def get_resume() -> dict:
@@ -258,6 +261,24 @@ def build_mcp_server():
         )
 
     return server
+
+
+def build_mcp_http_app(server: MCPServer) -> Starlette:
+    """The Starlette app that serves `server`. It keeps no session: every
+    request stands alone, as MCP 2026-07-28 has it, for older clients too."""
+    return server.streamable_http_app(
+        # The parent app serves this at /mcp; serve at its root.
+        streamable_http_path="/",
+        stateless_http=True,
+        # The SDK's DNS-rebinding protection rejects any Host not on its
+        # allowlist (default: localhost only) with 421, including the real
+        # domain. This server is public, unauthenticated, and guarded per
+        # call, so rebinding protection defends nothing; disable it rather
+        # than chase the domain list.
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=False
+        ),
+    )
 
 
 def _origin_allowed(scope: dict) -> bool:
