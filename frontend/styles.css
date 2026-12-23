@@ -2119,6 +2119,22 @@ body.chat-open { overflow: hidden; }
   text-wrap: pretty;
 }
 
+/* ===== Fit graph link (on top of a fit analysis) ===== */
+.fit-graph-card { margin: 12px 0 18px; overflow: hidden; border: 1px solid var(--hairline); border-radius: 16px; background: var(--card, #fffdf8); }
+.fit-graph-picture { display: block; aspect-ratio: 16 / 9; background: #f3efe8 url("./fit-card.webp") center / cover no-repeat; }
+.fit-graph-body { display: grid; gap: 9px; align-content: start; padding: 15px 16px; }
+.fit-graph-card .fit-graph-title { margin: 0; color: var(--ink); font: 700 15px/1.3 var(--font-poster); letter-spacing: 0.14em; text-transform: uppercase; }
+.fit-graph-card .fit-graph-text { margin: 0; font-size: 14px; line-height: 1.5; }
+.fit-graph-link { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px 4px 13px; border: 1px solid var(--hairline-strong); border-radius: 999px; background: #ffffff; }
+.fit-graph-url { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.fit-graph-card a.chip--primary { justify-content: center; color: #ffffff; text-align: center; text-decoration: none; }
+.fit-graph-card .fit-graph-note { margin: 0; color: var(--label); font-size: 12.5px; line-height: 1.45; }
+.fit-graph-card[aria-busy] :is(.fit-graph-picture, .chip) { opacity: 0.45; cursor: default; }
+@media (min-width: 700px) {
+  .fit-graph-card { display: grid; grid-template-columns: 1fr 1fr; }
+  .fit-graph-picture { aspect-ratio: auto; }
+}
+
 /* ===== Heat map dialog =====
    The job description itself, one row per line. A requirement line is a
    button: a wash of the evidence hue behind ink-coloured text, the legend's

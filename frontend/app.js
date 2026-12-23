@@ -1272,6 +1272,7 @@ async function streamChat(url, body, handlers, { signal } = {}) {
     else if (eventName === "delta") handlers.onDelta?.(data);
     else if (eventName === "done") handlers.onDone?.(data);
     else if (eventName === "fitmap") handlers.onFitMap?.(data);
+    else if (eventName === "fitgraph") handlers.onFitGraph?.(data);
     else if (eventName === "error") handlers.onError?.(data);
   };
 
@@ -2478,6 +2479,51 @@ function buildJDMailto() {
   return `mailto:${getContactEmail()}?subject=${encodeURIComponent(subject)}`;
 }
 
+/** The link to this analysis's fit graph. The card takes its place while the
+ * graph is still being scored, so the text below never jumps when it comes. */
+function fitGraphCard() {
+  const url = el("span", { class: "fit-graph-url", text: "Making your link…" });
+  const picture = el("a", { class: "fit-graph-picture", tabindex: "-1", "aria-hidden": "true" });
+  const open = el("a", { class: "chip chip--primary", role: "link", "aria-disabled": "true", text: "Open fit graph" });
+  let link = "";
+  const copy = makeCopyButton("Copy", () => link, "Fit graph link copied");
+  copy.disabled = true;
+  const title = el("h4", { class: "fit-graph-title", text: "Drawing your fit graph…" });
+  const card = el("section", { class: "fit-graph-card", "aria-label": "Fit graph link", "aria-busy": "true" }, [
+    picture,
+    el("div", { class: "fit-graph-body" }, [
+      title,
+      el("p", { class: "fit-graph-text", text: "Follow each requirement to the work behind it." }),
+      el("div", { class: "fit-graph-link" }, [url, copy]),
+      open,
+      el("p", {
+        class: "fit-graph-note",
+        text: "Anyone with this link can open the graph for 30 days. It keeps the role, the requirements and the scores, not the full job description.",
+      }),
+    ]),
+  ]);
+
+  return {
+    element: card,
+    ready(path) {
+      link = new URL(path, window.location.origin).href;
+      url.textContent = link.replace(/^https?:\/\/(www\.)?/, "");
+      title.textContent = "Your fit graph is ready";
+      for (const anchor of [picture, open]) {
+        // A new tab: leaving this page would cut the analysis off.
+        Object.assign(anchor, { href: link, target: "_blank", rel: "noopener" });
+      }
+      open.removeAttribute("aria-disabled");
+      copy.disabled = false;
+      card.removeAttribute("aria-busy");
+    },
+    /** The analysis is over and no link came. */
+    settle() {
+      if (!link) card.replaceWith(el("p", { class: "fit-map-note", text: "The fit graph could not be drawn this time." }));
+    },
+  };
+}
+
 function renderJDActions(host, openHeat = null) {
   // Only the latest analysis carries live actions — older ones would act
   // on the wrong (current) session state.
@@ -2564,6 +2610,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   // Jev's requirement map arrives on its own event, usually while the prose
   // is still streaming; it is rendered once the analysis is final.
   let fitMapData = null;
+  let graphCard = null;
 
   let accumulated = "";
   let answerDiv = null;
@@ -2605,7 +2652,10 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       { jd_text: jdText, mode, session_id: sessionId },
       {
         onStatus(data) {
-          if (data.stage === "context_load" && data.state === "done") {
+          if (data.stage === "fit_graph") {
+            graphCard = fitGraphCard();
+            streamHost.before(graphCard.element);
+          } else if (data.stage === "context_load" && data.state === "done") {
             steps.addStep("Reviewing the job description...");
           } else if (data.stage === "generation" && data.state === "start") {
             steps.addStep(mode === "brief" ? "Writing screening brief..." : "Writing fit analysis...");
@@ -2615,6 +2665,10 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
           fitMapData = data;
           const count = safeArray(data?.requirements).length;
           steps.addStep(`Jev scored ${count} requirement${count === 1 ? "" : "s"} against the resume`);
+        },
+        onFitGraph(data) {
+          graphCard?.ready(data.path);
+          announceJD("Your fit graph link is ready.");
         },
         onDelta(data) {
           ensureAnswerDiv();
@@ -2701,6 +2755,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       el("p", { class: "jd-error", text: "Something went wrong. Please try again." })
     );
   } finally {
+    graphCard?.settle();
     endStoppableRequest(request);
     jdBusy = false;
     setSending(false);
@@ -3393,8 +3448,9 @@ function heatMatrixPanel(model, dialog) {
 }
 
 /** Open the heat map for a checked model (see fitMapModel). `focusRow`
- * opens it at one requirement; `sampleRole` marks the saved example. */
-function openHeatMap(model, { focusRow = null, sampleRole = "" } = {}) {
+ * opens it at one requirement; `sampleRole` marks the saved example, and
+ * `graphPath` links to its fit graph. */
+function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" } = {}) {
   const dialog = heatMapDialog();
   const { levels, rows } = model;
   const closeButton = el("button", { class: "heat-close", type: "button", text: "Close" });
@@ -3456,6 +3512,9 @@ function openHeatMap(model, { focusRow = null, sampleRole = "" } = {}) {
       text: `${mapped.length} requirements: ${fitTally(mapped, levels)}.` +
         (sampleRole ? " This role is an example; the scores are Jev's real answers for it." : ""),
     }),
+    graphPath
+      ? el("a", { class: "chip heat-graph-link", href: graphPath, target: "_blank", rel: "noopener", text: "Open the fit graph for this role" })
+      : null,
     fitTiles(mapped, levels, (row) => {
       select(0);
       description.reveal(row);
@@ -3492,7 +3551,8 @@ if (heroSample) {
       if (!model || !model.hasHeat) return;
       const sampleRole = String(sample.role || "").trim() || "Sample role";
       heroSample.hidden = false;
-      heroSample.addEventListener("click", () => openHeatMap(model, { sampleRole }));
+      const graphPath = sample.graph ? "/fit/sample" : "";
+      heroSample.addEventListener("click", () => openHeatMap(model, { sampleRole, graphPath }));
     })
     .catch(() => {});
 }

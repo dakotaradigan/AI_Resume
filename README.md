@@ -25,6 +25,7 @@ semantic search, vector databases, production guardrails, and a clean UI — bui
 - Hybrid retrieval: dense vectors + in-process BM25 fused with reciprocal rank fusion, measured against an owner-approved golden dataset
 - Recruiter tools: job-description fit analysis, screening briefs, password-gated PDF download
 - Requirement map: Jev (TypeSafe) scores every requirement in a pasted or uploaded JD against the resume in one typed pass; the page regroups and re-sorts the probabilities without another model call, and draws them as a heat map: a tile per requirement, the description shaded line by line, and a matrix of requirement by part of the resume (a second Jev request). An uploaded PDF is read in the browser (vendored pdf.js), so only its text is sent
+- Fit graph: Jev also scores every requirement against every piece of work on the resume, and the page draws the links as a graph on springs (plain canvas, no library). Each analysis gets its own link for 30 days; it keeps the role, the requirements and the scores, not the job description
 - Open interfaces: `/llms.txt` rendered live from resume data, MCP endpoint with `get_resume` plus `ask` and `analyze_fit`, which run the same guarded, metered pipeline as the page
 - Hardened: strict CSP, signed server-minted HttpOnly visitor quotas, atomic daily budgets, prompt-injection defense, HMAC-anonymized analytics
 - Zero-dependency frontend (custom markdown parser, self-hosted fonts), CI test and security gates (pip-audit, bandit, gitleaks), Docker deploy
