@@ -1,7 +1,7 @@
 # Agentic Benchmark Research System
 ## From Personal PoC to Production Deployment
 
-**The Journey:** Personal project (early 2025) → Production deployment at Parametric Portfolio (Morgan Stanley)
+**The Journey:** Personal project (early 2025) → Production deployment at Parametric (Morgan Stanley Investment Management)
 
 ## What It Does
 This is an agentic system, not a chatbot (internal name: Scout AI). It helps users find the right benchmark and determine benchmark eligibility for client portfolios. The model plans its own steps: it chooses which tools to call and calls them iteratively until it can answer, with guardrails against infinite loops and timeouts. It searches a Pinecone vector database, applies business rules, and works over Salesforce data, so answers come from the system of record instead of email threads and manual searches across multiple sources. Amazon S3 provides storage and DynamoDB is the conversation store. Reduces complex research queries from hours or days to seconds.
