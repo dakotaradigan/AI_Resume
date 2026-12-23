@@ -17,7 +17,7 @@ from starlette.staticfiles import StaticFiles
 from app.config import Settings, get_settings
 from app.llm import warn_on_suspicious_model_ids
 from app.logging_setup import configure_logging
-from app.mcp_server import McpOrBrowser, build_mcp_server
+from app.mcp_server import McpOrBrowser, build_mcp_http_app, build_mcp_server
 from app.mcp_telemetry import McpTelemetryMiddleware
 from app.middleware import install_middleware
 from app.request_context import RequestContextMiddleware
@@ -132,7 +132,7 @@ def _check_boot_requirements(settings: Settings) -> None:
 def build_app() -> FastAPI:
     configure_logging()
     mcp_server = build_mcp_server()
-    mcp_asgi_app = mcp_server.streamable_http_app()
+    mcp_asgi_app = build_mcp_http_app(mcp_server)
 
     @contextlib.asynccontextmanager
     async def lifespan(app: FastAPI):

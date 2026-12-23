@@ -6,8 +6,10 @@ SDK's error messages, or in when FastAPI ends its span, fails here.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -15,15 +17,22 @@ from unittest.mock import patch
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
 
-from app import mcp_telemetry
-from app.mcp_telemetry import CLIENT_INFO_META_KEY, MAX_CLIENT_TEXT_CHARS
+from app import mcp_server, mcp_telemetry
+from app.mcp_telemetry import MAX_CLIENT_TEXT_CHARS
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind
 
-from tests.test_mcp_tools import MCP_HEADERS, REPLY, McpTestCase, tool_json
+from tests.test_mcp_tools import (
+    CLIENT_INFO,
+    MCP_HEADERS,
+    REPLY,
+    McpTestCase,
+    new_protocol,
+    tool_json,
+)
 
 EXPORTER = InMemorySpanExporter()
 IP = "203.0.113.9"
@@ -32,7 +41,7 @@ SESSION_ID = "live-session-id-1234"
 USER_AGENT = "test-agent/1.0"
 HASH_KEY = "caller-hash-key"
 OWNER_TOKEN = "owner-token"
-CLIENT_INFO = {"name": "test-client", "version": "9.9"}
+ASK = {"name": "ask", "arguments": {"question": QUESTION}}
 
 
 def setUpModule() -> None:
@@ -74,7 +83,7 @@ class McpTelemetryTestCase(McpTestCase):
         }, **kwargs)
 
     def ask(self, **kwargs):
-        return self.send("tools/call", {"name": "ask", "arguments": {"question": QUESTION}}, **kwargs)
+        return self.send("tools/call", ASK, **kwargs)
 
 
 class TestCallerAttributes(McpTelemetryTestCase):
@@ -116,10 +125,19 @@ class TestCallerAttributes(McpTelemetryTestCase):
         # Datadog LLM Observability.
         self.assertFalse([key for key in attributes if key.startswith("gen_ai.")])
 
-    def test_client_info_sent_with_a_later_request_is_recorded(self) -> None:
-        _, attributes = self.send("tools/list", {"_meta": {CLIENT_INFO_META_KEY: CLIENT_INFO}})
+    def test_a_new_protocol_client_is_named_on_its_tool_call(self) -> None:
+        response, attributes = self.send(**new_protocol("tools/call", ASK))
+        self.assertEqual(tool_json(response)["reply"], REPLY)
         self.assertEqual(attributes["app.mcp.client_name"], "test-client")
         self.assertEqual(attributes["app.mcp.client_version"], "9.9")
+        self.assertEqual(attributes["app.mcp.tool_name"], "ask")
+        self.assert_caller_recorded(attributes)
+        # One tool span, under the request's: the SDK's own tracing is off.
+        (tool,) = [s for s in EXPORTER.get_finished_spans()
+                   if s.attributes.get("gen_ai.operation.name") == "execute_tool"]
+        self.assertEqual(tool.name, "execute_tool ask")
+        (server,) = [s for s in EXPORTER.get_finished_spans() if s.kind is SpanKind.SERVER]
+        self.assertEqual(tool.parent.span_id, server.context.span_id)
 
     def test_client_text_is_cleaned_and_cut(self) -> None:
         _, attributes = self.initialize(
@@ -180,10 +198,15 @@ class TestErrorReasons(McpTelemetryTestCase):
 
     def test_every_4xx_gets_its_reason(self) -> None:
         json_type = {"Content-Type": "application/json"}
+        mismatch = new_protocol("tools/call", ASK)
+        mismatch["headers"]["Mcp-Name"] = "get_resume"
         cases = {
             "invalid_json": (400, {"content": f'{{"question": "{QUESTION}"', "headers": json_type}),
             "invalid_jsonrpc": (400, {"json": {"question": QUESTION}}),
-            "unsupported_protocol_version": (400, {"headers": {"MCP-Protocol-Version": "2099-01-01"}}),
+            "invalid_params": (400, {"headers": {"MCP-Protocol-Version": "2026-07-28"}}),
+            "header_mismatch": (400, mismatch),
+            "unsupported_protocol_version": (400, new_protocol("tools/list", version="2099-01-01")),
+            "method_not_found": (404, new_protocol("nope")),
             "not_acceptable": (406, {"headers": {"Accept": "application/json"}}),
             "unsupported_media_type": (400, {"content": "hi", "headers": {"Content-Type": "text/plain"}}),
             "body_too_large": (413, {"json": {"question": "x" * 500_000}}),
@@ -197,16 +220,48 @@ class TestErrorReasons(McpTelemetryTestCase):
         self.settings = self.trusted(environment="production")
         self.assert_reason(403, "origin_not_allowed", headers={"Origin": "https://evil.example"})
 
-    def test_a_refused_new_protocol_client_is_still_named(self) -> None:
-        # The SDK stops at 2025-11-25, so a 2026-07-28 client's first try gets
-        # a 400. It names itself in _meta, not in initialize.
+    def test_a_refused_client_is_still_named(self) -> None:
+        # The next protocol version will show up here first.
         attributes = self.assert_reason(
             400, "unsupported_protocol_version",
-            method="server/discover", params={"_meta": {CLIENT_INFO_META_KEY: CLIENT_INFO}},
-            headers={"MCP-Protocol-Version": "2026-07-28"},
+            **new_protocol("server/discover", version="2099-01-01"),
         )
         self.assertEqual(attributes["mcp.method.name"], "server/discover")
         self.assertEqual(attributes["app.mcp.client_name"], "test-client")
+
+    def test_a_caller_that_hangs_up(self) -> None:
+        # The SDK cancels a new-protocol tool call when its caller hangs up.
+        async def never_answers(*_args, **_kwargs):
+            await asyncio.Event().wait()
+
+        request = new_protocol("tools/call", ASK)
+        incoming = [
+            {"type": "http.request", "body": json.dumps(request["json"]).encode()},
+            {"type": "http.disconnect"},
+        ]
+
+        async def receive() -> dict:
+            return incoming.pop(0) if len(incoming) > 1 else incoming[0]
+
+        async def send(_message: dict) -> None:
+            pass
+
+        headers = {**request["headers"], "Content-Type": "application/json"}
+        scope = {
+            "type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1",
+            "method": "POST", "scheme": "http", "path": "/mcp", "raw_path": b"/mcp",
+            "query_string": b"", "root_path": "", "client": (IP, 1), "server": ("testserver", 80),
+            "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()],
+        }
+        EXPORTER.clear()
+        with (
+            patch.object(mcp_server, "run_json_chat_turn", never_answers),
+            self.build_client(self.settings) as client,
+        ):
+            client.portal.call(client.app, scope, receive, send)
+        spans = {span.name: span.attributes for span in EXPORTER.get_finished_spans()}
+        self.assertEqual(spans["POST /mcp"]["app.mcp.error_reason"], "client_disconnected")
+        self.assertEqual(spans["execute_tool ask"]["error.type"], "cancelled")
 
 
 class TestSideChannel(McpTelemetryTestCase):
