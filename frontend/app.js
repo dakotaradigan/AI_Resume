@@ -481,7 +481,7 @@ function composerSubmission(value, mode) {
   if (text.length > CHAT_MAX_CHARS) {
     return {
       kind: "error",
-      error: "Keep chat messages under 2,000 characters. To analyze a job description, choose Upload a JD for a heat map.",
+      error: "Keep chat messages under 2,000 characters. To analyze a job description, choose Upload a JD for a fit graph.",
     };
   }
   return { kind: "chat", text };
@@ -2524,7 +2524,7 @@ function fitGraphCard() {
   };
 }
 
-function renderJDActions(host, openHeat = null) {
+function renderJDActions(host, { openHeat = null, openLabel = "" } = {}) {
   // Only the latest analysis carries live actions — older ones would act
   // on the wrong (current) session state.
   chatLog?.querySelectorAll(".jd-actions:not(.jd-actions--brief)").forEach((n) => n.remove());
@@ -2558,7 +2558,7 @@ function renderJDActions(host, openHeat = null) {
       class: "chip jd-heat-btn",
       type: "button",
       "aria-haspopup": "dialog",
-      text: "Open heat map",
+      text: openLabel,
     });
     heatBtn.addEventListener("click", () => openHeat());
   }
@@ -2731,7 +2731,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       analysisDone = true;
       const fitMap = fitMapData ? renderFitMap(fitMapData, graphPath) : null;
       if (fitMap) msgBody.append(fitMap.section);
-      renderJDActions(msgBody, fitMap?.openHeat);
+      renderJDActions(msgBody, fitMap || {});
       announceJD(fitMap ? "Fit analysis and requirement map ready." : "Fit analysis ready.");
     } else {
       const briefMarkdown = String(finalData.reply || "");
@@ -2943,8 +2943,8 @@ function fitTiles(rows, levels, onPick) {
 }
 
 /** Builds the requirement map. Returns its section and, when the event
- * carried the description's lines, a function that opens the heat map
- * (optionally at one requirement). `graphPath` is the fit graph's address,
+ * carried the description's lines, a function that opens the graph and heat
+ * map (optionally at one requirement), with the label for its button. `graphPath` is the fit graph's address,
  * empty when there is none. */
 function renderFitMap(data, graphPath) {
   const model = fitMapModel(data);
@@ -2968,13 +2968,14 @@ function renderFitMap(data, graphPath) {
   });
   const tools = [sortButton];
   let openHeat = null;
+  const openLabel = graphPath ? "Open graph and heat map" : "Open heat map";
   if (model.hasHeat) {
     openHeat = (focusRow = null) => openHeatMap(model, { focusRow, graphPath });
     const heatButton = el("button", {
       class: "fit-map-tool fit-map-tool--primary",
       type: "button",
       "aria-haspopup": "dialog",
-      text: "Open heat map",
+      text: openLabel,
     });
     heatButton.addEventListener("click", () => openHeat());
     tools.unshift(heatButton);
@@ -3086,7 +3087,7 @@ function renderFitMap(data, graphPath) {
         "experience is missing. Worth asking Dakota directly.",
     })
   );
-  return { section, openHeat };
+  return { section, openHeat, openLabel };
 }
 
 // Resume drawer: tab, close button, backdrop, Escape, focus trap.
@@ -3275,8 +3276,28 @@ function heatDescriptionPanel(model, dialog) {
   };
 }
 
-/** Tab 2: the fit graph behind `path`. It loads the first time the tab opens,
- * into a shadow root, so its styles and this page's stay apart. */
+/** Loads the saved graph behind `path`, and `parts` for it to draw in, into a
+ * shadow root on `host`, so the graph's styles and this page's stay apart. */
+async function loadFitGraph(host, path, parts) {
+  const response = await fetch(`/api${path}`);
+  if (!response.ok) throw new Error(`Fit graph: HTTP ${response.status}`);
+  const data = await response.json();
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+  const styles = el("link", { rel: "stylesheet", href: "./fit.css" });
+  // The graph measures its names, so the styles must be in first.
+  const styled = new Promise((resolve, reject) => {
+    styles.addEventListener("load", resolve);
+    styles.addEventListener("error", reject);
+  });
+  root.replaceChildren(styles, el("div", { id: "page" }, [
+    el("div", { id: "window" }, [el("div", { id: "map" })]),
+    ...parts,
+  ]));
+  await styled;
+  return { root, data };
+}
+
+/** The Graph tab. It loads the first time the tab opens. */
 function heatGraphPanel(path, dialog) {
   const status = el("p", { class: "heat-graph-status", role: "status", text: "Drawing the graph…" });
   const host = el("div", { class: "heat-graph" });
@@ -3287,21 +3308,12 @@ function heatGraphPanel(path, dialog) {
   ]);
 
   async function draw() {
-    const [{ startFitView }, response] = await Promise.all([import("./fit-view.js"), fetch(`/api${path}`)]);
-    if (!response.ok) throw new Error(`Fit graph: HTTP ${response.status}`);
-    const data = await response.json();
-    const root = host.shadowRoot || host.attachShadow({ mode: "open" });
-    const styles = el("link", { rel: "stylesheet", href: "./fit.css" });
-    // The graph measures its names, so the styles must be in first.
-    const styled = new Promise((resolve, reject) => {
-      styles.addEventListener("load", resolve);
-      styles.addEventListener("error", reject);
-    });
-    root.replaceChildren(styles, el("div", { id: "page" }, [
-      el("div", { id: "window" }, [el("div", { id: "map" })]),
-      el("section", { id: "details", "aria-label": "About the graph", "aria-live": "polite" }),
-    ]));
-    await styled;
+    const [{ startFitView }, { root, data }] = await Promise.all([
+      import("./fit-view.js"),
+      loadFitGraph(host, path, [
+        el("section", { id: "details", "aria-label": "About the graph", "aria-live": "polite" }),
+      ]),
+    ]);
     status.remove();
     if (!panel.isConnected || !dialog.open) return;
     const view = startFitView(root, data);
@@ -3323,7 +3335,7 @@ function heatGraphPanel(path, dialog) {
 
 /** Open the heat map for a checked model (see fitMapModel). `focusRow`
  * opens it at one requirement; `sampleRole` marks the saved example, and
- * `graphPath` adds the Graph tab. */
+ * `graphPath` adds the Graph tab, which then opens first. */
 function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" } = {}) {
   const dialog = heatMapDialog();
   const { levels, rows } = model;
@@ -3331,8 +3343,10 @@ function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" }
   closeButton.addEventListener("click", () => dialog.close());
 
   const description = heatDescriptionPanel(model, dialog);
-  const views = [{ label: "Description", view: description }];
-  if (graphPath) views.push({ label: "Graph", view: heatGraphPanel(graphPath, dialog) });
+  const heatMap = { label: "Heat map", view: description };
+  const views = graphPath
+    ? [{ label: "Graph", view: heatGraphPanel(graphPath, dialog) }, heatMap]
+    : [heatMap];
 
   function select(index, { focus = false } = {}) {
     views.forEach((item, i) => {
@@ -3342,7 +3356,7 @@ function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" }
       item.view.panel.hidden = !isSelected;
     });
     // The graph needs the room that the tiles and the summary take.
-    dialog.classList.toggle("is-graph", index > 0);
+    dialog.classList.toggle("is-graph", views[index] !== heatMap);
     views[index].view.onShow?.();
     if (focus) views[index].tab.focus();
   }
@@ -3368,12 +3382,17 @@ function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" }
     });
   });
 
+  function showRow(row) {
+    select(views.indexOf(heatMap));
+    description.reveal(row);
+  }
+
   const mapped = rows.filter((row) => row.line !== null);
   dialog.replaceChildren(
     el("div", { class: "heat-head" }, [
       el("div", { class: "fit-map-heading" }, [
         el("span", { class: "fit-map-kicker" }, [
-          "Heat map",
+          "Job fit",
           sampleRole ? el("span", { class: "heat-sample-badge", text: "Sample role" }) : null,
         ]),
         el("h3", {
@@ -3389,19 +3408,16 @@ function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" }
       text: `${mapped.length} requirements: ${fitTally(mapped, levels)}.` +
         (sampleRole ? " This role is an example; the scores are Jev's real answers for it." : ""),
     }),
-    fitTiles(mapped, levels, (row) => {
-      select(0);
-      description.reveal(row);
-    }),
-    views.length > 1
-      ? el("div", { class: "heat-tabs", role: "tablist", "aria-label": "Heat map views" },
-        views.map((item) => item.tab))
-      : null,
+    fitTiles(mapped, levels, showRow),
+    ...(views.length > 1
+      ? [el("div", { class: "heat-tabs", role: "tablist", "aria-label": "Job fit views" },
+        views.map((item) => item.tab))]
+      : []),
     ...views.map((item) => item.view.panel)
   );
   dialog.showModal();
-  select(0);
-  if (focusRow) description.reveal(focusRow);
+  if (focusRow) showRow(focusRow);
+  else select(0);
 }
 
 // ===== Ways in =====
@@ -3414,19 +3430,42 @@ function startUpload() {
 }
 
 // The sample is a saved analysis of an invented role (built by
-// scripts/build_sample_fitmap.py from real Jev answers). Its link stays
-// hidden until that file holds a map, so the page never shows made-up scores.
-const heroSample = document.getElementById("hero-sample");
-if (heroSample) {
-  fetch("./sample-fitmap.json")
-    .then((response) => (response.ok ? response.json() : null))
-    .then((sample) => {
-      const model = fitMapModel(sample?.fitmap);
-      if (!model || !model.hasHeat) return;
-      const sampleRole = String(sample.role || "").trim() || "Sample role";
-      heroSample.hidden = false;
-      const graphPath = sample.graph ? "/fit/sample" : "";
-      heroSample.addEventListener("click", () => openHeatMap(model, { sampleRole, graphPath }));
-    })
-    .catch(() => {});
+// scripts/build_sample_fitmap.py from real Jev answers). Without a saved map
+// its two openers go away, so the page never shows made-up scores.
+const sampleOpeners = document.querySelectorAll("[data-sample-graph]");
+const fitFeature = document.getElementById("fit");
+const samplePromise = fetch("./sample-fitmap.json")
+  .then((response) => (response.ok ? response.json() : null))
+  .then((sample) => {
+    const model = fitMapModel(sample?.fitmap);
+    if (!model?.hasHeat || !sample.graph) throw new Error("No saved sample");
+    return { model, sampleRole: String(sample.role || "").trim() || "Sample role", graphPath: "/fit/sample" };
+  });
+samplePromise.catch(() => {
+  sampleOpeners.forEach((opener) => { opener.hidden = true; });
+  if (fitFeature) fitFeature.hidden = true;
+});
+sampleOpeners.forEach((opener) => opener.addEventListener("click", () => {
+  samplePromise.then(({ model, ...options }) => openHeatMap(model, options)).catch(() => {});
+}));
+
+/** The sample graph on the home page: a live picture that opens the real one. */
+async function drawFitPicture(host) {
+  const [{ createFitGraph }, { root, data }] = await Promise.all([
+    import("./fit-graph.js"),
+    loadFitGraph(host, "/fit/sample", []),
+  ]);
+  createFitGraph(root.getElementById("map"), data)?.setInsets({ top: 14, bottom: 14, side: 20 });
+}
+
+const fitPicture = document.getElementById("fit-picture");
+if (fitPicture) {
+  // Drawn when it comes into view: the first screen stays light, and the
+  // visitor sees the graph spring into place.
+  const seen = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    seen.disconnect();
+    drawFitPicture(fitPicture).catch((err) => console.error(err));
+  }, { threshold: 0.25 });
+  seen.observe(fitPicture);
 }

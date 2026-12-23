@@ -212,7 +212,7 @@ class TestSampleFiles(unittest.TestCase):
         self.assertGreaterEqual(len(candidates), 8)
 
     def test_saved_sample_is_empty_or_a_complete_map(self) -> None:
-        # The page hides the sample link while `fitmap` is null. Once built
+        # The page hides the sample while `fitmap` is null. Once built
         # by scripts/build_sample_fitmap.py it must be a map the page can draw.
         sample = json.loads(
             (self.ROOT / "frontend" / "sample-fitmap.json").read_text(encoding="utf-8")
