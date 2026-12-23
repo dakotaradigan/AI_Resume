@@ -49,6 +49,19 @@ class TestLlmsTxt(RenderCacheMixin, VisitorQuotaTestCase):
         if phone:
             self.assertNotIn(phone, body)
 
+    def test_llms_txt_and_fit_context_leave_no_resume_line_out(self) -> None:
+        resume = content.load_resume_json_public()
+        texts = {
+            "llms.txt": content.render_llms_text(),
+            "fit context": content._format_resume_context(resume),
+        }
+        expected = [a for job in resume["experience"] for a in job["achievements"]]
+        expected += [edu["degree"] for edu in resume["education"]]
+        expected += [cert["name"] for cert in resume["certifications"]]
+        for name, text in texts.items():
+            for line in expected:
+                self.assertIn(line, text, name)
+
     def test_crawler_and_security_files_are_served(self) -> None:
         with self.build_client(make_settings()) as client:
             robots = client.get("/robots.txt")
