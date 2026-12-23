@@ -12,7 +12,8 @@ export function shortName(text, max = 44) {
   const lead = /^(hands-on |strong |proven |deep |working |you will |has |an? |the |our |fluency in |knowledge of |experience (?:in|with|building with|of)? ?|own the |managed )/i;
   let name = text.trim();
   while (lead.test(name)) name = name.replace(lead, "");
-  name = name.split(/,(?!\d)|[;:(]| including | or another | that /)[0].trim().replace(/ experience$/, "");
+  // A comma after one word starts a list ("Clear, calm communication"), so the name goes on.
+  name = name.split(/(?<= .*),(?!\d)|[;:(]| including | or another | that /)[0].trim().replace(/ experience$/, "");
   if (name.length > max) {
     const part = name.split(/ and | or /)[0];
     name = part.length >= 12 && part.length <= max ? part : `${name.slice(0, max + 1).replace(/\s+\S*$/, "").replace(/(\s+(?:to|and|or|of|for|with|a|the|in|that))+$/i, "")}…`;
