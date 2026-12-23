@@ -107,7 +107,7 @@ LINK_LEVELS = (
 )
 LINK_MIN_LEVEL = 2
 # Jev reads at most 64k tokens per request (docs.typesafe.ai/models), and one
-# question is about 100. Eight lines by some 35 pieces of work stay well under.
+# question measured about 160. Seven lines by 35 pieces of work take about 40k.
 LINES_PER_REQUEST = 7
 SHAREABLE_MIN_PROBABILITY = 0.5
 TIMEOUT_SECONDS = 8.0
@@ -262,8 +262,11 @@ def parse_links(
     for index in indexes:
         links[index] = {}
         for w, work in enumerate(works):
-            probabilities = answers[f"link_{index}_{w}"]["probabilities"]
-            level = max(range(len(LINK_LEVELS)), key=lambda k: float(probabilities.get(str(k), 0.0)))
+            answer = answers[f"link_{index}_{w}"]
+            probabilities = answer["probabilities"]
+            likeliest = max(range(len(LINK_LEVELS)), key=lambda k: float(probabilities.get(str(k), 0.0)))
+            # The average pulls down a level that only just won.
+            level = min(likeliest, round(float(answer["score"])))
             if level >= LINK_MIN_LEVEL:
                 links[index][work["name"]] = level
     return links

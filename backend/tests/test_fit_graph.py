@@ -147,6 +147,15 @@ class TestBuildFitGraph(unittest.TestCase):
         link, store = self.build(with_graph(level=1))
         self.assertEqual(self.saved(link, store)["needs"][0]["links"], {})
 
+    def test_a_level_that_only_just_wins_is_not_drawn(self) -> None:
+        def split(body: dict) -> dict:
+            for name, answer in body["answers"].items():
+                if name != "shareable":
+                    answer.update(score=1.3, probabilities={"0": 0.3, "1": 0.3, "2": 0.35, "3": 0.05})
+            return body
+        link, store = self.build(with_graph(change=split))
+        self.assertEqual(self.saved(link, store)["needs"][0]["links"], {})
+
     def test_no_link_on_any_failure(self) -> None:
         def drop_one(body: dict) -> dict:
             body["answers"].pop("link_0_0")

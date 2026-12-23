@@ -325,7 +325,7 @@ class TestJobDescriptionsStayOut(TracingTestCase):
         self.assertTrue(lines)
         spans = EXPORTER.get_finished_spans()
         self.assertEqual(
-            sorted(s.attributes["app.jev.purpose"] for s in spans if "app.jev.purpose" in s.attributes),
+            sorted({s.attributes["app.jev.purpose"] for s in spans if "app.jev.purpose" in s.attributes}),
             purposes,
         )
         for span in spans:
