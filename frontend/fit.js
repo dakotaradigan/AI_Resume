@@ -104,7 +104,7 @@ function startPage(data) {
         ]))),
       ] : []),
       ...proof(tie.wholes.length ? "Also" : "My work behind it", tie.singles, item.text),
-      tie.works.length ? null : el("p", { class: "note", text: item.level ? "No single piece of work shows this. The scores below are for whole parts of my resume." : "My resume does not show this." }),
+      tie.works.length ? null : el("p", { class: "note", text: item.level ? "No piece of my work shows this directly. The parts below come closest." : "My resume does not show this." }),
       el("p", { class: "lead", text: "Evidence by part of the resume" }),
       el("dl", { class: "parts" }, item.sources.map((level, i) => el("div", {}, [
         el("dt", { text: parts[i] }), el("dd", {}, [moon(level), el("span", { text: level ? levels[level] : "None" })]),

@@ -171,6 +171,16 @@ class TestBuildFitGraph(unittest.TestCase):
         for gone in ("me@example.com", "evil.example", "\u202e", "\u200b"):
             self.assertNotIn(gone, text)
 
+    def test_a_barely_met_requirement_gets_no_line(self) -> None:
+        fit_map = {"requirements": [{"text": "GDPR", "level": 1, "expected": 1.0}]}
+        record = graph_record("Lead PM", ["GDPR"], {0: {"Resume Assistant": 2}}, fit_map)
+        self.assertEqual(record["needs"][0]["links"], {})
+
+    def test_a_long_first_line_is_cut_at_a_word(self) -> None:
+        role = graph_record("We need a product manager " * 8, [], {}, {"requirements": []})["role"]
+        self.assertTrue(role.endswith(("manager…", "need…", "a…", "We…", "product…")))
+        self.assertLessEqual(len(role), 80)
+
     def test_the_page_draws_todays_resume(self) -> None:
         record = graph_record("Lead PM", ["Evals"], {0: {"Evals for both agents": 3, "Since removed": 3}}, {
             "requirements": [{"text": "Evals", "level": 3, "expected": 2.9, "sources": []}],
