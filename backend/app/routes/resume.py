@@ -1,4 +1,4 @@
-"""Public resume data: JSON payload, llms.txt digest, gated PDF download.
+"""Public resume data: JSON payload, llms.txt digest, PDF download.
 Also security.txt, whose contact is the resume's own email address."""
 
 from __future__ import annotations
@@ -7,14 +7,13 @@ import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 
-from analytics.analytics import anonymize_session_id
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import PlainTextResponse
 
-from app.constants import PDF_LOCKED_MESSAGE, SITE_URL
+from app.constants import SITE_URL
 from app.content import load_resume_json_public, render_llms_text
 from app.dependencies import app_settings
-from app.identity import get_client_ip, resolve_visitor_id, set_visitor_cookie
+from app.identity import get_client_ip
 from app.resume_pdf import render_resume_pdf
 from app.session_store import get_session_store
 
@@ -68,40 +67,27 @@ async def security_txt() -> PlainTextResponse:
 
 @router.get("/api/resume.pdf")
 async def resume_pdf(request: Request) -> Response:
-    """Password-gated PDF download. The chat password (printed on
-    Dakota's resume) unlocks the visitor identity via /api/unlock;
-    unlocked visitors download a PDF rendered live from resume.json.
-    Locked visitors get 403 and the frontend shows the unlock form
-    (which mints the visitor cookie itself)."""
+    """The resume as a PDF, open to everyone and rendered live from
+    resume.json. It holds the same public payload as /api/resume."""
     settings = app_settings(request)
-    store = get_session_store()
-    visitor_id, _ = resolve_visitor_id(request, settings)
 
-    # Keyed by IP, not visitor: locked visitors may have no cookie yet,
-    # and a fresh-minted id every request would never accumulate.
-    if not await store.check_rate_limit(
-        f"pdf:{get_client_ip(request, settings)}", max_requests=5, window=600.0
+    # Per IP. Loose, because an office can share one address and the PDF is
+    # rendered once, then cached.
+    if not await get_session_store().check_rate_limit(
+        f"pdf:{get_client_ip(request, settings)}", max_requests=30, window=600.0
     ):
         raise HTTPException(
             status_code=429,
             detail="Too many download attempts. Please wait a few minutes.",
         )
 
-    await store.update_metadata(visitor_id)
-    unlocked = await store.get_remaining_quota(visitor_id, settings.free_chat_limit) is None
-    if not unlocked:
-        raise HTTPException(status_code=403, detail=PDF_LOCKED_MESSAGE)
-
     try:
         pdf_bytes = await asyncio.to_thread(render_resume_pdf)
     except Exception as exc:
         logger.exception("Failed to render resume PDF")
         raise HTTPException(status_code=500, detail="Unable to render the PDF right now.") from exc
-    logger.info(
-        "Resume PDF downloaded by visitor %s",
-        anonymize_session_id(visitor_id, settings.session_hash_secret),
-    )
-    final = Response(
+    logger.info("Resume PDF downloaded")
+    return Response(
         content=pdf_bytes,
         media_type="application/pdf",
         headers={
@@ -109,5 +95,3 @@ async def resume_pdf(request: Request) -> Response:
             "Cache-Control": "no-store",
         },
     )
-    set_visitor_cookie(final, visitor_id, settings)
-    return final
