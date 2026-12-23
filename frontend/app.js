@@ -1079,6 +1079,19 @@ function renderProjectCards(data) {
   section.hidden = false;
 }
 
+// A link such as index.html#contact scrolls before the Projects section
+// exists. The section then pushes the target down, so scroll to it again,
+// unless the visitor has already started to scroll.
+let visitorScrolled = false;
+["wheel", "touchmove", "keydown"].forEach((type) =>
+  window.addEventListener(type, () => { visitorScrolled = true; }, { once: true, passive: true })
+);
+
+function realignToHash() {
+  if (visitorScrolled || !window.location.hash) return;
+  document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+}
+
 async function loadAndRenderResume() {
   try {
     const res = await fetch("/api/resume");
@@ -1105,6 +1118,7 @@ async function loadAndRenderResume() {
 
     renderResumePaper(data);
     renderProjectCards(data);
+    realignToHash();
   } catch (err) {
     console.warn("Resume data unavailable (did you start the backend?)", err);
     // No page to show: hide EVERY "see the resume" affordance — the hero
