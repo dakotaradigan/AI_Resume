@@ -99,8 +99,8 @@ class Settings:
     visitor_cookie_name: str = "resume_assistant_visitor_id"
     visitor_ttl_seconds: int = 2592000  # 30 days
     session_hash_secret: str = ""  # HMAC key for the visitor cookie and analytics ids
-    # Entries older than this are pruned from queries.jsonl and feedback.jsonl
-    # at startup and once a day; 0 keeps everything.
+    # Entries older than this are pruned from the analytics logs at startup
+    # and once a day; 0 keeps everything.
     analytics_retention_days: int = 90
     session_hash_secret_generated: bool = False  # True when no SESSION_HASH_SECRET was set
 

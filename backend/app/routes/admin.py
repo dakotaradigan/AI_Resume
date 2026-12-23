@@ -177,10 +177,11 @@ async def export_analytics(
 ) -> PlainTextResponse:
     """Export analytics data (JSONL). Use ?file=queries or ?file=feedback."""
     require_admin(request, x_admin_token, app_settings(request))
-    from analytics.analytics import ANALYTICS_FILE, FEEDBACK_FILE
+    from analytics.analytics import ANALYTICS_FILE, FEEDBACK_FILE, read_log
 
-    path = ANALYTICS_FILE if file == "queries" else FEEDBACK_FILE
-    text = path.read_text(encoding="utf-8") if path.exists() else ""
+    text = await asyncio.to_thread(
+        read_log, ANALYTICS_FILE if file == "queries" else FEEDBACK_FILE
+    )
     # require_admin logged who asked; this line records what left the box.
     logger.info("Admin analytics export: file=%s entries=%d", file, text.count("\n"))
     return PlainTextResponse(text, media_type="application/jsonl")

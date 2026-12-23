@@ -9,7 +9,7 @@ import os
 import pwd
 from pathlib import Path
 
-from analytics.analytics import prune_analytics
+from analytics.analytics import copy_files_to_redis, prune_analytics
 from fastapi import FastAPI
 from starlette.routing import Route as StarletteRoute
 from starlette.staticfiles import StaticFiles
@@ -33,16 +33,33 @@ RETENTION_INTERVAL_SECONDS = 24 * 60 * 60
 
 
 async def _retention_loop(retention_days: int) -> None:
-    """Prune the analytics files at startup, then once a day. 0 disables.
-    One instance is the supported topology, so a task in the lifespan is the
-    whole scheduler."""
+    """Prune the analytics logs at startup, then once a day. 0 disables.
+    A task in the lifespan is the whole scheduler: one instance is the
+    supported topology, and two at once (during a deploy) prune the same
+    entries, which is harmless."""
     if retention_days <= 0:
         return
     while True:
-        dropped = await asyncio.to_thread(prune_analytics, retention_days)
-        if any(dropped.values()):
-            logger.info("Analytics retention (%d days): dropped %s", retention_days, dropped)
+        try:
+            dropped = await asyncio.to_thread(prune_analytics, retention_days)
+        except Exception as exc:  # Redis or the disk; tomorrow's run catches up
+            logger.warning("Analytics retention failed: %s", exc)
+        else:
+            if any(dropped.values()):
+                logger.info("Analytics retention (%d days): dropped %s", retention_days, dropped)
         await asyncio.sleep(RETENTION_INTERVAL_SECONDS)
+
+
+async def _analytics_upkeep(retention_days: int) -> None:
+    """Bring over the logs from the old volume, then keep the window."""
+    try:
+        copied = await asyncio.to_thread(copy_files_to_redis)
+    except Exception as exc:
+        logger.warning("Copying the analytics files to Redis failed: %s", exc)
+    else:
+        if copied:
+            logger.info("Analytics files copied to Redis: %s", copied)
+    await _retention_loop(retention_days)
 
 
 def _log_process_user() -> None:
@@ -139,13 +156,13 @@ def build_app() -> FastAPI:
         # The MCP session manager requires a running lifespan; the retention
         # task and the session store are stopped on shutdown.
         _log_process_user()
-        retention = asyncio.create_task(_retention_loop(settings.analytics_retention_days))
+        upkeep = asyncio.create_task(_analytics_upkeep(settings.analytics_retention_days))
         async with mcp_server.session_manager.run():
             yield
         try:
-            retention.cancel()
+            upkeep.cancel()
             with contextlib.suppress(asyncio.CancelledError):
-                await retention
+                await upkeep
             await get_session_store().close()
         finally:
             # Last, so the spans of the final requests are all queued. The
