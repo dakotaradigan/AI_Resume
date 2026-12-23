@@ -214,11 +214,11 @@ def _work_key(work: dict[str, Any]) -> str:
 
 
 def fit_graph_payload(
-    lines: list[str], indexes: list[int], works: list[dict[str, Any]], settings: Settings
+    title: str, lines: list[str], indexes: list[int], works: list[dict[str, Any]], settings: Settings
 ) -> dict[str, Any]:
     """Request body for /v1/systemone: one Score per (line, piece of work)
     for the lines in ``indexes``. The request that holds line 0 also asks
-    whether the whole posting is fit to show on a public page."""
+    whether all the text a link would show is fit for a public page."""
     state: dict[str, Any] = {
         "work": {_work_key(work): work["judge"] for work in works},
         "job_lines": {line_key(index): lines[index] for index in indexes},
@@ -237,7 +237,7 @@ def fit_graph_payload(
         for w, work in enumerate(works)
     }
     if 0 in indexes:
-        state["posting"] = lines
+        state["posting"] = {"title": title, "lines": lines}
         questions["shareable"] = {
             "type": "noul",
             "instructions": (
@@ -278,7 +278,7 @@ def parse_links(
 
 
 async def score_links(
-    lines: list[str], works: list[dict[str, Any]], settings: Settings, client: httpx.AsyncClient
+    title: str, lines: list[str], works: list[dict[str, Any]], settings: Settings, client: httpx.AsyncClient
 ) -> dict[int, dict[str, int]] | None:
     """Links for every line, from a few requests sent together. None when the
     posting is not fit for a public page. Raises on any failure."""
@@ -288,7 +288,7 @@ async def score_links(
     ]
     bodies = await asyncio.gather(*(
         post_systemone(
-            client, settings, fit_graph_payload(lines, batch, works, settings),
+            client, settings, fit_graph_payload(title, lines, batch, works, settings),
             purpose="fit_graph",
             input_text=job_description_marker("\n".join(lines[index] for index in batch)),
             timeout=TIMEOUT_SECONDS,
@@ -313,16 +313,21 @@ def _public_text(text: str) -> str:
     return " ".join(_EMAIL_RE.sub("[email removed]", sanitize_reply(text)).split())
 
 
+def role_title(jd_text: str) -> str:
+    """The first line of the posting, as a link shows it."""
+    first_line = next((line.strip() for line in jd_text.splitlines() if line.strip()), "")
+    return textwrap.shorten(_public_text(first_line), MAX_ROLE_CHARS, placeholder="…") or "Pasted role"
+
+
 def graph_record(
-    jd_text: str, lines: list[str], links: dict[int, dict[str, int]], fit_map: dict[str, Any]
+    title: str, lines: list[str], links: dict[int, dict[str, int]], fit_map: dict[str, Any]
 ) -> dict[str, Any]:
     """What a link keeps for GRAPH_TTL_DAYS: the role title, the requirement
     lines and the scores. Not the job description, and not the resume: the
     page always draws today's resume, and finds its pieces of work by name."""
-    first_line = next((line.strip() for line in jd_text.splitlines() if line.strip()), "")
     row_of = {text: index for index, text in enumerate(lines)}
     return {
-        "role": textwrap.shorten(_public_text(first_line), MAX_ROLE_CHARS, placeholder="…") or "Pasted role",
+        "role": title,
         "expires": (datetime.now(timezone.utc) + timedelta(days=GRAPH_TTL_DAYS)).date().isoformat(),
         "parts": [column["label"] for column in fit_map.get("columns") or []],
         "needs": [
@@ -372,6 +377,7 @@ async def build_fit_graph(
     """Score the links beside the requirement map (``fit_task``), save the
     graph and return its ``path`` and ``expires`` date. None on any failure;
     never raises, so the analysis runs beside it unguarded."""
+    title = role_title(jd_text)
     lines = extract_candidate_lines(jd_text)
     works = resume_graph(resume)["works"]
     if not lines or not works:
@@ -379,11 +385,11 @@ async def build_fit_graph(
     try:
         # Shielded: the map belongs to the caller, with or without a graph.
         links, fit_map = await asyncio.gather(
-            score_links(lines, works, settings, http or typesafe_http_client()), asyncio.shield(fit_task)
+            score_links(title, lines, works, settings, http or typesafe_http_client()), asyncio.shield(fit_task)
         )
         if not links or not fit_map:
             return None
-        record = graph_record(jd_text, lines, links, fit_map)
+        record = graph_record(title, lines, links, fit_map)
         graph_id = await store.save_fit_graph(record, GRAPH_TTL_DAYS * 24 * 60 * 60)
     except asyncio.CancelledError:
         raise

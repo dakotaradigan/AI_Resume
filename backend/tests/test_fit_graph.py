@@ -11,7 +11,6 @@ import unittest
 from unittest.mock import patch
 
 import httpx
-
 from app.fit_graph import (
     LINES_PER_REQUEST,
     LINK_LEVELS,
@@ -21,12 +20,19 @@ from app.fit_graph import (
     graph_record,
     graph_view,
     resume_graph,
+    role_title,
 )
 from app.fit_map import extract_candidate_lines
-from app.session_store import SessionStore, get_session_store
+from app.session_store import SessionStore
 
 from tests import test_jd_match as jd_tests
-from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, parse_sse, typesafe_http, typesafe_settings
+from tests.test_chat_stream import (
+    FakeAnthropic,
+    FakeStreamingMessages,
+    parse_sse,
+    typesafe_http,
+    typesafe_settings,
+)
 from tests.test_fit_matrix import REAL_RESUME, jev_handler
 from tests.test_jd_match import REALISTIC_JD
 
@@ -132,7 +138,7 @@ class TestBuildFitGraph(unittest.TestCase):
     def test_a_full_batch_of_long_lines_stays_under_the_request_limit(self) -> None:
         # Jev takes 64k tokens per request; this counts 3 characters a token.
         lines = ["x" * 500] * 20
-        payload = fit_graph_payload(lines, list(range(LINES_PER_REQUEST)), WORKS, typesafe_settings())
+        payload = fit_graph_payload("Role", lines, list(range(LINES_PER_REQUEST)), WORKS, typesafe_settings())
         self.assertLess(len(json.dumps(payload)) / 3, 64_000)
 
     def test_the_link_keeps_the_scores_and_not_the_posting(self) -> None:
@@ -172,10 +178,19 @@ class TestBuildFitGraph(unittest.TestCase):
                 self.assertIsNone(link)
                 self.assertEqual(store._fit_graphs, {})
 
+    def test_the_shown_title_is_judged_with_the_lines(self) -> None:
+        # A short first line is no candidate line, but the page shows it.
+        calls: list = []
+        link, store = self.build(with_graph(calls), jd="Bad boss\n\n" + REALISTIC_JD)
+        judged = next(payload["state"]["posting"] for payload in calls if "shareable" in payload["questions"])
+        self.assertEqual(judged["title"], "Bad boss")
+        self.assertEqual(judged["title"], self.saved(link, store)["role"])
+        self.assertNotIn("Bad boss", judged["lines"])
+
     def test_links_contacts_and_hidden_characters_are_removed(self) -> None:
         line = "Email me@example.com or see https://evil.example/now\u202e today"
         fit_map = {"requirements": [{"text": line, "level": 1, "expected": 1.0}]}
-        record = graph_record("Lead\u200b PM at https://evil.example/x", [line], {0: {}}, fit_map)
+        record = graph_record(role_title("Lead\u200b PM at https://evil.example/x"), [line], {0: {}}, fit_map)
         text = json.dumps(record, ensure_ascii=False)
         for gone in ("me@example.com", "evil.example", "\u202e", "\u200b"):
             self.assertNotIn(gone, text)
@@ -186,7 +201,7 @@ class TestBuildFitGraph(unittest.TestCase):
         self.assertEqual(record["needs"][0]["links"], {})
 
     def test_a_long_first_line_is_cut_at_a_word(self) -> None:
-        role = graph_record("We need a product manager " * 8, [], {}, {"requirements": []})["role"]
+        role = role_title("We need a product manager " * 8)
         self.assertTrue(role.endswith(("manager…", "need…", "a…", "We…", "product…")))
         self.assertLessEqual(len(role), 80)
 

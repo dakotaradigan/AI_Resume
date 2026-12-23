@@ -35,7 +35,7 @@ async def build_sample() -> dict | None:
     # Imported here so `--help`-style reading of this file needs no backend.
     from app.config import get_settings
     from app.content import load_resume_context, load_resume_json_public
-    from app.fit_graph import graph_record, resume_graph, score_links
+    from app.fit_graph import graph_record, resume_graph, role_title, score_links
     from app.fit_map import build_fit_map, extract_candidate_lines
     from app.llm import typesafe_http_client
 
@@ -48,10 +48,11 @@ async def build_sample() -> dict | None:
     if fit_map is None:
         return None
     lines = extract_candidate_lines(jd_text)
-    links = await score_links(lines, resume_graph(resume)["works"], settings, typesafe_http_client())
+    title = role_title(jd_text)
+    links = await score_links(title, lines, resume_graph(resume)["works"], settings, typesafe_http_client())
     if links is None:
         return None
-    graph = graph_record(jd_text, lines, links, fit_map)
+    graph = graph_record(title, lines, links, fit_map)
     graph["expires"] = None  # the sample stays
     return {"role": jd_text.strip().splitlines()[0], "fitmap": fit_map, "graph": graph}
 
