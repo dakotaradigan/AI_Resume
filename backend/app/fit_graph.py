@@ -108,7 +108,7 @@ LINK_LEVELS = (
 LINK_MIN_LEVEL = 2
 # Jev reads at most 64k tokens per request (docs.typesafe.ai/models), and one
 # question is about 100. Eight lines by some 35 pieces of work stay well under.
-LINES_PER_REQUEST = 8
+LINES_PER_REQUEST = 7
 SHAREABLE_MIN_PROBABILITY = 0.5
 TIMEOUT_SECONDS = 8.0
 MAX_ROLE_CHARS = 80
