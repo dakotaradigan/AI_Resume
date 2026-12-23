@@ -21,7 +21,7 @@ Built initial version at home to validate whether an agentic RAG architecture co
 ### Phase 2: Production Scaling (Parametric Deployment)
 After validating the architecture, brought the system to Parametric and scaled it for production use:
 - Hardened for enterprise reliability and security
-- Optimized for production workload (2,500+ client inquiries a year)
+- Optimized for the production workload that replaced about 2,500 client emails a year
 - Added advanced features: iterative function calling, multi-benchmark comparisons
 - Added a storage layer: Amazon S3 for storage and DynamoDB as the conversation store
 - Integrated with existing advisor workflows
@@ -53,7 +53,8 @@ After validating the architecture, brought the system to Parametric and scaled i
 
 ## Business Impact
 - **Time Savings**: Reduced advisor research from hours or days to <5 seconds per query
-- **Scale**: Resolves 2,500+ client inquiries a year
+- **Emails Replaced**: Replaced about 2,500 client emails a year, each taking hours or days, with answers in seconds
+- **Inquiry Growth (projected)**: that speed is projected to open up at least 10x the inquiries. This is a projection from one month of data, not a result
 - **Response Time**: Client inquiries resolved in seconds instead of hours or days
 - **Internal Email Reduction**: Reduces internal email across teams that previously answered questions by hand
 - **Hours Saved (projected)**: projected to save ~2,000 hours a year across multiple teams that no longer search several sources manually
