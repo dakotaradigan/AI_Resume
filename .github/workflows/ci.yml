@@ -16,6 +16,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # The analytics log tests use a real Redis, the version production runs.
+    services:
+      redis:
+        image: redis:8.2.9
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -27,6 +37,8 @@ jobs:
       - name: Lint
         run: ruff check backend evals/scripts scripts
       - name: Test
+        env:
+          TEST_REDIS_URL: redis://localhost:6379
         run: PYTHONPATH=backend USE_RAG=false python -m unittest discover -s backend/tests -t backend -p 'test*.py' -v
       - name: Test eval scripts
         # The eval scripts' tests (PII redaction, tool checks, trace judge)

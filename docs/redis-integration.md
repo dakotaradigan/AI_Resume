@@ -65,6 +65,7 @@ What each feature maps to in Redis:
 | Chat history | `LIST` (`RPUSH`/`LRANGE`) per session, `EXPIRE` for TTL | Ordered append-only turns |
 | Session/visitor metadata (quota count, unlimited flag) | `HASH` per identity | Multiple small fields updated together |
 | Rate limits | `INCR` on a time-bucketed key + `EXPIRE` | Fixed-window counter in two commands |
+| Analytics logs (chats, feedback) | `ZSET` scored by time (`analytics/analytics.py`) | Pruning by age is one atomic command, and adding a line twice keeps it once |
 | Daily budget / JD budget | Lua script: GET → compare → `INCR` | Check-and-increment must be one atomic step |
 
 ## Why the Lua scripts
@@ -91,7 +92,8 @@ reserve-before-call with release on failure) in `backend/app/session_store.py`.
 
 1. **Prefix every key** (`resume-assistant:session:...`) so one Redis instance
    can be shared without collisions and keys are greppable in `redis-cli`.
-2. **TTL everything** (`EXPIRE` on each write). No cron cleanup, no unbounded
+2. **TTL everything** (`EXPIRE` on each write; the analytics logs are pruned
+   by age once a day instead). No cron cleanup, no unbounded
    growth; the in-memory backend needs an explicit `cleanup_expired()` sweep
    instead — that asymmetry is the price of the fallback.
 3. **Time-bucketed rate-limit keys** (`key:{epoch // window}`) turn "sliding

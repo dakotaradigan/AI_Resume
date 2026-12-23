@@ -15,12 +15,21 @@ The `.jsonl` data files are gitignored and never committed. They stay local to p
 
 Entries older than `ANALYTICS_RETENTION_DAYS` (default 90; 0 keeps everything)
 are pruned at startup and once a day. Export what the evals need before it
-ages out. On Railway the container disk is ephemeral unless a volume is
-attached, so a redeploy starts these files empty anyway.
+ages out.
+
+## Where the logs live
+
+- **With `REDIS_URL` (production):** two Redis sorted sets, scored by time:
+  `resume-assistant:analytics:queries` and `resume-assistant:analytics:feedback`.
+  The service needs no volume. A Railway service with a volume cannot run two
+  deployments at once, so each deploy was a short outage.
+- **Without it (local):** the two `.jsonl` files.
+
+Read either one with `GET /admin/analytics/export?file=queries` (or `feedback`).
 
 ## Usage
 
-View recent queries:
+View recent queries (local files, or a saved export):
 ```bash
 # Last 20 queries
 tail -20 backend/analytics/queries.jsonl
