@@ -188,7 +188,7 @@
         "Open interfaces: /llms.txt rendered live from resume data and an MCP endpoint with get_resume, ask, and analyze_fit tools",
         "Tool calling: a deterministic calculate_experience tool lets Claude do date math over the resume data instead of guessing years of experience",
         "Observability and evals: OpenTelemetry traces every chat turn (retrieval, model routing, tool calls, model calls) into Datadog LLM Observability; error analysis on hand-labeled conversations drives LLM-as-judge evals and prompt fixes",
-        "Warm editorial UI with dark mode and a custom CSS design system (no frameworks, no build step)"
+        "Warm editorial UI with a custom CSS design system (no frameworks, no build step)"
       ],
       "problem_solved": "Traditional resumes are static, one-size-fits-all documents that force recruiters to linearly parse dense text, often missing relevant details. For candidates with diverse technical backgrounds, the best-fit information gets overlooked in seconds-long skims.",
       "impact": "Transforms resume experience from passive reading to interactive discovery. Demonstrates forward-thinking product development and provides working proof of AI/ML engineering expertise. Creates memorable differentiation and interview conversation starters.",
@@ -199,7 +199,7 @@
       "images": [],
       "detailed_description_file": "resume_assistant.md",
       "architecture_details": {
-        "frontend": "JavaScript with custom CSS design system, markdown rendering, theme toggle, responsive layout",
+        "frontend": "JavaScript with custom CSS design system, markdown rendering, responsive layout",
         "backend": "FastAPI with session management, rate limiting, input validation, timeout protection",
         "ai_orchestration": "Claude Opus 4.8 (complex) + Sonnet 5 (simple) picked by TypeSafe Jev; hybrid search using Qdrant vectors and keyword matches; direct SDK calls, no framework",
         "data_layer": "Vector Store (Qdrant) with semantic chunking + metadata tagging for intelligent retrieval",

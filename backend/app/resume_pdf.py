@@ -66,15 +66,14 @@ def render_resume_pdf() -> bytes:
     )
     section_style = ParagraphStyle(
         "section", fontName="Helvetica-Bold", fontSize=8.5, leading=11,
-        textColor=colors.HexColor(_PDF_MUTED), spaceBefore=9, spaceAfter=2,
+        textColor=colors.HexColor(_PDF_MUTED), spaceBefore=6, spaceAfter=2,
     )
     role_style = ParagraphStyle(
         "role", fontName="Helvetica-Bold", fontSize=10, leading=13,
-        textColor=colors.HexColor(_PDF_TEXT), spaceBefore=3,
+        textColor=colors.HexColor(_PDF_TEXT), spaceBefore=3, keepWithNext=1,
     )
     employer_style = ParagraphStyle(
         "employer", parent=role_style, textColor=colors.HexColor(_PDF_ACCENT),
-        keepWithNext=1,
     )
     body_style = ParagraphStyle(
         "body", fontName="Helvetica", fontSize=9, leading=12,

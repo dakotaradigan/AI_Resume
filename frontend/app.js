@@ -3126,9 +3126,10 @@ async function downloadResumePdf() {
     }
 
     // The unlock form lives in the chat: close the drawer if the request
-    // came from there, clear the starter helpers, and bring the form into
-    // view.
+    // came from there, open the chat panel, clear the starter helpers, and
+    // bring the form into view.
     closeResumeDrawer();
+    openChatPanel();
     clearPdfChatHelpers();
 
     // 403 = locked: reuse the chat unlock form inside a bot message, then
@@ -3145,6 +3146,7 @@ async function downloadResumePdf() {
   } catch (err) {
     console.error("PDF download failed", err);
     closeResumeDrawer();
+    openChatPanel();
     clearPdfChatHelpers();
     const host = addMessage("Unable to download the PDF right now. Please try again soon.", "bot");
     requestScrollToBottom();
