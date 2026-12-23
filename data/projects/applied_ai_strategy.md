@@ -4,7 +4,7 @@ Dakota's current role at Parametric Portfolio (Morgan Stanley) is Vice President
 
 ## What He Has Built So Far
 - An agentic system in production that completes RFPs and due diligence questionnaires (DDQs) for existing and prospective clients, with approved content, quality checks, and SME review. The RFP team was the first team he worked with.
-- An agentic benchmark research system in production that helps users find the right benchmark. It resolves 2,500+ client inquiries a year and is projected to save ~2,000 hours annually.
+- An agentic benchmark research system in production that helps users find the right benchmark. It met a latent demand and filled a gap in the first step of client onboarding: finding the right exposure for the client. It resolves 2,500+ client inquiries a year and is projected to save ~2,000 hours annually.
 - Both are agentic systems, not chatbots: the model plans its own steps and calls tools until the work is done. Both have evals running alongside them, with human grading and an LLM judge calibrated against those human grades.
 
 ## Discovery & Enterprise Requirements
