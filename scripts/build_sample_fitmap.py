@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build frontend/sample-fitmap.json, the saved analysis behind the
-"See a sample" heat map on the home page.
+"See a sample" heat map on the home page and the sample fit graph at
+/fit/sample.
 
 The sample lets a recruiter see the heat map before uploading anything. The
 role in data/sample_jd.txt is invented and labelled "Sample role" on the
@@ -14,8 +15,8 @@ exported variables) providing TYPESAFE_API_KEY:
     PYTHONPATH=backend python scripts/build_sample_fitmap.py
 
 Run it again after changing data/resume.json, data/sample_jd.txt, the
-evidence levels, or the matrix columns: the saved scores do not update
-themselves. Until the file holds a map, the page hides the sample link.
+evidence levels, the matrix columns or fit_graph.WORK_LABELS: the saved scores
+do not update themselves. Until the file holds a map, the page hides the sample link.
 """
 
 from __future__ import annotations
@@ -34,18 +35,26 @@ async def build_sample() -> dict | None:
     # Imported here so `--help`-style reading of this file needs no backend.
     from app.config import get_settings
     from app.content import load_resume_context, load_resume_json_public
-    from app.fit_map import build_fit_map
+    from app.fit_graph import graph_record, resume_graph, role_title, score_links
+    from app.fit_map import build_fit_map, extract_candidate_lines
+    from app.llm import typesafe_http_client
 
     settings = get_settings()
     if not settings.typesafe_api_key:
         raise SystemExit("TYPESAFE_API_KEY is not set; the sample needs real Jev answers.")
     jd_text = SAMPLE_JD.read_text(encoding="utf-8")
-    fit_map = await build_fit_map(
-        jd_text, load_resume_context(), settings, resume=load_resume_json_public()
-    )
+    resume = load_resume_json_public()
+    fit_map = await build_fit_map(jd_text, load_resume_context(), settings, resume=resume)
     if fit_map is None:
         return None
-    return {"role": jd_text.strip().splitlines()[0], "fitmap": fit_map}
+    lines = extract_candidate_lines(jd_text)
+    title = role_title(jd_text)
+    links = await score_links(title, lines, resume_graph(resume)["works"], settings, typesafe_http_client())
+    if links is None:
+        return None
+    graph = graph_record(title, lines, links, fit_map)
+    graph["expires"] = None  # the sample stays
+    return {"role": jd_text.strip().splitlines()[0], "fitmap": fit_map, "graph": graph}
 
 
 def main() -> int:

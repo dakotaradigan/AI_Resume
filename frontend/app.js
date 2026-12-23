@@ -1272,6 +1272,7 @@ async function streamChat(url, body, handlers, { signal } = {}) {
     else if (eventName === "delta") handlers.onDelta?.(data);
     else if (eventName === "done") handlers.onDone?.(data);
     else if (eventName === "fitmap") handlers.onFitMap?.(data);
+    else if (eventName === "fitgraph") handlers.onFitGraph?.(data);
     else if (eventName === "error") handlers.onError?.(data);
   };
 
@@ -2478,6 +2479,51 @@ function buildJDMailto() {
   return `mailto:${getContactEmail()}?subject=${encodeURIComponent(subject)}`;
 }
 
+/** The link to this analysis's fit graph. The card takes its place while the
+ * graph is still being scored, so the text below never jumps when it comes. */
+function fitGraphCard() {
+  const url = el("span", { class: "fit-graph-url", text: "Making your link…" });
+  const picture = el("a", { class: "fit-graph-picture", tabindex: "-1", "aria-hidden": "true" });
+  const open = el("a", { class: "chip chip--primary", role: "link", "aria-disabled": "true", text: "Open fit graph" });
+  let link = "";
+  const copy = makeCopyButton("Copy", () => link, "Fit graph link copied");
+  copy.disabled = true;
+  const title = el("h4", { class: "fit-graph-title", text: "Drawing your fit graph…" });
+  const card = el("section", { class: "fit-graph-card", "aria-label": "Fit graph link", "aria-busy": "true" }, [
+    picture,
+    el("div", { class: "fit-graph-body" }, [
+      title,
+      el("p", { class: "fit-graph-text", text: "Follow each requirement to the work behind it." }),
+      el("div", { class: "fit-graph-link" }, [url, copy]),
+      open,
+      el("p", {
+        class: "fit-graph-note",
+        text: "Anyone with this link can open the graph for 30 days. It keeps the role, the requirements and the scores, not the full job description.",
+      }),
+    ]),
+  ]);
+
+  return {
+    element: card,
+    ready(path) {
+      link = new URL(path, window.location.origin).href;
+      url.textContent = link.replace(/^https?:\/\/(www\.)?/, "");
+      title.textContent = "Your fit graph is ready";
+      for (const anchor of [picture, open]) {
+        // A new tab: leaving this page would cut the analysis off.
+        Object.assign(anchor, { href: link, target: "_blank", rel: "noopener" });
+      }
+      open.removeAttribute("aria-disabled");
+      copy.disabled = false;
+      card.removeAttribute("aria-busy");
+    },
+    /** The analysis is over and no link came. */
+    settle() {
+      if (!link) card.replaceWith(el("p", { class: "fit-map-note", text: "The fit graph could not be drawn this time." }));
+    },
+  };
+}
+
 function renderJDActions(host, openHeat = null) {
   // Only the latest analysis carries live actions — older ones would act
   // on the wrong (current) session state.
@@ -2564,6 +2610,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   // Jev's requirement map arrives on its own event, usually while the prose
   // is still streaming; it is rendered once the analysis is final.
   let fitMapData = null;
+  let graphCard = null;
+  let graphPath = "";
 
   let accumulated = "";
   let answerDiv = null;
@@ -2605,7 +2653,10 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       { jd_text: jdText, mode, session_id: sessionId },
       {
         onStatus(data) {
-          if (data.stage === "context_load" && data.state === "done") {
+          if (data.stage === "fit_graph") {
+            graphCard = fitGraphCard();
+            streamHost.before(graphCard.element);
+          } else if (data.stage === "context_load" && data.state === "done") {
             steps.addStep("Reviewing the job description...");
           } else if (data.stage === "generation" && data.state === "start") {
             steps.addStep(mode === "brief" ? "Writing screening brief..." : "Writing fit analysis...");
@@ -2615,6 +2666,11 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
           fitMapData = data;
           const count = safeArray(data?.requirements).length;
           steps.addStep(`Jev scored ${count} requirement${count === 1 ? "" : "s"} against the resume`);
+        },
+        onFitGraph(data) {
+          graphPath = data.path;
+          graphCard?.ready(graphPath);
+          announceJD("Your fit graph link is ready.");
         },
         onDelta(data) {
           ensureAnswerDiv();
@@ -2673,7 +2729,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     if (mode === "analysis") {
       jdAnalysisMarkdown = String(finalData.reply || "");
       analysisDone = true;
-      const fitMap = fitMapData ? renderFitMap(fitMapData) : null;
+      const fitMap = fitMapData ? renderFitMap(fitMapData, graphPath) : null;
       if (fitMap) msgBody.append(fitMap.section);
       renderJDActions(msgBody, fitMap?.openHeat);
       announceJD(fitMap ? "Fit analysis and requirement map ready." : "Fit analysis ready.");
@@ -2701,6 +2757,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       el("p", { class: "jd-error", text: "Something went wrong. Please try again." })
     );
   } finally {
+    graphCard?.settle();
     endStoppableRequest(request);
     jdBusy = false;
     setSending(false);
@@ -2770,12 +2827,11 @@ function percentLabel(probability) {
 }
 
 /** The legend names every step of the one-hue ramp, weakest to strongest. */
-function fitLegend(levels, { matrix = false } = {}) {
+function fitLegend(levels) {
   return el(
     "div",
     {
-      // In the matrix a silent cell is the normal case, so its swatch recedes.
-      class: matrix ? "fit-map-legend fit-map-legend--matrix" : "fit-map-legend",
+      class: "fit-map-legend",
       "aria-label": "Evidence levels, weakest to strongest",
     },
     levels.map((label, level) => el("span", { class: "fit-legend-item" }, [
@@ -2810,13 +2866,10 @@ function fitMapModel(data) {
   // The description as the server split it; each requirement's `line`
   // indexes into this list, so the heat map never re-splits the text.
   const docLines = safeArray(data?.lines).filter((line) => typeof line === "string");
-  // The matrix: the resume parts (columns) and, per requirement, one cell each.
+  // The resume parts (columns) and, per requirement, the level of each.
   const columns = safeArray(data?.columns)
     .filter((column) => column && typeof column.label === "string" && column.label.trim())
-    .map((column) => ({
-      label: column.label.trim(),
-      items: safeArray(column.items).filter((item) => typeof item === "string"),
-    }));
+    .map((column) => column.label.trim());
   const rows = safeArray(data?.requirements)
     .filter((item) => item && typeof item.text === "string" && item.text.trim())
     .map((item, index) => {
@@ -2826,10 +2879,7 @@ function fitMapModel(data) {
         : null;
       const cells = safeArray(item.sources);
       const sources = columns.length >= 2 && cells.length === columns.length
-        ? cells.map((cell) => ({
-          level: clampLevel(cell?.level),
-          probabilities: distribution(cell?.probabilities),
-        }))
+        ? cells.map((cell) => clampLevel(cell?.level))
         : null;
       return {
         index,
@@ -2852,7 +2902,6 @@ function fitMapModel(data) {
     rows,
     // The heat map needs the description and each requirement's place in it.
     hasHeat: rows.filter((row) => row.line !== null).length >= 2,
-    hasMatrix: rows.every((row) => row.sources),
   };
 }
 
@@ -2895,8 +2944,9 @@ function fitTiles(rows, levels, onPick) {
 
 /** Builds the requirement map. Returns its section and, when the event
  * carried the description's lines, a function that opens the heat map
- * (optionally at one requirement). */
-function renderFitMap(data) {
+ * (optionally at one requirement). `graphPath` is the fit graph's address,
+ * empty when there is none. */
+function renderFitMap(data, graphPath) {
   const model = fitMapModel(data);
   if (!model) return null;
   const { levels, rows } = model;
@@ -2919,7 +2969,7 @@ function renderFitMap(data) {
   const tools = [sortButton];
   let openHeat = null;
   if (model.hasHeat) {
-    openHeat = (focusRow = null) => openHeatMap(model, { focusRow });
+    openHeat = (focusRow = null) => openHeatMap(model, { focusRow, graphPath });
     const heatButton = el("button", {
       class: "fit-map-tool fit-map-tool--primary",
       type: "button",
@@ -3063,16 +3113,16 @@ function heatMapDialog() {
   return heatDialog;
 }
 
-/** Where the evidence sits: the resume parts (matrix columns) that score
+/** Where the evidence sits: the resume parts (columns) that score
  * above "Not documented" for this requirement, strongest first. Jev returns
  * no reasons, so this is the closest answer to "why this grade?" without a
- * second model call. Returns null when the analysis has no matrix. */
+ * second model call. Returns null when the parts were not scored. */
 function heatEvidenceSources(row, columns, levels) {
   if (!row.sources) return null;
   const found = row.sources
-    .map((cell, column) => ({ cell, column }))
-    .filter(({ cell }) => cell.level > 0)
-    .sort((a, b) => b.cell.level - a.cell.level || a.column - b.column);
+    .map((level, column) => ({ level, column }))
+    .filter(({ level }) => level > 0)
+    .sort((a, b) => b.level - a.level || a.column - b.column);
   if (!found.length) {
     return el("p", {
       class: "heat-evidence",
@@ -3081,11 +3131,11 @@ function heatEvidenceSources(row, columns, levels) {
   }
   return el("p", { class: "heat-evidence" }, [
     el("span", { class: "heat-evidence-title", text: "Evidence found in: " }),
-    ...found.flatMap(({ cell, column }, index) => [
+    ...found.flatMap(({ level, column }, index) => [
       index ? ", " : "",
-      el("span", { class: "heat-evidence-part", "data-level": String(cell.level) }, [
-        el("span", { class: "fit-swatch", "data-level": String(cell.level), "aria-hidden": "true" }),
-        `${columns[column].label} (${levels[cell.level].toLowerCase()})`,
+      el("span", { class: "heat-evidence-part", "data-level": String(level) }, [
+        el("span", { class: "fit-swatch", "data-level": String(level), "aria-hidden": "true" }),
+        `${columns[column]} (${levels[level].toLowerCase()})`,
       ]),
     ]),
   ]);
@@ -3225,111 +3275,56 @@ function heatDescriptionPanel(model, dialog) {
   };
 }
 
-/** Tab 2: a grid, one row per requirement and one column per part of the
- * resume. Each cell is the same judgment as the row's overall level, asked
- * of that part alone, so the grid shows where the evidence comes from. */
-function heatMatrixPanel(model, dialog) {
-  const { levels, columns, rows } = model;
-  const grid = el("div", {
-    class: "heat-matrix",
-    role: "table",
-    "aria-label": "Evidence for each requirement, by part of the resume",
-  });
-  grid.style.setProperty("--heat-columns", String(columns.length));
-  grid.append(
-    el("div", { class: "heat-matrix-row", role: "row" }, [
-      el("span", { class: "heat-matrix-corner", role: "columnheader", text: "Requirement" }),
-      ...columns.map((column) => el("span", {
-        class: "heat-matrix-col",
-        role: "columnheader",
-        text: column.label,
-      })),
-    ])
-  );
-
-  const hint = "Select a cell to see what that part of the resume covers.";
-  const detail = el("div", { class: "heat-matrix-detail", "aria-live": "polite" }, [
-    el("p", { class: "heat-detail-lead", text: hint }),
+/** Tab 2: the fit graph behind `path`. It loads the first time the tab opens,
+ * into a shadow root, so its styles and this page's stay apart. */
+function heatGraphPanel(path, dialog) {
+  const status = el("p", { class: "heat-graph-status", role: "status", text: "Drawing the graph…" });
+  const host = el("div", { class: "heat-graph" });
+  const panel = el("div", { class: "heat-panel", role: "tabpanel", hidden: "" }, [
+    status,
+    host,
+    el("a", { class: "heat-graph-link", href: path, target: "_blank", rel: "noopener", text: "Open the graph on its own page" }),
   ]);
-  let selected = null;
-  function pick(row, columnIndex, button) {
-    selected?.classList.remove("is-selected");
-    selected = button;
-    button.classList.add("is-selected");
-    const column = columns[columnIndex];
-    const cell = row.sources[columnIndex];
-    // Kept short so the grid above stays in view: the distribution is one
-    // stacked bar with its values in words, not four rows.
-    const bar = el(
-      "div",
-      { class: "fit-bar", "aria-hidden": "true" },
-      cell.probabilities.map((probability, level) => {
-        const segment = el("span", { class: "fit-seg", "data-level": String(level) });
-        segment.style.flexGrow = String(Math.max(probability, 0.001));
-        return segment;
-      })
-    );
-    detail.replaceChildren(
-      el("p", { class: "heat-matrix-detail-req", text: row.text }),
-      el("p", {
-        class: "heat-detail-lead",
-        text: `${column.label}: most likely ${levels[cell.level].toLowerCase()}. ` +
-          (column.items.length ? `This part covers ${column.items.join("; ")}.` : ""),
-      }),
-      bar,
-      el("p", {
-        class: "heat-matrix-detail-values",
-        text: cell.probabilities
-          .map((probability, level) => `${levels[level]} ${percentLabel(probability)}`)
-          .join(" · "),
-      }),
-      heatAskButton(
-        dialog,
-        "Ask about this",
-        `Looking at "${column.label}" in Dakota's resume, what relates to this requirement: "${row.text}"?`
-      )
-    );
-    detail.scrollIntoView({ block: "nearest" });
+
+  async function draw() {
+    const [{ startFitView }, response] = await Promise.all([import("./fit-view.js"), fetch(`/api${path}`)]);
+    if (!response.ok) throw new Error(`Fit graph: HTTP ${response.status}`);
+    const data = await response.json();
+    const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+    const styles = el("link", { rel: "stylesheet", href: "./fit.css" });
+    // The graph measures its names, so the styles must be in first.
+    const styled = new Promise((resolve, reject) => {
+      styles.addEventListener("load", resolve);
+      styles.addEventListener("error", reject);
+    });
+    root.replaceChildren(styles, el("div", { id: "page" }, [
+      el("div", { id: "window" }, [el("div", { id: "map" })]),
+      el("section", { id: "details", "aria-label": "About the graph", "aria-live": "polite" }),
+    ]));
+    await styled;
+    status.remove();
+    if (!panel.isConnected || !dialog.open) return;
+    const view = startFitView(root, data);
+    dialog.addEventListener("close", view.destroy, { once: true });
   }
 
-  rows.forEach((row) => {
-    grid.append(
-      el("div", { class: "heat-matrix-row", role: "row" }, [
-        el("span", { class: "heat-matrix-req", role: "rowheader", title: row.text, text: row.text }),
-        ...row.sources.map((cell, columnIndex) => {
-          const label = levels[cell.level];
-          const button = el("button", {
-            class: "heat-cell",
-            type: "button",
-            "data-level": String(cell.level),
-            title: `${columns[columnIndex].label}: ${label}`,
-            "aria-label": `${columns[columnIndex].label}: ${label}`,
-          });
-          button.addEventListener("click", () => pick(row, columnIndex, button));
-          return el("span", { class: "heat-matrix-cell", role: "cell" }, [button]);
-        }),
-      ])
-    );
-  });
-
-  const panel = el("div", { class: "heat-panel", role: "tabpanel", hidden: "" }, [
-    fitLegend(levels, { matrix: true }),
-    el("div", { class: "heat-matrix-scroll" }, [grid]),
-    detail,
-    el("p", {
-      class: "fit-map-note",
-      text:
-        "Each cell asks the same question of one part of the resume on its own. " +
-        "A row can be stronger overall than any single cell, because the overall " +
-        "level reads the whole resume together.",
-    }),
-  ]);
-  return { panel };
+  let drawn = false;
+  function onShow() {
+    if (drawn) return;
+    drawn = true;
+    draw().catch((err) => {
+      console.error(err);
+      drawn = false; // the next visit to the tab tries again
+      status.textContent = "The graph did not load. Please open this tab again.";
+    });
+  }
+  return { panel, onShow };
 }
 
 /** Open the heat map for a checked model (see fitMapModel). `focusRow`
- * opens it at one requirement; `sampleRole` marks the saved example. */
-function openHeatMap(model, { focusRow = null, sampleRole = "" } = {}) {
+ * opens it at one requirement; `sampleRole` marks the saved example, and
+ * `graphPath` adds the Graph tab. */
+function openHeatMap(model, { focusRow = null, sampleRole = "", graphPath = "" } = {}) {
   const dialog = heatMapDialog();
   const { levels, rows } = model;
   const closeButton = el("button", { class: "heat-close", type: "button", text: "Close" });
@@ -3337,7 +3332,7 @@ function openHeatMap(model, { focusRow = null, sampleRole = "" } = {}) {
 
   const description = heatDescriptionPanel(model, dialog);
   const views = [{ label: "Description", view: description }];
-  if (model.hasMatrix) views.push({ label: "Matrix", view: heatMatrixPanel(model, dialog) });
+  if (graphPath) views.push({ label: "Graph", view: heatGraphPanel(graphPath, dialog) });
 
   function select(index, { focus = false } = {}) {
     views.forEach((item, i) => {
@@ -3346,6 +3341,9 @@ function openHeatMap(model, { focusRow = null, sampleRole = "" } = {}) {
       item.tab.tabIndex = isSelected ? 0 : -1;
       item.view.panel.hidden = !isSelected;
     });
+    // The graph needs the room that the tiles and the summary take.
+    dialog.classList.toggle("is-graph", index > 0);
+    views[index].view.onShow?.();
     if (focus) views[index].tab.focus();
   }
   views.forEach((item, index) => {
@@ -3427,7 +3425,8 @@ if (heroSample) {
       if (!model || !model.hasHeat) return;
       const sampleRole = String(sample.role || "").trim() || "Sample role";
       heroSample.hidden = false;
-      heroSample.addEventListener("click", () => openHeatMap(model, { sampleRole }));
+      const graphPath = sample.graph ? "/fit/sample" : "";
+      heroSample.addEventListener("click", () => openHeatMap(model, { sampleRole, graphPath }));
     })
     .catch(() => {});
 }

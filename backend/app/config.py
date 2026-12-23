@@ -84,10 +84,13 @@ class Settings:
     # budget: a flood of them can never use up the budget chat needs.
     # 0 disables.
     jd_global_daily_limit: int = 200
-    # The heat map's matrix tab: a second Jev request per analysis (one
-    # question per requirement line and resume part). False keeps the
-    # requirement map and drops the matrix, and its cost.
+    # Where each requirement's evidence sits: a second Jev request per
+    # analysis (one question per requirement line and resume part). False
+    # keeps the requirement map and drops the parts, and their cost.
     fit_matrix_enabled: bool = True
+    # The fit graph and its link (app/fit_graph.py): two or three more Jev
+    # requests per analysis. False drops the link, and its cost.
+    fit_graph_enabled: bool = True
     # Log-only Jev review of each fresh chat answer (app/answer_check.py).
     # Needs TYPESAFE_API_KEY; False switches it off.
     answer_check_enabled: bool = True
@@ -219,6 +222,7 @@ def get_settings() -> Settings:
         jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),
         jd_global_daily_limit=_to_int(os.getenv("JD_GLOBAL_DAILY_LIMIT"), 200),
         fit_matrix_enabled=_to_bool(os.getenv("FIT_MATRIX_ENABLED"), default=True),
+        fit_graph_enabled=_to_bool(os.getenv("FIT_GRAPH_ENABLED"), default=True),
         answer_check_enabled=_to_bool(os.getenv("ANSWER_CHECK_ENABLED"), default=True),
         visitor_cookie_name=os.getenv("VISITOR_COOKIE_NAME", "resume_assistant_visitor_id"),
         visitor_ttl_seconds=_to_int(os.getenv("VISITOR_TTL_SECONDS"), 2592000),

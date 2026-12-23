@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- One static page for every /fit/<id>. fit.js loads the scores, and only
+       writes them as text: the role and the requirements come from a visitor. -->
+  <meta name="robots" content="noindex" />
+  <title>Job fit graph | Dakota Radigan</title>
+  <meta name="description" content="Follow each job requirement to the work behind it." />
+  <meta property="og:title" content="Job fit graph: Dakota Radigan" />
+  <meta property="og:description" content="Follow each job requirement to the work behind it." />
+  <meta property="og:image" content="https://www.dakotaradigan.io/fit-card.webp" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <link rel="stylesheet" href="/fit.css" />
+  <link rel="stylesheet" href="/fit-page.css" />
+</head>
+<body>
+<div id="page">
+  <header id="top">
+    <a class="name" href="/">Dakota Radigan</a>
+    <div class="doors">
+      <button id="share" class="chip" type="button" hidden>Share</button>
+      <a class="chip chip--primary" href="/#chat">Ask my AI</a>
+    </div>
+  </header>
+  <main id="window">
+    <div id="map"></div>
+    <div id="title">
+      <p class="kicker">Job fit graph <span id="sample-badge" class="badge" hidden>Sample</span></p>
+      <h1 id="role">Loading the graph…</h1>
+    </div>
+  </main>
+  <section id="details" aria-label="About the graph" aria-live="polite"></section>
+</div>
+<noscript>This page draws a graph, so it needs JavaScript.</noscript>
+<script type="module" src="/fit.js"></script>
+</body>
+</html>

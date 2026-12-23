@@ -19,6 +19,7 @@ from app.jd_service import (
     build_jd_prompt,
     finish_jd_turn,
     prepare_jd_turn,
+    start_fit_graph,
     start_fit_map,
 )
 from app.llm import (
@@ -55,8 +56,10 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
     with the MCP ``analyze_fit`` tool; this route adds the stream. When Jev is
     configured, an analysis also carries a requirement map (``fitmap`` event):
     Jev's per-requirement evidence levels, judged in parallel with the prose
-    and sent as soon as they are ready, before ``done``. The map is optional;
-    its failure never touches the analysis.
+    and sent as soon as they are ready, before ``done``. A second task scores
+    each requirement against each piece of work and saves the fit graph; its
+    link rides on a ``fitgraph`` event. Both are optional: a failure or a slow
+    answer never touches the analysis.
     """
     settings = app_settings(request)
     turn = await prepare_jd_turn(payload, request, get_session_store(), settings)
@@ -75,13 +78,21 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
         yield sse("status", {"stage": "generation", "state": "start"})
 
         fit_task = start_fit_map(turn, prompt, settings)
+        graph_task = start_fit_graph(turn, fit_task, settings)
+        # Event name: the task that makes its data. Sent as each one finishes.
+        extras = {
+            name: task
+            for name, task in (("fitmap", fit_task), ("fitgraph", graph_task))
+            if task is not None
+        }
+        if graph_task is not None:
+            # The page holds a place for the link while the text streams.
+            yield sse("status", {"stage": "fit_graph", "state": "start"})
 
-        def _take_fit_map() -> dict | None:
-            nonlocal fit_task
-            if fit_task is None or not fit_task.done():
-                return None
-            fit_map, fit_task = fit_task.result(), None
-            return fit_map
+        def _finished_extras() -> list[str]:
+            finished = [name for name, task in extras.items() if task.done()]
+            results = [(name, extras.pop(name).result()) for name in finished]
+            return [sse(name, result) for name, result in results if result]
 
         # Always the primary model: JD analysis is the synthesis-heavy case.
         client = make_anthropic_client(settings)
@@ -101,20 +112,18 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
                     with record_usage_if_cut_short(span, stream):
                         async for text in stream.text_stream:
                             yield sse("delta", {"text": text})
-                            fit_map = _take_fit_map()
-                            if fit_map:
-                                yield sse("fitmap", fit_map)
+                            for event in _finished_extras():
+                                yield event
                     final = await stream.get_final_message()
                 record_chat_response(span, final)
             reply_is_complete(final, settings.anthropic_model)  # logs a cut-off
 
-            if fit_task is not None:
+            if extras:
                 # Jev is normally long done by now. Give it a short grace so
                 # the finished analysis is never held hostage to a slow map.
-                await asyncio.wait({fit_task}, timeout=FIT_MAP_GRACE_SECONDS)
-                fit_map = _take_fit_map()
-                if fit_map:
-                    yield sse("fitmap", fit_map)
+                await asyncio.wait(extras.values(), timeout=FIT_MAP_GRACE_SECONDS)
+                for event in _finished_extras():
+                    yield event
 
             reply_text = "".join(
                 block.text for block in final.content if block.type == "text"
@@ -147,9 +156,9 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
             await turn.release_budgets()
             yield sse("error", {"detail": UNEXPECTED_ERROR_MESSAGE})
         finally:
-            # A map with no analysis to sit beside is never sent.
-            if fit_task is not None and not fit_task.done():
-                fit_task.cancel()
+            # A map or graph with no analysis to sit beside is never sent.
+            for task in extras.values():
+                task.cancel()
 
     # The turn's root span starts after the guardrails passed and ends with
     # the stream (traced_stream).

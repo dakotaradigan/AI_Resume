@@ -2119,6 +2119,22 @@ body.chat-open { overflow: hidden; }
   text-wrap: pretty;
 }
 
+/* ===== Fit graph link (on top of a fit analysis) ===== */
+.fit-graph-card { margin: 12px 0 18px; overflow: hidden; border: 1px solid var(--hairline); border-radius: 16px; background: var(--card, #fffdf8); }
+.fit-graph-picture { display: block; aspect-ratio: 16 / 9; background: #f3efe8 url("./fit-card.webp") center / cover no-repeat; }
+.fit-graph-body { display: grid; gap: 9px; align-content: start; padding: 15px 16px; }
+.fit-graph-card .fit-graph-title { margin: 0; color: var(--ink); font: 700 15px/1.3 var(--font-poster); letter-spacing: 0.14em; text-transform: uppercase; }
+.fit-graph-card .fit-graph-text { margin: 0; font-size: 14px; line-height: 1.5; }
+.fit-graph-link { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px 4px 13px; border: 1px solid var(--hairline-strong); border-radius: 999px; background: #ffffff; }
+.fit-graph-url { flex: 1; min-width: 0; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.fit-graph-card a.chip--primary { justify-content: center; color: #ffffff; text-align: center; text-decoration: none; }
+.fit-graph-card .fit-graph-note { margin: 0; color: var(--label); font-size: 12.5px; line-height: 1.45; }
+.fit-graph-card[aria-busy] :is(.fit-graph-picture, .chip) { opacity: 0.45; cursor: default; }
+@media (min-width: 700px) {
+  .fit-graph-card { display: grid; grid-template-columns: 1fr 1fr; }
+  .fit-graph-picture { aspect-ratio: auto; }
+}
+
 /* ===== Heat map dialog =====
    The job description itself, one row per line. A requirement line is a
    button: a wash of the evidence hue behind ink-coloured text, the legend's
@@ -2220,109 +2236,13 @@ body.chat-open { overflow: hidden; }
 
 .heat-panel[hidden] { display: none; }
 
-/* Matrix: rows are requirements, columns are parts of the resume. A silent
-   cell (level 0) recedes to the lightest wash so the evidence stands out. */
-.fit-map-legend--matrix .fit-swatch[data-level="0"] {
-  background: var(--heat-0);
-  box-shadow: inset 0 0 0 1px var(--hairline-strong);
-}
-
-.heat-matrix-scroll {
-  min-height: 210px;
-  flex: 1 1 auto;
-  margin-top: 14px;
-  padding: 12px 4px 12px 0;
-  overflow-y: auto;
-  border-block: 1px solid var(--hairline);
-}
-
-.heat-matrix {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(var(--heat-columns, 4), 88px);
-  gap: 3px;
-  align-items: stretch;
-}
-
-.heat-matrix-row { display: contents; }
-
-.heat-matrix-corner,
-.heat-matrix-col {
-  align-self: end;
-  padding: 0 2px 6px;
-  color: var(--label);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.heat-matrix-col { text-align: center; }
-
-.heat-matrix-req {
-  display: -webkit-box;
-  align-self: center;
-  padding: 4px 12px 4px 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 13px;
-  line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.heat-matrix-cell { display: flex; min-height: 38px; }
-
-.heat-cell {
-  width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  background: var(--heat-0);
-  box-shadow: inset 0 0 0 1px var(--hairline-strong);
-  cursor: pointer;
-}
-
-.heat-cell[data-level="1"] { background: var(--fit-1); box-shadow: none; }
-.heat-cell[data-level="2"] { background: var(--fit-2); box-shadow: none; }
-.heat-cell[data-level="3"] { background: var(--fit-3); box-shadow: none; }
-
-.heat-cell:hover,
-.heat-cell:focus-visible,
-.heat-cell.is-selected {
-  outline: 0;
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--ink);
-}
-
-.heat-matrix-detail {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding-top: 14px;
-}
-
-.heat-matrix-detail .fit-bar { width: min(100%, 420px); }
-
-.heat-matrix-detail-req {
-  display: -webkit-box;
-  margin: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.heat-matrix-detail-values {
-  margin: 0;
-  color: var(--label);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
+/* The graph fills the dialog, so the picture and its words need no scrolling. */
+.heat-dialog.is-graph { height: min(calc(100dvh - 32px), 860px); }
+.heat-dialog.is-graph :is(.heat-summary, .fit-tiles-block) { display: none; }
+.heat-dialog.is-graph .heat-tabs { margin-top: 14px; }
+.heat-graph { min-height: 0; flex: 1 1 auto; margin-top: 12px; overflow: hidden; border: 1px solid var(--hairline); border-radius: 12px; }
+.heat-graph-status { margin: 12px 0 0; color: var(--label); font-size: 13px; }
+.heat-graph-link { align-self: flex-start; margin-top: 10px; color: var(--ink); font-size: 13px; font-weight: 500; }
 
 .heat-doc {
   display: flex;
@@ -2471,14 +2391,9 @@ body.chat-open { overflow: hidden; }
    would show only three or four lines at a time. */
 @media (max-width: 560px) {
   .heat-dialog[open] { padding: 18px 16px 16px; overflow-y: auto; }
-  .heat-panel { flex: none; }
-  .heat-doc,
-  .heat-matrix-scroll { flex: none; overflow-y: visible; padding-right: 0; }
+  .heat-dialog:not(.is-graph) .heat-panel { flex: none; }
+  .heat-doc { flex: none; overflow-y: visible; padding-right: 0; }
   .heat-line--req { flex-direction: column; }
-  /* The requirement sits on its own line above its cells. */
-  .heat-matrix { grid-template-columns: repeat(var(--heat-columns, 4), minmax(0, 1fr)); }
-  .heat-matrix-corner { display: none; }
-  .heat-matrix-req { grid-column: 1 / -1; padding: 10px 0 2px; }
   .fit-tile { width: 26px; height: 26px; }
 }
 

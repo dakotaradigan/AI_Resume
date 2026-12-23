@@ -46,6 +46,7 @@ from app.content import (
     load_resume_json_public,
     load_system_prompt,
 )
+from app.fit_graph import build_fit_graph
 from app.fit_map import build_fit_map
 from app.identity import get_client_ip
 from app.llm import (
@@ -76,7 +77,8 @@ _JD_TAG_RE = re.compile(r"</?\s*job_description", re.IGNORECASE)
 # visitor id can take (visitor ids are hex hashes or "ip:..." strings).
 JD_GLOBAL_KEY = "__all_visitors__"
 
-# How long a finished analysis waits for a straggling requirement map.
+# How long a finished analysis waits for a straggling requirement map or
+# fit graph.
 FIT_MAP_GRACE_SECONDS = 3.0
 
 EMPTY_ANALYSIS_FALLBACK = "I couldn't generate the analysis just now. Please try again."
@@ -264,6 +266,18 @@ def start_fit_map(turn: JDTurn, prompt: JDPrompt, settings: Settings) -> asyncio
             turn.sanitized, prompt.resume_context, settings,
             resume=load_resume_json_public(),
         )
+    )
+
+
+def start_fit_graph(
+    turn: JDTurn, fit_task: asyncio.Task | None, settings: Settings
+) -> asyncio.Task | None:
+    """The fit graph runs beside the prose too, on requests of its own, so a
+    slow or failed graph costs the visitor its link and nothing else."""
+    if fit_task is None or not settings.fit_graph_enabled:
+        return None
+    return asyncio.create_task(
+        build_fit_graph(turn.sanitized, load_resume_json_public(), settings, turn.store, fit_task)
     )
 
 
