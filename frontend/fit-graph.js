@@ -477,7 +477,7 @@ export function createFitGraph(host, data, { onSelect = () => {} } = {}) {
     lines = [];
     lit = new Set([ring]);
     stops.forEach(({ place, items }, i) => {
-      const x = left + wide * i + 18;
+      const x = left + wide * i + Math.min(18, wide / 10);
       lit.add(place);
       seat(place, { x, y: start + head / 2 }, "right", 0.08);
       lines.push({ a: ring, b: place, level: Math.max(0, ...items.map((w) => scoreOf(index, w))) || LEVEL_STRONG });

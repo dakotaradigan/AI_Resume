@@ -1,6 +1,7 @@
-/* The fit graph page. The tokens are the site's own (styles.css); the page
-   does not load that sheet, because it needs none of the home page's parts. */
-:root {
+/* The fit graph with its words, on its own page and in the heat map's Graph
+   tab. The tokens repeat the site's own (styles.css), which neither place loads:
+   the tab lives in a shadow root. */
+:root, :host {
   color-scheme: only light;
   --ink: #1b2b45;
   --text: #2a3448;
@@ -20,8 +21,6 @@
   --poster: "Jost", "Futura", "Century Gothic", system-ui, sans-serif;
   --body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
 }
-html, body { height: 100%; margin: 0; background: #f6f1e9; }
-body { height: 100dvh; overflow: hidden; }
 #page, #page * { box-sizing: border-box; min-width: 0; }
 #page {
   display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--bg);
@@ -31,10 +30,6 @@ body { height: 100dvh; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-#top { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 20px; }
-.name { margin: 0; color: var(--ink); text-decoration: none; font: 700 13px/1.3 var(--poster); letter-spacing: 0.24em; text-transform: uppercase; }
-.doors { display: flex; flex: none; gap: 6px; }
-
 /* The home page's paint, calmed for reading, melting into the cream below. */
 #page { position: relative; isolation: isolate; }
 #page::before {
@@ -43,17 +38,7 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 }
 #window { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-height: 250px; overflow: hidden; }
 #window::before { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(rgba(246, 241, 233, 0), var(--bg)); }
-#map { position: absolute; inset: 0; }
-#title { position: relative; padding: 10px 20px 12px; pointer-events: none; }
-.kicker {
-  display: flex; align-items: center; gap: 10px; margin: 0; color: var(--label);
-  font: 600 12px/1.4 var(--poster); letter-spacing: 0.16em; text-transform: uppercase;
-}
-.badge { padding: 1px 8px; border: 1px solid var(--hairline); border-radius: 999px; background: var(--card); letter-spacing: 0.1em; }
-h1 {
-  margin: 5px 0 0; color: var(--ink); font: 700 21px/1.2 var(--poster);
-  letter-spacing: 0.14em; text-transform: uppercase; text-wrap: balance;
-}
+#map { position: absolute; inset: 0; container-type: inline-size; }
 .fg-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .fg-canvas:active { cursor: grabbing; }
 .fg-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -75,8 +60,6 @@ h1 {
 .fg-label--area::before, .dot { content: ""; display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
 .dot { margin: 0; }
 .fg-label--area.is-beside { letter-spacing: 0.07em; }
-
-.is-lined #title { display: none; }
 
 /* The graph's marks, small: a ring that fills with the evidence, and a diamond. */
 .moon { flex: none; width: 13px; height: 13px; border: 1.5px solid; border-radius: 50%; }
@@ -116,6 +99,8 @@ h1 {
 .list button:hover { background: var(--card); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* Three places side by side in a narrow window: tighter, so no name is cut. */
+@container (max-width: 340px) { .fg-label--place { letter-spacing: 0.02em; } }
 @media (max-width: 899px) {
   .list li { flex-direction: column; align-items: flex-start; gap: 1px; }
   /* One row that scrolls sideways leaves more of the screen to the map. */
@@ -125,23 +110,5 @@ h1 {
 /* At rest the graph says most of it, so it gets the room. */
 @media (max-width: 599px) { #page:not(.is-following) #details { height: clamp(132px, 20dvh, 190px); } }
 /* A short phone gives more of the screen to the map. */
-@media (max-width: 599px) and (max-height: 720px) { #details { height: 176px; } h1 { font-size: 19px; } }
-/* Wide: the window on the left, the words beside it. */
-@media (min-width: 900px), (min-width: 600px) and (max-height: 480px) {
-  #page { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(360px, 40vw); column-gap: clamp(16px, 2.4vw, 32px); padding: 0 clamp(16px, 2.4vw, 32px) clamp(12px, 2.4vw, 32px); }
-  #top { grid-column: 1 / -1; padding: clamp(6px, 1.2vw, 16px) 0; }
-  .name { font-size: clamp(13px, 1.2vw, 16px); }
-  #title { padding: clamp(6px, 1vw, 14px) clamp(16px, 2.4vw, 32px) 16px; }
-  h1 { font-size: clamp(16px, 2.1vw, 28px); }
-  #window { min-height: 0; margin-left: calc(-1 * clamp(16px, 2.4vw, 32px)); }
-  #window::before { display: none; }
-  /* The same card as "Compare a role" on the home page. */
-  #details { height: auto; padding: 14px 18px 16px; border: 1px solid var(--hairline); border-top: 10px solid var(--area-0); border-radius: 6px; background: var(--card); }
-  .parts:not(.tally) { grid-template-columns: 1fr 1fr; }
-  .parts:not(.tally) div:nth-child(odd) { padding-left: 0; border-left: 0; }
-  .parts:not(.tally) div:nth-child(n + 3) { border-top: 1px solid var(--hairline); }
-  .chips:not(.chips--wrap) { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
-  .chips:not(.chips--wrap) .chip { flex: 0 1 auto; }
-}
-@media (min-width: 600px) and (max-height: 480px) { h1 { margin-top: 2px; font-size: 14px; letter-spacing: 0.06em; } #title { padding-top: 10px; } }
+@media (max-width: 599px) and (max-height: 720px) { #details { height: 176px; } }
 @media (prefers-reduced-motion: reduce) { .fg-label { transition: none; } }

@@ -706,5 +706,261 @@
     ]
    }
   ]
+ },
+ "graph": {
+  "role": "Senior Product Manager, AI Platform",
+  "expires": null,
+  "parts": [
+   "Current role",
+   "Earlier roles",
+   "Current projects",
+   "Education & certs"
+  ],
+  "needs": [
+   {
+    "text": "Senior Product Manager, AI Platform",
+    "level": 3,
+    "expected": 2.75,
+    "sources": [
+     3,
+     1,
+     2,
+     1
+    ],
+    "links": {
+     "Product AI roadmap": 3,
+     "Daily work with FDEs and sales": 2,
+     "Benchmark research agent": 2,
+     "RFP and DDQ agent": 2,
+     "Evals for both agents": 2,
+     "AI Champion task force": 2,
+     "OfferBirds": 2,
+     "Resume Assistant": 2
+    }
+   },
+   {
+    "text": "You will own the roadmap for the AI platform that our investment and client teams build on: retrieval, evaluation and agent tooling. You will work with engineering, compliance and client-facing teams every week.",
+    "level": 3,
+    "expected": 2.86,
+    "sources": [
+     3,
+     1,
+     2,
+     1
+    ],
+    "links": {
+     "Product AI roadmap": 3,
+     "Governance and controls": 2,
+     "Daily work with FDEs and sales": 2,
+     "Benchmark research agent": 2,
+     "RFP and DDQ agent": 2,
+     "Evals for both agents": 2,
+     "Institutional integration": 2,
+     "Mutual fund workflows": 2,
+     "AI Champion task force": 2,
+     "Leadership council": 2,
+     "Two internal tools": 2,
+     "OfferBirds": 2
+    }
+   },
+   {
+    "text": "7+ years of product management experience, including at least three years shipping machine learning or large language model products to production users",
+    "level": 2,
+    "expected": 2.18,
+    "sources": [
+     2,
+     1,
+     2,
+     0
+    ],
+    "links": {
+     "Daily work with FDEs and sales": 2,
+     "Benchmark research agent": 2,
+     "RFP and DDQ agent": 2,
+     "Evals for both agents": 2,
+     "OfferBirds": 2,
+     "Resume Assistant": 2
+    }
+   },
+   {
+    "text": "Hands-on experience with retrieval-augmented generation, vector databases and evaluation frameworks for LLM applications",
+    "level": 3,
+    "expected": 2.99,
+    "sources": [
+     3,
+     1,
+     3,
+     1
+    ],
+    "links": {
+     "Benchmark research agent": 3,
+     "RFP and DDQ agent": 2,
+     "Evals for both agents": 2,
+     "OfferBirds": 3,
+     "Resume Assistant": 3
+    }
+   },
+   {
+    "text": "Fluency in SQL and Python",
+    "level": 3,
+    "expected": 2.99,
+    "sources": [
+     2,
+     3,
+     2,
+     2
+    ],
+    "links": {
+     "SQL product analytics": 2,
+     "SQL reporting and heatmaps": 2,
+     "Onboarding team of 11": 2,
+     "SQL rule systems": 2,
+     "OfferBirds": 2,
+     "Resume Assistant": 2,
+     "Nearby3D": 2,
+     "PCAP Python": 2
+    }
+   },
+   {
+    "text": "Experience in asset management, wealth management or another regulated financial-services business",
+    "level": 3,
+    "expected": 2.99,
+    "sources": [
+     3,
+     3,
+     0,
+     1
+    ],
+    "links": {
+     "Product AI roadmap": 3,
+     "Governance and controls": 3,
+     "Daily work with FDEs and sales": 3,
+     "Benchmark research agent": 3,
+     "RFP and DDQ agent": 3,
+     "Evals for both agents": 2,
+     "Institutional integration": 3,
+     "0 to 1 investment solution": 3,
+     "Mutual fund workflows": 3,
+     "AI Champion task force": 3,
+     "Workflow scalability": 3,
+     "$200M+ deals with Sales": 3,
+     "SQL product analytics": 2,
+     "Leadership council": 2,
+     "18 benchmark strategies": 3,
+     "SQL reporting and heatmaps": 2,
+     "Onboarding team of 11": 3,
+     "Two internal tools": 2,
+     "SQL rule systems": 3,
+     "Client Associate": 2
+    }
+   },
+   {
+    "text": "Working knowledge of model risk management and AI governance",
+    "level": 3,
+    "expected": 2.81,
+    "sources": [
+     3,
+     1,
+     1,
+     0
+    ],
+    "links": {
+     "Governance and controls": 3,
+     "Benchmark research agent": 3,
+     "RFP and DDQ agent": 2
+    }
+   },
+   {
+    "text": "Has managed a team of five or more product managers",
+    "level": 2,
+    "expected": 1.65,
+    "sources": [
+     1,
+     2,
+     0,
+     0
+    ],
+    "links": {
+     "AI Champion task force": 2
+    }
+   },
+   {
+    "text": "Strong cross-functional leadership and executive communication skills",
+    "level": 3,
+    "expected": 2.98,
+    "sources": [
+     3,
+     3,
+     0,
+     0
+    ],
+    "links": {
+     "Governance and controls": 3,
+     "Daily work with FDEs and sales": 2,
+     "Benchmark research agent": 2,
+     "Institutional integration": 3,
+     "0 to 1 investment solution": 2,
+     "Mutual fund workflows": 3,
+     "AI Champion task force": 2,
+     "$200M+ deals with Sales": 2,
+     "Leadership council": 3,
+     "SQL reporting and heatmaps": 2,
+     "Onboarding team of 11": 2,
+     "Two internal tools": 2
+    }
+   },
+   {
+    "text": "Experience building with the Model Context Protocol or agent frameworks",
+    "level": 3,
+    "expected": 2.57,
+    "sources": [
+     1,
+     0,
+     3,
+     2
+    ],
+    "links": {
+     "Benchmark research agent": 2,
+     "RFP and DDQ agent": 2,
+     "OfferBirds": 3,
+     "Resume Assistant": 3
+    }
+   },
+   {
+    "text": "An MBA or CFA charter",
+    "level": 3,
+    "expected": 2.99,
+    "sources": [
+     0,
+     3,
+     0,
+     3
+    ],
+    "links": {
+     "MBA (Finance)": 3
+    }
+   },
+   {
+    "text": "Experience launching products to institutional clients",
+    "level": 3,
+    "expected": 2.98,
+    "sources": [
+     3,
+     3,
+     1,
+     0
+    ],
+    "links": {
+     "Benchmark research agent": 2,
+     "RFP and DDQ agent": 2,
+     "Institutional integration": 3,
+     "0 to 1 investment solution": 2,
+     "Mutual fund workflows": 3,
+     "$200M+ deals with Sales": 2,
+     "18 benchmark strategies": 2,
+     "Onboarding team of 11": 2
+    }
+   }
+  ]
  }
 }

@@ -2,8 +2,8 @@
 
 The requirement map (fit_map.py) asks Jev one question per line against the
 whole resume. This module asks the same graded question once per *part* of the
-resume, so the page can draw a grid: one row per requirement, one column per
-part, each cell shaded by how well that part alone documents the requirement.
+resume, so the heat map and the fit graph can say which parts document a
+requirement: one row per requirement, one column per part.
 
 It is a second, separate TypeSafe request that runs beside the first. That
 costs more questions (lines x columns), so it is isolated: if it is slow,

@@ -84,9 +84,9 @@ class Settings:
     # budget: a flood of them can never use up the budget chat needs.
     # 0 disables.
     jd_global_daily_limit: int = 200
-    # The heat map's matrix tab: a second Jev request per analysis (one
-    # question per requirement line and resume part). False keeps the
-    # requirement map and drops the matrix, and its cost.
+    # Where each requirement's evidence sits: a second Jev request per
+    # analysis (one question per requirement line and resume part). False
+    # keeps the requirement map and drops the parts, and their cost.
     fit_matrix_enabled: bool = True
     # The fit graph and its link (app/fit_graph.py): two or three more Jev
     # requests per analysis. False drops the link, and its cost.
