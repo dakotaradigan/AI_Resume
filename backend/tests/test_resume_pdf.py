@@ -1,4 +1,4 @@
-"""Tests for /llms.txt and the password-gated /api/resume.pdf download."""
+"""Tests for /llms.txt and the /api/resume.pdf download."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ from unittest.mock import patch
 os.environ["USE_RAG"] = "false"
 
 from app import content, resume_pdf
-from app.constants import PDF_LOCKED_MESSAGE
 
 from tests.test_chat_stream import make_settings
 from tests.test_visitor_quota import VisitorQuotaTestCase
@@ -98,21 +97,8 @@ class TestLlmsTxt(RenderCacheMixin, VisitorQuotaTestCase):
 
 
 class TestResumePdf(RenderCacheMixin, VisitorQuotaTestCase):
-    def unlock(self, client) -> None:
-        response = client.post(
-            "/api/unlock", json={"password": "test-chat-password"}
-        )
-        self.assertTrue(response.json()["success"])
-
-    def test_locked_visitor_gets_403_with_unlock_hint(self) -> None:
+    def test_anyone_downloads_pdf_without_a_password(self) -> None:
         with self.build_client(make_settings()) as client:
-            response = client.get("/api/resume.pdf")
-        self.assertEqual(response.status_code, 403)
-        self.assertEqual(response.json()["detail"], PDF_LOCKED_MESSAGE)
-
-    def test_unlocked_visitor_downloads_pdf(self) -> None:
-        with self.build_client(make_settings()) as client:
-            self.unlock(client)
             response = client.get("/api/resume.pdf")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["content-type"], "application/pdf")
@@ -135,8 +121,8 @@ class TestResumePdf(RenderCacheMixin, VisitorQuotaTestCase):
 
     def test_download_rate_limited(self) -> None:
         with self.build_client(make_settings()) as client:
-            for _ in range(5):
-                self.assertEqual(client.get("/api/resume.pdf").status_code, 403)
+            for _ in range(30):
+                self.assertEqual(client.get("/api/resume.pdf").status_code, 200)
             self.assertEqual(client.get("/api/resume.pdf").status_code, 429)
 
 
