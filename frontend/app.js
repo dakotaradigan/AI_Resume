@@ -1191,9 +1191,8 @@ function extractQueryTopic(message) {
  * Aborting `signal` (the Stop button) rejects with an AbortError and closes
  * the connection, which cancels the answer on the server.
  */
-// A deploy restarts the server: Railway stops the old container before the
-// new one starts (the service has a volume), so for ~10-20 s its proxy
-// answers 502/503/504 with its own non-JSON page, or the connection fails.
+// While the server restarts (a crash, for example), Railway's proxy answers
+// 502/503/504 with its own non-JSON page, or the connection fails.
 // Those requests never reached the app, so one retry is safe. The app's own
 // 502/503 replies are JSON ({"detail": ...}) and are never retried: a busy
 // or failed model call would only fail again, or spend twice.

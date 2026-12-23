@@ -7,13 +7,12 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Run the app as a non-root user: it binds a high port and only needs to write
-# its analytics files, so root buys nothing and widens blast radius.
+# Run the app as a non-root user: it binds a high port, so root buys nothing
+# and widens blast radius.
 RUN adduser --disabled-password --gecos "" appuser && chown -R appuser /app
 
-# No `USER appuser` here: the container starts as root so the entrypoint can
-# chown the analytics volume (Railway mounts it owned by root at start time),
-# then the entrypoint drops to appuser before the app starts. The script sits
+# No `USER appuser` here: the entrypoint drops to appuser before the app starts,
+# and also blocks setuid programs, which `USER` does not do. The script sits
 # outside /app so it stays root-owned and appuser can't change it.
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod 755 /usr/local/bin/docker-entrypoint.sh

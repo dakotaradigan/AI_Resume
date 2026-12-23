@@ -87,33 +87,6 @@ def read_log(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
-def copy_files_to_redis() -> dict[str, str]:
-    """Copy the log files of the old volume into Redis, and check the result.
-
-    Runs at every startup until the volume is gone; then delete it. A second
-    run adds nothing, because a sorted set holds each line once. The files are
-    left alone. Returns "<in Redis> of <in the file>" per log.
-    """
-    client = _redis()
-    if client is None:
-        return {}
-    copied = {}
-    for path in (ANALYTICS_FILE, FEEDBACK_FILE):
-        if not path.exists():
-            continue
-        with open(path, encoding="utf-8") as f:
-            lines = {line.strip() for line in f if line.strip()}
-        if not lines:
-            continue
-        # An undated line gets today's date, so it ages out like the others.
-        now = datetime.now(timezone.utc)
-        scores = {line: (_entry_timestamp(line) or now).timestamp() for line in lines}
-        client.zadd(_redis_key(path), scores, nx=True)
-        found = client.zmscore(_redis_key(path), list(lines))
-        copied[path.stem] = f"{sum(s is not None for s in found)} of {len(lines)}"
-    return copied
-
-
 def log_query(
     session_id: str,
     query: str,
