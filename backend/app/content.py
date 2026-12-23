@@ -56,9 +56,10 @@ def _format_resume_context(data: dict) -> str:
             company = exp.get("company", "")
             duration = exp.get("duration", "")
             achievements = exp.get("achievements", []) or []
-            sample_achievements = "; ".join(achievements[:3])
+            # Every achievement: the fit analysis and the heat map judge from
+            # this text alone, so a line left out here reads as a gap.
             lines.append(
-                f"- {role} at {company} ({duration}) — {sample_achievements}".strip()
+                f"- {role} at {company} ({duration}) — {'; '.join(achievements)}".strip()
             )
 
     projects = data.get("projects", [])
@@ -95,8 +96,7 @@ def _format_resume_context(data: dict) -> str:
     certifications = data.get("certifications", [])
     if certifications:
         lines.append("Certifications:")
-        # Include top 5 most recent/relevant certifications
-        for cert in certifications[:5]:
+        for cert in certifications:
             name = cert.get("name", "")
             issuer = cert.get("issuer", "")
             date = cert.get("date", "")
@@ -193,7 +193,7 @@ def render_llms_text() -> str:
         )
         if job.get("description"):
             lines.append(job["description"].strip())
-        for achievement in (job.get("achievements") or [])[:3]:
+        for achievement in job.get("achievements") or []:
             lines.append(f"- {achievement}")
         lines.append("")
     lines.append("## Current Projects")
@@ -223,6 +223,11 @@ def render_llms_text() -> str:
         if about.get("what_energizes"):
             lines.append(f"- What energizes him: {about['what_energizes']}")
         lines.append("")
+    lines.append("## Education")
+    for edu in data.get("education", []):
+        parts = [edu.get("degree"), edu.get("school"), edu.get("graduation")]
+        lines.append(f"- {', '.join(part for part in parts if part)}")
+    lines.append("")
     lines.append("## Certifications")
     for cert in data.get("certifications", []):
         entry = f"- {cert.get('name', '')} — {cert.get('issuer', '')}"

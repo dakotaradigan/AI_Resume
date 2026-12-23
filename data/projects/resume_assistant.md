@@ -17,7 +17,7 @@ Built an AI-powered chatbot that serves as an interactive professional portfolio
 **Frontend:** JavaScript with a custom CSS design system and real SSE streaming
 **Infrastructure:** Railway, Docker, optional Redis
 **Observability & Evals:** OpenTelemetry tracing into Datadog LLM Observability, LLM-as-judge evals, error analysis on hand-labeled conversations
-**Key Features:** Context search, session management, visitor quotas, rate limiting, prompt injection protection, dark mode UI
+**Key Features:** Context search, session management, visitor quotas, rate limiting, prompt injection protection
 
 ## Why It Matters
 
@@ -37,7 +37,7 @@ Built an AI-powered chatbot that serves as an interactive professional portfolio
 - **RAG Architecture**: Meaning-based and exact-word search over resume and project documents, combined to select the most relevant context
 - **Production-Ready**: Rate limiting, server-issued visitor quotas, input validation, prompt injection protection, and daily model-spend controls
 - **Full-Stack**: Backend (FastAPI), Frontend (JavaScript + CSS), Data Layer (Vector DB)
-- **Responsive Experience**: Mobile-friendly interface with keyboard support and dark mode
+- **Responsive Experience**: Mobile-friendly interface with keyboard support
 - **Tool Calling**: Claude can call a deterministic calculate_experience tool for date math over the resume data, so years-of-experience answers are computed, not guessed
 - **MCP Server**: get_resume, ask, and analyze_fit tools let a recruiter's own AI agent query the resume directly
 - **Observability**: OpenTelemetry traces every chat turn (retrieval, model routing, tool calls, model calls) and sends them to Datadog LLM Observability
