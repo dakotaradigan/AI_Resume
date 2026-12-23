@@ -9,7 +9,7 @@
     "linkedin": "https://linkedin.com/in/dakota-radigan",
     "github": "https://github.com/dakotaradigan",
     "portfolio": "",
-    "summary": "Applied AI product manager who works alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs, then builds agentic applications that meet them, focused on both cost and revenue projects. Owns the full loop of discovery, system design, hands-on building, evaluation, and adoption within a regulated financial services environment."
+    "summary": "Applied AI product manager who owns the Product AI roadmap and builds agentic applications hands-on. Works daily alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs, and with engineering, compliance, risk, and governance committees to ship AI that meets them in a regulated industry. Covers discovery, system design, building, evaluation, and adoption."
   },
 
   "about": {
@@ -40,15 +40,15 @@
       "duration": "Sep 2026 - Present",
       "location": "Seattle, WA",
       "type": "Full-time",
-      "description": "Works alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs and build agentic applications that meet them, focused on both cost and revenue projects. Covers discovery, system design, hands-on building, evaluation, and adoption within a regulated financial services environment.",
+      "description": "Owns the Product AI roadmap and builds agentic applications hands-on, for both cost and revenue projects. Works daily alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs, from discovery and system design to evaluation and adoption.",
       "achievements": [
-        "Work alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs: learn the work hands-on with each business team and its SMEs (the RFP team first, now reporting and other product teams), then build and iterate on agentic applications for cost and revenue projects, turning operational problems and institutional knowledge into requirements, reusable skills, and testable solutions.",
-        "Built and deployed an agentic benchmark research system that met a latent demand and filled a gap in the first step of client onboarding, finding the right exposure for the client: it plans its own tool calls across a vector database, business rules, and internal data, with S3 for storage and DynamoDB as the conversation store; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
+        "Own the Product AI roadmap: work with engineering, compliance, risk, and governance committees to take agentic tools into production in a regulated firm, and advise senior leaders and departments on AI through presentations and demos.",
+        "Work daily alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs: learn the work hands-on with each business team and its SMEs (the RFP team first, now reporting and other product teams), then turn operational problems and institutional knowledge into requirements, reusable skills, and agentic applications.",
+        "Built and deployed an agentic benchmark research system that met a latent demand and filled a gap in the first step of client onboarding, finding the right exposure for the client: the agent has its own tools, and plans its own calls across a vector database, business rules, and internal data, with S3 for storage and DynamoDB as the conversation store; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
         "Built an agentic system, now in production, that completes RFPs and due diligence questionnaires for existing and prospective clients: an orchestrator coordinates tools, memory, reusable skills, and a context layer, with retrieval over approved content, quality checks, and SME review.",
-        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside both agentic systems, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows.",
-        "Serve as an internal AI advisor to senior leaders and departments, steering AI roadmaps and educating executives through technology presentations and demos."
+        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside both agentic systems, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows."
       ],
-      "technologies": ["FDE and Sales Partnership", "Python", "RAG", "GenAI", "AI Evals", "Applied AI Strategy", "Product Strategy", "Cross-functional Leadership"]
+      "technologies": ["AI Roadmap Ownership", "Governance and Risk Partnership", "FDE and Sales Partnership", "Python", "RAG", "GenAI", "AI Evals", "Applied AI Strategy", "Product Strategy", "Cross-functional Leadership"]
     },
     {
       "company": "Parametric Portfolio (Morgan Stanley)",
