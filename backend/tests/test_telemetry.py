@@ -319,14 +319,14 @@ class TestJobDescriptionsStayOut(TracingTestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def assert_no_posting_text(self) -> None:
+    def assert_no_posting_text(self, purposes: list[str]) -> None:
         lines = [line.strip("- ").strip() for line in REALISTIC_JD.splitlines()]
         lines = [line for line in lines if len(line) > 12]
         self.assertTrue(lines)
         spans = EXPORTER.get_finished_spans()
         self.assertEqual(
             sorted(s.attributes["app.jev.purpose"] for s in spans if "app.jev.purpose" in s.attributes),
-            ["fit_map", "fit_matrix"],
+            purposes,
         )
         for span in spans:
             recorded = " ".join(str(value) for value in span.attributes.values())
@@ -338,7 +338,7 @@ class TestJobDescriptionsStayOut(TracingTestCase):
         with self.build_client(self.settings) as client:
             response = client.post("/api/jd-match", json={"jd_text": REALISTIC_JD})
         self.assertIn("event: fitmap", response.text)
-        self.assert_no_posting_text()
+        self.assert_no_posting_text(["fit_graph", "fit_map", "fit_matrix"])
         root = next(
             s for s in EXPORTER.get_finished_spans() if s.name.startswith("invoke_workflow")
         )
@@ -352,7 +352,7 @@ class TestJobDescriptionsStayOut(TracingTestCase):
             ))
         # The agent still gets the full map; only the trace leaves it out.
         self.assertTrue(result["requirement_map"]["requirements"])
-        self.assert_no_posting_text()
+        self.assert_no_posting_text(["fit_map", "fit_matrix"])
         attributes = self.only_tool_span().attributes
         self.assertIn("job description not recorded", attributes["gen_ai.tool.call.arguments"])
         self.assertIn(REPLY, attributes["gen_ai.tool.call.result"])

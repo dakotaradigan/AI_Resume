@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import secrets
 import time
 from collections import defaultdict
 from datetime import date
@@ -48,6 +49,7 @@ class SessionStore:
         self._messages: dict[str, list[dict]] = {}
         self._metadata: dict[str, dict] = {}
         self._scoped_counts: dict[tuple[str, str, str], int] = {}
+        self._fit_graphs: dict[str, tuple[float, dict]] = {}  # id: (expires at, graph)
         self._rate_limits: dict[str, list[float]] = defaultdict(list)
         self._lock = asyncio.Lock()
         self._redis = redis_client
@@ -382,6 +384,31 @@ class SessionStore:
             if current > 0:
                 self._scoped_counts[counter_key] = current - 1
 
+    def _fit_graph_key(self, graph_id: str) -> str:
+        return f"{self._redis_prefix}:fit_graph:{graph_id}"
+
+    async def save_fit_graph(self, graph: dict, ttl_seconds: int) -> str:
+        """Keep a fit graph for ``ttl_seconds`` and return its id. Anyone who
+        has the link can open it, so the id must not be guessable."""
+        graph_id = secrets.token_urlsafe(9)
+        if self._redis is not None:
+            await self._redis.set(self._fit_graph_key(graph_id), json.dumps(graph), ex=ttl_seconds)
+            return graph_id
+
+        async with self._lock:
+            self._fit_graphs[graph_id] = (time.time() + ttl_seconds, graph)
+        return graph_id
+
+    async def get_fit_graph(self, graph_id: str) -> dict | None:
+        """A saved fit graph, or None once it has expired."""
+        if self._redis is not None:
+            saved = await self._redis.get(self._fit_graph_key(graph_id))
+            return json.loads(saved) if saved else None
+
+        async with self._lock:
+            expires_at, graph = self._fit_graphs.get(graph_id, (0.0, None))
+            return graph if expires_at > time.time() else None
+
     async def cleanup_expired(self, max_age_seconds: int) -> int:
         """
         Remove sessions older than max_age_seconds.
@@ -410,6 +437,8 @@ class SessionStore:
                 self._scoped_counts.pop(counter_key, None)
             for day_key in [d for d in _daily_conversation_count if d < today]:
                 _daily_conversation_count.pop(day_key, None)
+            for graph_id in [g for g, (expires_at, _) in self._fit_graphs.items() if expires_at <= now]:
+                self._fit_graphs.pop(graph_id, None)
 
             return len(expired)
 

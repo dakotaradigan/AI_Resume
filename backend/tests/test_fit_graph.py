@@ -1,0 +1,252 @@
+"""Tests for the fit graph: the resume cut into pieces of work, the typed
+requests, the saved graph, and how its link reaches the page."""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+import json
+import time
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+from app.fit_graph import (
+    LINES_PER_REQUEST,
+    LINK_LEVELS,
+    WORK_LABELS,
+    build_fit_graph,
+    fit_graph_payload,
+    graph_record,
+    graph_view,
+    resume_graph,
+)
+from app.fit_map import extract_candidate_lines
+from app.session_store import SessionStore, get_session_store
+
+from tests import test_jd_match as jd_tests
+from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, parse_sse, typesafe_http, typesafe_settings
+from tests.test_fit_matrix import REAL_RESUME, jev_handler
+from tests.test_jd_match import REALISTIC_JD
+
+WORKS = resume_graph(REAL_RESUME)["works"]
+FIT_MAP = {
+    "columns": [{"key": "current_role", "label": "Current role"}],
+    "requirements": [
+        {"text": line, "level": 2, "expected": 2.1, "sources": [{"level": 2, "expected": 2.1}]}
+        for line in extract_candidate_lines(REALISTIC_JD)
+    ],
+}
+
+
+def graph_answers(payload: dict, *, level: int = 2, shareable: float = 0.9) -> dict:
+    """A Jev response that gives every link the same level."""
+    answers: dict = {}
+    for name in payload["questions"]:
+        if name == "shareable":
+            answers[name] = {"type": "noul", "noul": shareable}
+        else:
+            answers[name] = {
+                "type": "score", "score": float(level),
+                "probabilities": {str(k): 0.85 if k == level else 0.05 for k in range(len(LINK_LEVELS))},
+            }
+    return {"model": "jev-latest", "answers": answers, "usage": {"input_tokens": 9}}
+
+
+def with_graph(calls: list | None = None, *, status: int = 200, change=lambda body: body, **answers):
+    """Answers all of one analysis's Jev requests: the map, the matrix and the graph."""
+    others = jev_handler()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        if "work" not in payload["state"]:
+            return others(request)
+        if calls is not None:
+            calls.append(payload)
+        if status != 200:
+            return httpx.Response(status)
+        return httpx.Response(200, json=change(graph_answers(payload, **answers)))
+    return handler
+
+
+class TestResumeGraph(unittest.TestCase):
+    def test_every_label_names_exactly_one_piece_of_work(self) -> None:
+        # A resume edit that breaks a phrase would give its work a clipped name.
+        names = [work["name"] for work in WORKS]
+        self.assertEqual(sorted(names), sorted(label.name for label in WORK_LABELS))
+        self.assertEqual(len(set(names)), len(names))
+
+    def test_places_put_the_newest_employer_first(self) -> None:
+        places = resume_graph(REAL_RESUME)["places"]
+        self.assertEqual(
+            [place["name"] for place in places],
+            ["Parametric", "Side projects", "Education", "Merrill Lynch"],
+        )
+        self.assertEqual(places[0]["under"], "Morgan Stanley Investment Management")
+
+    def test_jev_reads_the_employer_and_dates_of_each_piece(self) -> None:
+        evals = next(work for work in WORKS if work["name"] == "Evals for both agents")
+        self.assertIn("Parametric (Morgan Stanley Investment Management)", evals["judge"])
+        self.assertIn("present", evals["judge"])
+        self.assertEqual(evals["place"], 0)
+
+    def test_new_work_without_a_label_still_shows(self) -> None:
+        resume = {"experience": [{
+            "role": "Lead PM", "company": "Acme", "duration": "2024 - Present",
+            "achievements": ["Shipped a payments product in six months"],
+        }]}
+        self.assertEqual(resume_graph(resume)["works"][0]["name"], "Shipped a payments product")
+
+    def test_an_empty_resume_has_no_graph(self) -> None:
+        self.assertEqual(resume_graph({}), {"places": [], "works": []})
+
+
+class TestBuildFitGraph(unittest.TestCase):
+    def build(self, handler, *, jd: str = REALISTIC_JD, fit_map: dict | None = FIT_MAP):
+        store = SessionStore()
+
+        async def run():
+            async def fit() -> dict | None:
+                return fit_map
+            return await build_fit_graph(
+                jd, REAL_RESUME, typesafe_settings(), store, asyncio.create_task(fit()),
+                http=typesafe_http(handler),
+            )
+        return asyncio.run(run()), store
+
+    def saved(self, link: dict, store: SessionStore) -> dict:
+        return asyncio.run(store.get_fit_graph(link["path"].removeprefix("/fit/")))
+
+    def test_every_line_is_scored_against_every_piece_of_work(self) -> None:
+        calls: list = []
+        link, _ = self.build(with_graph(calls))
+        self.assertTrue(link)
+        lines = extract_candidate_lines(REALISTIC_JD)
+        asked = [name for payload in calls for name in payload["questions"] if name != "shareable"]
+        self.assertEqual(len(set(asked)), len(lines) * len(WORKS))
+        self.assertEqual(sum("shareable" in payload["questions"] for payload in calls), 1)
+        for payload in calls:
+            self.assertLessEqual(len(payload["state"]["job_lines"]), LINES_PER_REQUEST)
+
+    def test_a_full_batch_of_long_lines_stays_under_the_request_limit(self) -> None:
+        # Jev takes 64k tokens per request; this counts 3 characters a token.
+        lines = ["x" * 500] * 20
+        payload = fit_graph_payload(lines, list(range(LINES_PER_REQUEST)), WORKS, typesafe_settings())
+        self.assertLess(len(json.dumps(payload)) / 3, 64_000)
+
+    def test_the_link_keeps_the_scores_and_not_the_posting(self) -> None:
+        jd = REALISTIC_JD + "\n\nThe secret paragraph about our culture and history."
+        link, store = self.build(with_graph(), jd=jd)
+        record = self.saved(link, store)
+        self.assertEqual(record["needs"][0]["links"][WORKS[0]["name"]], 2)
+        self.assertNotIn("secret paragraph", json.dumps(record))
+        self.assertEqual(set(record), {"role", "expires", "parts", "needs"})
+
+    def test_weak_links_are_not_drawn(self) -> None:
+        link, store = self.build(with_graph(level=1))
+        self.assertEqual(self.saved(link, store)["needs"][0]["links"], {})
+
+    def test_no_link_on_any_failure(self) -> None:
+        def drop_one(body: dict) -> dict:
+            body["answers"].pop("link_0_0")
+            return body
+        cases = {
+            "Jev refuses": (with_graph(status=429), FIT_MAP),
+            "an answer is missing": (with_graph(change=drop_one), FIT_MAP),
+            "not a job posting": (with_graph(shareable=0.1), FIT_MAP),
+            "no requirement map": (with_graph(), None),
+        }
+        for name, (handler, fit_map) in cases.items():
+            with self.subTest(name):
+                link, store = self.build(handler, fit_map=fit_map)
+                self.assertIsNone(link)
+                self.assertEqual(store._fit_graphs, {})
+
+    def test_links_contacts_and_hidden_characters_are_removed(self) -> None:
+        line = "Email me@example.com or see https://evil.example/now\u202e today"
+        fit_map = {"requirements": [{"text": line, "level": 1, "expected": 1.0}]}
+        record = graph_record("Lead\u200b PM at https://evil.example/x", [line], {0: {}}, fit_map)
+        text = json.dumps(record, ensure_ascii=False)
+        for gone in ("me@example.com", "evil.example", "\u202e", "\u200b"):
+            self.assertNotIn(gone, text)
+
+    def test_the_page_draws_todays_resume(self) -> None:
+        record = graph_record("Lead PM", ["Evals"], {0: {"Evals for both agents": 3, "Since removed": 3}}, {
+            "requirements": [{"text": "Evals", "level": 3, "expected": 2.9, "sources": []}],
+        })
+        view = graph_view(record, REAL_RESUME)
+        at = [work["name"] for work in view["works"]].index("Evals for both agents")
+        self.assertEqual(view["needs"][0]["evidence"][at], 3)
+        self.assertEqual(sum(view["needs"][0]["evidence"]), 3)
+        self.assertNotIn("judge", view["works"][0])
+
+
+class TestSavedGraphs(unittest.TestCase):
+    def test_a_link_stops_working_when_it_expires(self) -> None:
+        async def run() -> None:
+            store = SessionStore()
+            graph_id = await store.save_fit_graph({"role": "Lead PM"}, 60)
+            self.assertEqual((await store.get_fit_graph(graph_id))["role"], "Lead PM")
+            later = time.time() + 61
+            with patch("app.session_store.time.time", return_value=later):
+                self.assertIsNone(await store.get_fit_graph(graph_id))
+                await store.cleanup_expired(3600)
+            self.assertEqual(store._fit_graphs, {})
+        asyncio.run(run())
+
+
+class TestFitGraphRoutes(jd_tests.JDMatchTestCase):
+    def analyze(self, client, handler) -> list[tuple[str, dict]]:
+        FakeAnthropic.messages_api = FakeStreamingMessages(["Strong ", "match."])
+        http = typesafe_http(handler)
+        with patch("app.fit_map.typesafe_http_client", return_value=http), \
+                patch("app.fit_graph.typesafe_http_client", return_value=http):
+            response = client.post("/api/jd-match", json={"jd_text": REALISTIC_JD})
+        return parse_sse(response.text)
+
+    def test_the_link_arrives_before_done_and_opens(self) -> None:
+        with self.build_client(typesafe_settings()) as client:
+            events = self.analyze(client, with_graph())
+            names = [name for name, _ in events]
+            self.assertIn("fitmap", names)
+            self.assertLess(names.index("fitgraph"), names.index("done"))
+            path = dict(events)["fitgraph"]["path"]
+            page = client.get(path)
+            data = client.get(f"/api{path}")
+        self.assertEqual(page.status_code, 200)
+        self.assertIn("noindex", page.headers["X-Robots-Tag"])
+        self.assertIn("noindex", data.headers["X-Robots-Tag"])
+        self.assertEqual(len(data.json()["needs"][0]["evidence"]), len(WORKS))
+        self.assertFalse(data.json()["sample"])
+
+    def test_a_failed_graph_leaves_the_analysis_and_the_map(self) -> None:
+        with self.build_client(typesafe_settings()) as client:
+            names = [name for name, _ in self.analyze(client, with_graph(status=500))]
+        self.assertNotIn("fitgraph", names)
+        self.assertIn("fitmap", names)
+        self.assertEqual(names[-1], "done")
+
+    def test_a_slow_graph_does_not_hold_the_answer(self) -> None:
+        async def slow(*_args, **_kwargs):
+            await asyncio.sleep(30)
+        with self.build_client(typesafe_settings()) as client, \
+                patch("app.jd_service.build_fit_graph", slow), \
+                patch("app.routes.jd_match.FIT_MAP_GRACE_SECONDS", 0.05):
+            started = time.monotonic()
+            names = [name for name, _ in self.analyze(client, with_graph())]
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(names[-1], "done")
+
+    def test_switched_off_asks_nothing_and_promises_nothing(self) -> None:
+        calls: list = []
+        settings = dataclasses.replace(typesafe_settings(), fit_graph_enabled=False)
+        with self.build_client(settings) as client:
+            events = self.analyze(client, with_graph(calls))
+        self.assertEqual(calls, [])
+        self.assertNotIn("fit_graph", [data.get("stage") for _, data in events if isinstance(data, dict)])
+
+    def test_an_unknown_link_is_not_found(self) -> None:
+        with self.build_client(typesafe_settings()) as client:
+            for graph_id in ("aaaaaaaaaaaa", "..%2f..%2fdata", "a" * 80):
+                self.assertEqual(client.get(f"/api/fit/{graph_id}").status_code, 404)
