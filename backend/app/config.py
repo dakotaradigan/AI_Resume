@@ -112,6 +112,10 @@ class Settings:
     llmobs_evals_enabled: bool = False
     dd_api_key: str = ""
     dd_site: str = "datadoghq.com"
+    # MCP caller telemetry (app/mcp_telemetry.py). Each empty value leaves its
+    # span attribute out.
+    mcp_caller_hash_secret: str = ""  # HMAC key for the caller's IP; rotate monthly
+    mcp_owner_token: str = ""  # X-Auth-Token value that marks the owner's own calls
 
     # RAG settings (Phase 3)
     openai_api_key: str = ""  # For embeddings
@@ -232,6 +236,8 @@ def get_settings() -> Settings:
         llmobs_evals_enabled=_to_bool(os.getenv("LLMOBS_EVALS_ENABLED"), default=False),
         dd_api_key=os.getenv("DD_API_KEY", ""),
         dd_site=(os.getenv("DD_SITE") or "datadoghq.com").strip(),
+        mcp_caller_hash_secret=os.getenv("MCP_CALLER_HASH_SECRET", "").strip(),
+        mcp_owner_token=os.getenv("MCP_OWNER_TOKEN", "").strip(),
         # RAG settings
         openai_api_key=os.getenv("OPENAI_API_KEY", ""),
         qdrant_url=os.getenv("QDRANT_URL"),
