@@ -26,7 +26,7 @@ async def unlock_chat(
 ) -> UnlockResponse:
     """
     Unlock unlimited chat access with password.
-    Password is found on Dakota's resume PDF.
+    Dakota shares the password; the public resume PDF does not carry it.
 
     Unlock is granted to the server-minted visitor identity, so it
     survives cleared localStorage and new session ids. This may be the
@@ -84,7 +84,7 @@ async def unlock_chat(
         log_refusal("unlock_wrong_password", 200, request, settings, visitor_id)
         return UnlockResponse(
             success=False,
-            message="Incorrect password. Please check Dakota's resume."
+            message="Incorrect password. Email dakotaradigan@gmail.com to get it."
         )
     if settings.trust_proxy_headers:
         await store.release_scoped_limit(client_ip, "unlock", today)

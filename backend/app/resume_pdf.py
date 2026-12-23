@@ -1,4 +1,4 @@
-"""Resume PDF rendering (password-gated download)."""
+"""Resume PDF rendering."""
 
 from __future__ import annotations
 

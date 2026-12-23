@@ -2593,7 +2593,6 @@ body.chat-open { overflow: hidden; }
 }
 
 .resume-pdf-link svg { width: 15px; height: 15px; }
-.resume-pdf-link:disabled { cursor: not-allowed; opacity: 0.42; }
 
 .resume-drawer-close {
   display: flex;
