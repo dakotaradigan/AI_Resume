@@ -13,6 +13,13 @@ Primary goals:
 - Showcase practical AI product engineering: RAG, vector search, guardrails, evals, and clean web delivery.
 - Keep the implementation simple, production-quality, and easy to inspect.
 
+## Principles
+
+Read the one that fits before you start:
+- `docs/PRODUCT.md`: who the site is for, what it promises, what it does not do. For any change that a visitor sees or that changes an answer.
+- `docs/DESIGN.md`: the look, color, type and behavior. For any frontend change.
+- `docs/SECURITY.md`: who might attack, what matters most, which risks are accepted, and the rules. For any change to input, limits, identity, storage, logs, admin routes, dependencies or deployment.
+
 ## Architecture
 
 Backend (`backend/`):
@@ -203,21 +210,10 @@ Code quality:
 - Use type hints in Python where they improve clarity.
 - Keep changes reviewable and closely scoped.
 
-Security and privacy:
+Security and privacy (the threat model and all the rules are in `docs/SECURITY.md`):
 - Never expose secrets from `.env`.
-- Treat analytics logs and eval datasets/results as sensitive user data. The logs live in Redis when `REDIS_URL` is set, else in `.jsonl` files. The app prunes them past `ANALYTICS_RETENTION_DAYS`; export what the evals need before it ages out.
-- Do not commit generated analytics, local caches, `.DS_Store`, virtualenvs, or ignored eval artifacts.
-- Avoid query-string admin tokens; prefer `X-Admin-Token`.
-- Keep admin endpoints authenticated in deployed environments.
-- Per-IP limits are only as good as `CLIENT_IP_HEADER`. Trust a header only after `GET /admin/client-ip` shows that the proxy sets it to the visitor's address and replaces a value the caller sent.
-- Refund budget units only for failures on our side (upstream errors, rejected input). A client disconnect keeps them spent: the model call is already billed.
-- Operational log lines carry fixed codes and hashed ids (`anonymize_session_id`), never visitor text, the admin token, or a live visitor id. Admin audit lines are the one place a raw client IP is logged. Refusals log `reason=<code>` through `chat_service.log_refusal`.
-- The container starts as root only long enough for `docker-entrypoint.sh` to drop to `appuser` for good (`setpriv --no-new-privs`). Keep Railway's Custom Start Command empty: it replaces that entrypoint.
-- Shutdown budget: the Dockerfile's `--timeout-graceful-shutdown` (10 s for answers in progress) plus the 2 s span flush must stay under `drainingSeconds` in `railway.json` (15 s), Railway's wait before a hard kill.
-- Key stored conversation data by visitor identity plus session id (`chat_service.visitor_session_key`), never by the client's session id alone.
-- Keep dependencies current, especially FastAPI, Starlette, and multipart/form parsing packages.
-- CI runs pip-audit, bandit (medium+) and a full-history gitleaks scan on every push. Treat a red there like a failing test: do not merge.
-- Preserve XSS protections in the frontend markdown rendering path.
+- Treat analytics logs and eval datasets/results as sensitive user data. Never commit them.
+- A red security job in CI is a failing test: do not merge.
 
 ## Board (Linear)
 
