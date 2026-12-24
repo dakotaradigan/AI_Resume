@@ -89,3 +89,10 @@ def configure_logging() -> None:
     handler.addFilter(RequestContextFilter())
     root.addHandler(handler)
     root.setLevel(logging.INFO)
+    # Uvicorn gives these two loggers plain-text handlers of their own. Railway
+    # files a plain line on stderr as an error, so each normal start and stop
+    # read as eight errors. Without the handlers, the lines reach the one above.
+    for name in ("uvicorn", "uvicorn.access"):
+        server_logger = logging.getLogger(name)
+        server_logger.handlers.clear()
+        server_logger.propagate = True

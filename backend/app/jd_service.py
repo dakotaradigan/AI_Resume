@@ -27,6 +27,7 @@ from fastapi import HTTPException, Request
 
 from app.chat_service import (
     UNEXPECTED_ERROR_MESSAGE,
+    keep_finished_answer,
     log_refusal,
     persist_chat,
     run_chat_guardrails,
@@ -313,7 +314,8 @@ async def finish_jd_turn(
     )
     if turn.mode != "brief":
         # Unlock brief mode for this session via a server-owned flag.
-        await turn.store.mark_jd_analysis(turn.conversation_key)
+        with keep_finished_answer():
+            await turn.store.mark_jd_analysis(turn.conversation_key)
     return reply_text
 
 

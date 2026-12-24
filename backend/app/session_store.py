@@ -30,6 +30,11 @@ logger = logging.getLogger(__name__)
 # downloads). The cleanup must not drop a key before its window has passed.
 LONGEST_RATE_WINDOW_SECONDS = 600.0
 
+# Every request waits for Redis, and the async client has no time limit of its
+# own: without one, a Redis that stops answering holds each request forever.
+# The analytics client (analytics.py) has the same limit.
+REDIS_TIMEOUT_SECONDS = 5.0
+
 # Daily conversation counters keyed by ISO date (in-memory mode only; the Redis
 # path uses self-expiring keys).
 _daily_conversation_count: dict[str, int] = {}  # {"2026-02-03": 42}
@@ -533,6 +538,8 @@ def get_session_store() -> SessionStore:
                 encoding="utf-8",
                 decode_responses=True,
                 health_check_interval=30,
+                socket_connect_timeout=REDIS_TIMEOUT_SECONDS,
+                socket_timeout=REDIS_TIMEOUT_SECONDS,
             )
             logger.info("Using Redis-backed session store")
         _session_store = SessionStore(

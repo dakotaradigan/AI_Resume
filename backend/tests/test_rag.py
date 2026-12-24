@@ -18,7 +18,9 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
+import httpx
 from app.retrieval import retrieve_rag_context
+from openai import OpenAI
 from rag import (
     DocumentChunk,
     RAGPipeline,
@@ -26,6 +28,7 @@ from rag import (
     chunk_project_docs,
     initialize_rag_pipeline,
 )
+from rag.pipeline import QUERY_EMBED_TIMEOUT_SECONDS
 
 from evals.scripts.run_retrieval_eval import (
     DEFAULT_EVAL_COLLECTION,
@@ -70,6 +73,7 @@ def _offline_pipeline(payloads: list[dict] | None = None) -> RAGPipeline:
     pipeline._corpus_current = True
     pipeline._dense_retrieval_status = "not_tested"
     pipeline.embed_text = MagicMock(return_value=_zero_embedding(""))
+    pipeline.embed_query = MagicMock(return_value=_zero_embedding(""))
     return pipeline
 
 
@@ -203,7 +207,7 @@ class TestHybridRetrieval(unittest.TestCase):
         pipeline = _offline_pipeline(
             [{"title": "Scout AI", "type": "project", "text": "Qdrant retrieval"}]
         )
-        pipeline.embed_text.side_effect = RuntimeError("embedding unavailable")
+        pipeline.embed_query.side_effect = RuntimeError("embedding unavailable")
 
         results = pipeline.search("qdrant")
 
@@ -211,6 +215,28 @@ class TestHybridRetrieval(unittest.TestCase):
         self.assertEqual(results[0]["score"], 0.0)
         self.assertEqual(pipeline.dense_retrieval_status, "degraded")
         pipeline.qdrant_client.query_points.assert_not_called()
+
+    def test_a_question_waits_for_one_short_embedding_try(self) -> None:
+        # Nine tries of 10 s each held a visitor for 98 s before the keyword
+        # results, which were ready all along.
+        pipeline = _offline_pipeline(
+            [{"title": "Scout AI", "type": "project", "text": "Qdrant retrieval"}]
+        )
+        del pipeline.embed_query  # the real method, over a fake network
+        timeouts: list[float] = []
+
+        def failing_openai(request: httpx.Request) -> httpx.Response:
+            timeouts.append(request.extensions["timeout"]["read"])
+            return httpx.Response(500, json={"error": {"message": "down"}})
+
+        pipeline._openai_client = OpenAI(
+            api_key="test", http_client=httpx.Client(transport=httpx.MockTransport(failing_openai))
+        )
+
+        results = pipeline.search("qdrant")
+
+        self.assertEqual([result["title"] for result in results], ["Scout AI"])
+        self.assertEqual(timeouts, [QUERY_EMBED_TIMEOUT_SECONDS])
 
     def test_qdrant_failure_still_returns_bm25_results(self) -> None:
         pipeline = _offline_pipeline(
@@ -230,7 +256,7 @@ class TestHybridRetrieval(unittest.TestCase):
         pipeline = _offline_pipeline(
             [{"title": "Python", "type": "skills", "text": "Python FastAPI"}]
         )
-        pipeline.embed_text.side_effect = RuntimeError("embedding unavailable")
+        pipeline.embed_query.side_effect = RuntimeError("embedding unavailable")
 
         self.assertEqual(pipeline.search("watercolor"), [])
 
@@ -244,7 +270,7 @@ class TestHybridRetrieval(unittest.TestCase):
                 }
             ]
         )
-        pipeline.embed_text.side_effect = RuntimeError("embedding unavailable")
+        pipeline.embed_query.side_effect = RuntimeError("embedding unavailable")
 
         self.assertEqual(pipeline.search("What is the weather?"), [])
 
@@ -266,7 +292,7 @@ class TestHybridRetrieval(unittest.TestCase):
         pipeline = _offline_pipeline(
             [{"title": "Generic", "type": "project", "text": "What's his role?"}]
         )
-        pipeline.embed_text.side_effect = RuntimeError("embedding unavailable")
+        pipeline.embed_query.side_effect = RuntimeError("embedding unavailable")
 
         self.assertEqual(pipeline.search("What's the weather?"), [])
 
@@ -994,7 +1020,10 @@ class TestRAGPipelineQdrantIntegration(unittest.TestCase):
             chunks = pipeline.chunk_resume_data(RESUME_PATH)
             self.assertGreater(len(chunks), 0)
 
-            with patch.object(pipeline, "embed_text", side_effect=_zero_embedding):
+            with (
+                patch.object(pipeline, "embed_text", side_effect=_zero_embedding),
+                patch.object(pipeline, "embed_query", side_effect=_zero_embedding),
+            ):
                 pipeline.index_chunks(chunks[:8])  # keep it cheap
                 results = pipeline.search("Tell me about Scout AI", limit=2, score_threshold=0.0)
 

@@ -189,6 +189,22 @@ class TestChatTurnTrace(TracingTestCase):
         self.assertEqual(chat.parent.span_id, workflow.context.span_id)
         self.assertEqual(route.attributes["app.route.model"], chat.attributes["gen_ai.request.model"])
 
+    def test_a_turn_that_ends_in_an_error_event_is_a_failed_turn(self) -> None:
+        # The response is a 200 by then, so nothing else marks the failure.
+        self.stream_turn()
+        self.assertEqual(
+            self.spans_by_name()["invoke_workflow resume-assistant"].status.status_code,
+            StatusCode.UNSET,
+        )
+        EXPORTER.clear()
+        FakeAnthropic.messages_api = FakeStreamingMessages(
+            ["never sent"], error_kind="anthropic", error_at=0
+        )
+        self.stream_turn()
+        workflow = self.spans_by_name()["invoke_workflow resume-assistant"]
+        self.assertEqual(workflow.status.status_code, StatusCode.ERROR)
+        self.assertEqual(workflow.attributes["error.type"], "error_event")
+
     def test_the_chat_span_carries_tokens_in_the_genai_shape(self) -> None:
         self.stream_turn()
         chat = self.spans_by_name()["chat"]

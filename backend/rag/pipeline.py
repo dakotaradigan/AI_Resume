@@ -39,6 +39,9 @@ _RRF_K = 60
 _VECTOR_SIZE = 1536
 _VECTOR_DISTANCE = "cosine"
 _INDEX_SCHEMA_VERSION = 1
+# A visitor waits for the question's embedding. About twice the slowest call
+# seen in production (1.6 s of 575, December 2026).
+QUERY_EMBED_TIMEOUT_SECONDS = 3.0
 
 
 class RAGPipeline:
@@ -63,7 +66,7 @@ class RAGPipeline:
             collection_name: Qdrant collection name
         """
         # Lazy-init the OpenAI client to avoid eager network/SSL setup during app startup
-        # and to keep offline tests (that mock embed_text) fully offline.
+        # and to keep offline tests (that mock the embedding calls) fully offline.
         self._openai_api_key = openai_api_key
         self._openai_client: OpenAI | None = None
         self.embedding_model = embedding_model
@@ -166,6 +169,16 @@ class RAGPipeline:
         except OpenAIError as exc:
             logger.warning(f"OpenAI embedding request failed (will retry if attempts remain): {exc}")
             raise  # Let tenacity handle retry
+
+    def embed_query(self, query: str) -> list[float]:
+        """The embedding of a visitor's question: one short try, no retries.
+        The keyword results are ready without it, so waiting for a slow
+        OpenAI costs the visitor more than the better ranking is worth."""
+        client = self._get_openai_client().with_options(
+            timeout=QUERY_EMBED_TIMEOUT_SECONDS, max_retries=0
+        )
+        response = client.embeddings.create(model=self.embedding_model, input=query)
+        return response.data[0].embedding
 
     def _prepare_points(
         self, chunks: list[DocumentChunk]
@@ -356,7 +369,7 @@ class RAGPipeline:
         vector_results: dict[tuple[str, str, str], dict[str, Any]] = {}
         fused_scores: dict[tuple[str, str, str], float] = {}
         try:
-            query_embedding = self.embed_text(query)
+            query_embedding = self.embed_query(query)
             response = self.qdrant_client.query_points(
                 collection_name=self.collection_name,
                 query=query_embedding,
