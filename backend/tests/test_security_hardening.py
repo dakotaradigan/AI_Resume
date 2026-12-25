@@ -25,17 +25,17 @@ SENTINEL_KEY = "sk-ant-SENTINEL-DO-NOT-LEAK"
 
 
 class _FakeMessages:
-    """Stand-in for client.messages that raises a preset exception on create()."""
+    """Stand-in for client.messages that raises a preset exception."""
 
     def __init__(self, exc: BaseException):
         self._exc = exc
 
-    async def create(self, **_kwargs):
+    def stream(self, **_kwargs):
         raise self._exc
 
 
 class _FakeAsyncAnthropic:
-    """Drop-in for AsyncAnthropic whose messages.create() always raises."""
+    """Drop-in for AsyncAnthropic whose messages.stream() always raises."""
 
     def __init__(self, exc: BaseException):
         self.messages = _FakeMessages(exc)

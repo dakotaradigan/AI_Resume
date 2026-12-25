@@ -208,6 +208,11 @@ async def _analyze_fit_impl(job_description: str, session_id: str | None) -> dic
         # heat map. The MCP caller sent that text and has no page to draw.
         result["requirement_map"] = {
             key: value for key, value in fit_map.items() if key != "lines"
+        } | {
+            "requirements": [
+                {**requirement, "text": sanitize_reply(requirement["text"])}
+                for requirement in fit_map["requirements"]
+            ],
         }
     return result
 

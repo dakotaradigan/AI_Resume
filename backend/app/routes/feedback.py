@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from datetime import date
 
 from analytics.analytics import anonymize_session_id, log_feedback
 from fastapi import APIRouter, HTTPException, Request
@@ -17,6 +18,9 @@ from app.telemetry import record_stop_event
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api")
 
+# Accepted feedback entries per client IP per day.
+FEEDBACK_PER_DAY = 50
+
 
 @router.post("/feedback")
 async def submit_feedback(payload: FeedbackRequest, request: Request):
@@ -25,12 +29,20 @@ async def submit_feedback(payload: FeedbackRequest, request: Request):
     store = get_session_store()
 
     # Rate limit: prevent unbounded writes to the feedback log
-    rate_limit_key = f"feedback:{get_client_ip(request, settings)}"
-    allowed = await store.check_rate_limit(rate_limit_key, max_requests=10, window=60.0)
+    client_ip = get_client_ip(request, settings)
+    allowed = await store.check_rate_limit(f"feedback:{client_ip}", max_requests=10, window=60.0)
     if not allowed:
         raise HTTPException(
             status_code=429,
             detail="Too much feedback at once. Please wait a moment and try again.",
+        )
+    # Each entry is kept for 90 days, so one address can only add so many.
+    if settings.trust_proxy_headers and not await store.check_and_increment_scoped_limit(
+        client_ip, "feedback", FEEDBACK_PER_DAY, date.today().isoformat()
+    ):
+        raise HTTPException(
+            status_code=429,
+            detail="That is a lot of feedback for one day. Thank you! Please come back tomorrow.",
         )
 
     await asyncio.to_thread(

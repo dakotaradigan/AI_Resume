@@ -85,8 +85,8 @@ class Settings:
     jd_per_ip_daily_limit: int = 20
     # Burst cap per client IP on the token-heavy fit endpoint, password or not.
     jd_rate_limit_per_10min: int = 10
-    # Site-wide cap on fit analyses per day, for every visitor, password or
-    # not. Analyses are the most expensive call (Claude plus two Jev
+    # Site-wide cap on fit analyses and briefs per day, for every visitor,
+    # password or not. Analyses are the most expensive call (Claude plus two Jev
     # requests), so they get their own ceiling inside the global daily
     # budget: a flood of them can never use up the budget chat needs.
     # 0 disables.

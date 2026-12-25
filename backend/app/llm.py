@@ -149,6 +149,15 @@ def make_anthropic_client(settings: Settings) -> AsyncAnthropic:
     )
 
 
+async def complete_message(client: AsyncAnthropic, **request: Any) -> Any:
+    """One whole answer, for a caller that has nothing to stream to. It is read
+    as a stream all the same, so the timeout applies to each wait for more
+    text. On messages.create it covers the whole answer: a long one timed out,
+    was billed, and was then asked for again by the SDK's retries."""
+    async with client.messages.stream(**request) as stream:
+        return await stream.get_final_message()
+
+
 def model_short_label(model_id: str) -> str:
     """Human label for status events: 'claude-sonnet-5' -> 'Sonnet'."""
     lowered = model_id.lower()

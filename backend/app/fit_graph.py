@@ -113,6 +113,16 @@ SHAREABLE_MIN_PROBABILITY = 0.5
 TIMEOUT_SECONDS = 8.0
 MAX_ROLE_CHARS = 80
 _EMAIL_RE = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}")
+# 555-010-0199, (555) 010 0199, +1 555.010.0199, and +44 20 7946 0958.
+_PHONE_RE = re.compile(
+    r"(?<!\w)(?:(?:\+?\d{1,2}[ .-]?)?\(?\d{3}\)?[ .-]?\d{3}[ .-]?\d{4}|\+\d(?:[ .()-]{0,2}\d){8,14})(?!\w)"
+)
+# An address without "https://", such as jobs.example/apply. A name alone
+# stays (Booking.com), and so does a pair of tools (Node.js/React, .NET/C#).
+_WEB_ADDRESS_RE = re.compile(
+    r"\b[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,3}\.(?!(?:js|ts|jsx|tsx|py|net)/)[a-z]{2,24}/\S{1,300}",
+    re.IGNORECASE,
+)
 
 
 # ===== The resume as places and pieces of work =====
@@ -237,7 +247,8 @@ def fit_graph_payload(
         for w, work in enumerate(works)
     }
     if 0 in indexes:
-        state["posting"] = {"title": title, "lines": lines}
+        # As the page would show it: cleaning can join two harmless halves.
+        state["posting"] = {"title": title, "lines": [_public_text(line) for line in lines]}
         questions["shareable"] = {
             "type": "noul",
             "instructions": (
@@ -309,8 +320,11 @@ async def score_links(
 
 
 def _public_text(text: str) -> str:
-    """Visitor text for a public page: no links, contacts or hidden characters."""
-    return " ".join(_EMAIL_RE.sub("[email removed]", sanitize_reply(text)).split())
+    """Visitor text for a public page: no links, email addresses, phone
+    numbers or hidden characters."""
+    text = _WEB_ADDRESS_RE.sub("[link removed]", sanitize_reply(text))
+    text = _PHONE_RE.sub("[phone removed]", _EMAIL_RE.sub("[email removed]", text))
+    return " ".join(text.split())
 
 
 def role_title(jd_text: str) -> str:

@@ -195,6 +195,32 @@ class TestBuildFitGraph(unittest.TestCase):
         for gone in ("me@example.com", "evil.example", "\u202e", "\u200b"):
             self.assertNotIn(gone, text)
 
+    def test_contact_details_stay_off_the_page_and_tool_names_stay_on(self) -> None:
+        def shown(line: str) -> str:
+            fit_map = {"requirements": [{"text": line, "level": 1, "expected": 1.0}]}
+            return graph_record("Lead PM", [line], {0: {}}, fit_map)["needs"][0]["text"]
+
+        for line, gone in (
+            ("Call Sam at 415-555-0199 today", "0199"), ("WhatsApp +1 (555) 010-0199", "0199"),
+            ("Ring +44 20 7946 0958", "7946"), ("Apply at t.me/some_recruiter", "some_recruiter"),
+            ("Write to jobs.example/offer?id=1 now", "jobs.example"),
+        ):
+            with self.subTest(line):
+                self.assertNotIn(gone, shown(line))
+                self.assertIn("removed]", shown(line))
+        for line in (
+            "Node.js/React, ASP.NET/C# and CI/CD", "PM work at Booking.com or Monday.com",
+            "$150,000 - $180,000 a year, 2019 - 2024", "B.S./M.S. or Ph.D./MBA, 5+ years",
+        ):
+            with self.subTest(line):
+                self.assertEqual(shown(line), line)
+
+    def test_jev_judges_the_text_the_page_would_show(self) -> None:
+        # Cleaning can join what looked harmless in pieces.
+        line = "Experience as a fra<img>udster is a plus"
+        payload = fit_graph_payload("Lead PM", [line], [0], resume_graph(REAL_RESUME)["works"], typesafe_settings())
+        self.assertEqual(payload["state"]["posting"]["lines"], ["Experience as a fraudster is a plus"])
+
     def test_a_barely_met_requirement_gets_no_line(self) -> None:
         fit_map = {"requirements": [{"text": "GDPR", "level": 1, "expected": 1.0}]}
         record = graph_record("Lead PM", ["GDPR"], {0: {"Resume Assistant": 2}}, fit_map)
@@ -204,6 +230,13 @@ class TestBuildFitGraph(unittest.TestCase):
         role = role_title("We need a product manager " * 8)
         self.assertTrue(role.endswith(("manager…", "need…", "a…", "We…", "product…")))
         self.assertLessEqual(len(role), 80)
+
+    def test_a_hostile_first_line_cannot_hold_up_the_site(self) -> None:
+        # role_title runs on the event loop, on text the visitor pasted.
+        for line in ("[" * 1000 + "](a" + " " * 13_000 + "x", "<" + " " * 14_000 + "x"):
+            start = time.perf_counter()
+            role_title(line)
+            self.assertLess(time.perf_counter() - start, 0.1)
 
     def test_the_page_draws_todays_resume(self) -> None:
         record = graph_record("Lead PM", ["Evals"], {0: {"Evals for both agents": 3, "Since removed": 3}}, {

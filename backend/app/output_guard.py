@@ -20,8 +20,15 @@ mailto to the resume address). A dropped link keeps its visible text.
 Invisible characters are removed too, so the reply cannot carry hidden
 instructions into the caller's model.
 
-Every pattern here is linear-time: two repeats that can match the same
-character never stand side by side, unless the second one always succeeds.
+Markdown has more ways to write a link than patterns can list (nested
+brackets, escapes, HTML tags). So the allowed links are set aside first, and
+whatever could still open a link, an image or a tag in the rest gets a space
+that breaks it.
+
+Every pattern here must stay fast on hostile input, because it runs on the
+event loop: a slow one stops the site for everyone. So two repeats that can
+match the same character never stand side by side, unless the second one
+always succeeds. A test times each pattern on text built to make it backtrack.
 """
 
 from __future__ import annotations
@@ -52,15 +59,25 @@ _HTML_EMBED_RE = re.compile(
 # [text](url "title")
 _MD_LINK_RE = re.compile(r"\[([^\[\]\n]{0,1000})\]\(\s*([^)\s]{1,2000})(?:\s[^)\n]{0,500})?\)")
 # Reference definitions: "[ref]: url" on a line of its own.
-_MD_REFDEF_RE = re.compile(r"^[ \t]{0,3}\[[^\]\n]{1,200}\]:[ \t]*(\S+)[^\n]*$", re.MULTILINE)
+_MD_REFDEF_RE = re.compile(r"^[ \t]{0,3}\[([^\]\n]{1,200})\]:[ \t]*(\S+)[^\n]*$", re.MULTILINE)
 # Bare URLs and autolinks. "www." without a scheme counts: many renderers
 # link it.
 _BARE_URL_RE = re.compile(r"<?(?:https?://|www\.)[^\s<>()\[\]\"']{1,2000}>?", re.IGNORECASE)
 _TRAILING_PUNCT = ".,;:!?"
+# What is left that could start a tag or an autolink ("<a", "</", "<!"), or
+# join a bracketed text to an address ("](" and "]:").
+_TAG_START_RE = re.compile(r"<(?=[A-Za-z/!?])")
+_LINK_JOIN_RE = re.compile(r"\](?=[(:])")
+# Characters that no address of Dakota's needs, and that can end a Markdown
+# link or start something else in some renderer.
+_UNSAFE_URL_RE = re.compile(r"""[\\<>"'`{}|^\x00-\x20]""")
+_KEPT_RE = re.compile(r"\x00(\d+)\x00")
 
 
 def _is_allowed(url: str, allowed_emails: frozenset[str]) -> bool:
     url = url.strip().strip("<>")
+    if _UNSAFE_URL_RE.search(url):
+        return False
     if url.lower().startswith("mailto:"):
         address = url[7:].split("?", 1)[0].strip().lower()
         return address in allowed_emails
@@ -76,6 +93,9 @@ def _is_allowed(url: str, allowed_emails: frozenset[str]) -> bool:
     if host in ALLOWED_HOSTS:
         return True
     path = parts.path or "/"
+    # A client resolves "/dakotaradigan/../someone" to someone else's page.
+    if ".." in path or "%2e" in path.lower():
+        return False
     return any(
         host == allowed_host and (path == prefix or path.startswith(prefix + "/"))
         for allowed_host, prefix in ALLOWED_PREFIXES
@@ -88,18 +108,31 @@ def sanitize_reply(text: str, allowed_emails: frozenset[str] = frozenset()) -> s
     if not text:
         return text
     emails = frozenset(e.lower() for e in allowed_emails)
-    out = strip_invisible_text(text)
+    kept: list[str] = []
+
+    def _keep(part: str) -> str:
+        """Set an allowed link aside, out of reach of the steps after it."""
+        kept.append(part)
+        return f"\x00{len(kept) - 1}\x00"
+
+    out = strip_invisible_text(text).replace("\x00", "")
     out = _MD_IMAGE_RE.sub("", out)
     out = _HTML_EMBED_RE.sub("", out)
 
     def _link(match: re.Match[str]) -> str:
         label, url = match.group(1), match.group(2)
-        return match.group(0) if _is_allowed(url, emails) else label
+        if not _is_allowed(url, emails):
+            return label
+        return _keep(f"[{_TAG_START_RE.sub('< ', label)}]({url})")
+
+    def _definition(match: re.Match[str]) -> str:
+        label, url = match.group(1), match.group(2)
+        if not _is_allowed(url, emails):
+            return ""
+        return _keep(f"[{_TAG_START_RE.sub('< ', label)}]: {url}")
 
     out = _MD_LINK_RE.sub(_link, out)
-    out = _MD_REFDEF_RE.sub(
-        lambda m: m.group(0) if _is_allowed(m.group(1), emails) else "", out
-    )
+    out = _MD_REFDEF_RE.sub(_definition, out)
 
     def _bare(match: re.Match[str]) -> str:
         url = match.group(0)
@@ -107,6 +140,8 @@ def sanitize_reply(text: str, allowed_emails: frozenset[str] = frozenset()) -> s
         while url and url[-1] in _TRAILING_PUNCT:
             trail = url[-1] + trail
             url = url[:-1]
-        return match.group(0) if _is_allowed(url, emails) else LINK_REMOVED + trail
+        return _keep(url) + trail if _is_allowed(url, emails) else LINK_REMOVED + trail
 
-    return _BARE_URL_RE.sub(_bare, out)
+    out = _BARE_URL_RE.sub(_bare, out)
+    out = _LINK_JOIN_RE.sub("] ", _TAG_START_RE.sub("< ", out))
+    return _KEPT_RE.sub(lambda match: kept[int(match.group(1))], out)

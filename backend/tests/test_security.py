@@ -20,6 +20,8 @@ from app import main as app_main
 from app.config import Settings
 from rag import RAGPipeline
 
+from tests.test_chat_stream import WholeMessage
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = PROJECT_ROOT / "data"
 
@@ -64,7 +66,10 @@ class FakeMessages:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    async def create(self, **kwargs):
+    def stream(self, **kwargs) -> WholeMessage:
+        return WholeMessage(self.reply(**kwargs))
+
+    async def reply(self, **kwargs):
         self.calls.append(kwargs)
         messages = kwargs["messages"]
         latest = messages[-1]["content"][0]["text"]

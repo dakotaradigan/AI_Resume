@@ -62,6 +62,32 @@ class TestSanitizeReply(unittest.TestCase):
             with self.subTest(url=url):
                 self.assertNotIn(url, sanitize_reply(f"x {url} y", EMAILS))
 
+    def test_a_path_cannot_climb_out_of_dakotas_pages(self) -> None:
+        for path in ("dakotaradigan/../evil/malware", "dakotaradigan/%2e%2E/evil", "dakotaradigan/..\\evil"):
+            with self.subTest(path=path):
+                self.assertNotIn("evil", sanitize_reply(f"[code](https://github.com/{path})", EMAILS))
+
+    def test_unusual_markdown_cannot_open_a_link_an_image_or_a_tag(self) -> None:
+        # Forms the patterns do not match. In CommonMark a link needs "](" or
+        # "]:" and a tag or an autolink needs "<" with a name right after it.
+        cases = [
+            r"![a[b]c](https\://evil.example/p.png)", "![a\nb](//evil.example/p.png)",
+            "![" + "a" * 1200 + "](//evil.example/p.png)", "[click [here]](//evil.example)",
+            "> [a]: //evil.example", "- [a]:\n//evil.example", "[a]:\n  //evil.example\n\n![x][a]",
+            "<form action=//evil.example>", "<a href=//evil.example>x</a>", "<style>*{}</style>",
+            "<base href=//evil.example>", "<im<img>g src=//evil.example>", "<cursor://evil.example>",
+            "<evil@evil.example>", "<!--", "<?x",
+            "[<a href=//evil.example>x](https://www.dakotaradigan.io)",
+            "[x](https://www.dakotaradigan.io/<a/href=//evil.example>)",
+            "\x000\x00 [x](https://www.dakotaradigan.io) ](//evil.example)",
+        ]
+        for text in cases:
+            with self.subTest(text=text[:60]):
+                out = sanitize_reply(text, EMAILS)
+                self.assertNotRegex(out, r"<[A-Za-z/!?]")
+                self.assertNotRegex(out, r"\][(:](?!\s*https://www\.dakotaradigan\.io[/)])")
+                self.assertNotIn("\x00", out)
+
     def test_other_mailto_and_schemes_are_dropped(self) -> None:
         self.assertEqual(sanitize_reply("[mail](mailto:evil@example.com)", EMAILS), "mail")
         self.assertEqual(sanitize_reply("[run](javascript:alert(1))", EMAILS), "run)")
@@ -71,7 +97,10 @@ class TestSanitizeReply(unittest.TestCase):
         self.assertEqual(sanitize_reply(f"Hello{hidden}​!", EMAILS), "Hello!")
 
     def test_ordinary_answers_are_unchanged(self) -> None:
-        text = "## Strong Matches\n- Shipped **LLM** products [3 years]\n- Python (advanced)"
+        text = (
+            "## Strong Matches\n- Shipped **LLM** products [3 years] (since 2023)\n"
+            "- Python (advanced), p95 < 2 s and <5% errors, a -> b\n> [quote]"
+        )
         self.assertEqual(sanitize_reply(text, EMAILS), text)
 
     def test_hostile_input_cannot_make_it_slow(self) -> None:
@@ -79,11 +108,16 @@ class TestSanitizeReply(unittest.TestCase):
         hostile = [
             "![" * size, "[" * size + "](" * size, "<img " * (size // 5),
             "https://" + "a" * size, "[a](" + "b" * size, "www." * (size // 4),
+            # Text that almost matches, so the engine tries every way to split it.
+            "[" * 1000 + "](a" + " " * size + "x", "[" * 1000 + "](" + " " * size + "x",
+            "[a](" + "b " * (size // 2), "<" + " " * size, "< / " * (size // 4),
+            "![" * 1000 + "](" + "a" * size, "![" * 1000 + "][" + "a" * size,
+            "[a]: " + "b" * size + " " * size, "[a]:" + " " * size, "[a]: b\n" * (size // 7),
         ]
         for text in hostile:
             start = time.perf_counter()
             sanitize_reply(text, EMAILS)
-            self.assertLess(time.perf_counter() - start, 1.0, text[:20])
+            self.assertLess(time.perf_counter() - start, 0.5, f"{text[:20]!r} {len(text)}")
 
 
 if __name__ == "__main__":

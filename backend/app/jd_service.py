@@ -52,6 +52,7 @@ from app.fit_map import build_fit_map
 from app.identity import get_client_ip
 from app.llm import (
     build_api_messages,
+    complete_message,
     effort_kwargs,
     make_anthropic_client,
     prompt_fingerprint,
@@ -70,9 +71,10 @@ from app.telemetry import (
 
 logger = logging.getLogger(__name__)
 
-# Strip BOTH tag forms (opening and closing) case-insensitively so pasted
-# text can't forge or break the prompt delimiter.
-_JD_TAG_RE = re.compile(r"</?\s*job_description", re.IGNORECASE)
+# The "<" of anything that reads like our own delimiter, opening or closing.
+# It becomes "(", so pasted text can't forge or close the block. Deleting the
+# tag would not do: the text around it can join up into a new one.
+_JD_TAG_RE = re.compile(r"<(?=[\s/]*job_description)", re.IGNORECASE)
 
 # The site-wide JD counter shares the "jd" scope with the per-visitor and
 # per-address ones, under a key neither can take (a UUID, or "ip:<address>").
@@ -86,7 +88,7 @@ EMPTY_ANALYSIS_FALLBACK = "I couldn't generate the analysis just now. Please try
 
 
 def sanitize_jd_text(jd_text: str) -> str:
-    return _JD_TAG_RE.sub("", jd_text)
+    return _JD_TAG_RE.sub("(", jd_text)
 
 
 @dataclass
@@ -102,8 +104,8 @@ class JDTurn:
     sanitized: str
     history: list[dict]
     today: str
-    # The daily JD counters this analysis took a unit of: the visitor's, their
-    # address's and the site's. Empty for a brief.
+    # The daily JD counters this turn took a unit of: the visitor's (not for a
+    # brief), their address's and the site's.
     jd_units: tuple[str, ...] = ()
     # Prompt-injection rules the raw posting matched (log-only, never blocks).
     injection_rules: tuple[str, ...] = ()
@@ -175,27 +177,28 @@ async def prepare_jd_turn(
                 "brief_without_analysis",
                 HTTPException(status_code=409, detail="Run a fit analysis first."),
             )
-    # Every daily counter this analysis draws from: (key, limit, refusal
-    # reason, status, message).
+    # Every daily counter this turn draws from: (key, limit, refusal reason,
+    # status, message). A brief is free for the visitor, but it costs the same
+    # kind of model call, so it counts for the address and the site.
     caps: list[tuple[str, int, str, int, str]] = []
-    if payload.mode != "brief":
-        # Unlimited (password-unlocked) identities bypass the free budgets.
-        if await store.get_remaining_quota(ctx.visitor_id, settings.free_chat_limit) is not None:
+    # Unlimited (password-unlocked) identities bypass the free budgets.
+    if await store.get_remaining_quota(ctx.visitor_id, settings.free_chat_limit) is not None:
+        if payload.mode != "brief":
             caps.append(
                 (ctx.visitor_id, settings.jd_daily_limit, "jd_daily_limit", 403, JD_LIMIT_MESSAGE)
             )
-            if settings.trust_proxy_headers and settings.jd_per_ip_daily_limit > 0:
-                caps.append((
-                    f"ip:{client_ip}", settings.jd_per_ip_daily_limit,
-                    "jd_ip_daily_limit", 403, JD_LIMIT_MESSAGE,
-                ))
-        # Site-wide ceiling, password or not: a leaked password or many
-        # cookies must still not turn the costliest call into an open tap.
-        if settings.jd_global_daily_limit > 0:
+        if settings.trust_proxy_headers and settings.jd_per_ip_daily_limit > 0:
             caps.append((
-                JD_GLOBAL_KEY, settings.jd_global_daily_limit,
-                "jd_global_daily_limit", 503, JD_BUSY_MESSAGE,
+                f"ip:{client_ip}", settings.jd_per_ip_daily_limit,
+                "jd_ip_daily_limit", 403, JD_LIMIT_MESSAGE,
             ))
+    # Site-wide ceiling, password or not: a leaked password or many cookies
+    # must still not turn the costliest call into an open tap.
+    if settings.jd_global_daily_limit > 0:
+        caps.append((
+            JD_GLOBAL_KEY, settings.jd_global_daily_limit,
+            "jd_global_daily_limit", 503, JD_BUSY_MESSAGE,
+        ))
     jd_units: list[str] = []
     for key, limit, reason, status_code, detail in caps:
         if not await store.check_and_increment_scoped_limit(key, "jd", limit, today):
@@ -344,7 +347,8 @@ async def run_json_jd_turn(
             settings.anthropic_model, settings.anthropic_max_tokens, prompt.traced_user_text,
             prompt.version,
         ) as span:
-            api_response = await client.messages.create(
+            api_response = await complete_message(
+                client,
                 model=settings.anthropic_model,
                 max_tokens=settings.anthropic_max_tokens,
                 **effort_kwargs(settings),
