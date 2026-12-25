@@ -1,7 +1,7 @@
 """Turn a promptfoo results file into a metrics-only Markdown summary.
 
 Usage:
-    python evals/promptfoo/summarize_run.py run.json >> "$GITHUB_STEP_SUMMARY"
+    python evals/promptfoo/summarize_run.py run.json [title] >> "$GITHUB_STEP_SUMMARY"
 
 The weekly GitHub Action uses this. The repo is public, so the summary holds
 counts, case ids and check names only. It never prints a reply, a judge's
@@ -28,7 +28,7 @@ def _short_error(error: object) -> str:
     return text[:160] + ("..." if len(text) > 160 else "")
 
 
-def summarize(path: str) -> str:
+def summarize(path: str, title: str = "Weekly promptfoo eval") -> str:
     rows = load_rows(path)
     checks = defaultdict(lambda: {"pass": 0, "fail": 0, "skipped": 0})
     categories = defaultdict(lambda: {"pass": 0, "total": 0})
@@ -64,7 +64,7 @@ def summarize(path: str) -> str:
     graded = len(rows) - len(errored)
     passed = graded - len(failed_cases)
     out = [
-        "## Weekly promptfoo eval",
+        f"## {title}",
         "",
         f"**{passed} of {graded} cases passed every check.** "
         f"{len(errored)} case(s) could not run.",
@@ -94,6 +94,6 @@ def summarize(path: str) -> str:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
-    print(summarize(sys.argv[1]))
+    print(summarize(*sys.argv[1:]))

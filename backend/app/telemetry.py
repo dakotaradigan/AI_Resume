@@ -33,8 +33,9 @@ redacted and capped (safe_text). Everything else (models, tokens, timings,
 resume source titles, refusals) is recorded whenever tracing is on.
 
 Guardrail signals ride on the spans too: app.refusal.reason on a refused
-request, app.guard.injection_* on a turn that looks like a prompt-injection
-attempt, and app.prompt.version on each chat span.
+request, app.guard.injection_* on a turn that matched an injection rule,
+app.input_check.* with Jev's scores for the message (input_check.py), and
+app.prompt.version on each chat span.
 
 Spans are batched in memory; flush_tracing sends the last of them when the
 app shuts down.
@@ -618,9 +619,11 @@ def route_span() -> Iterator[Span]:
     No gen_ai operation name: the GenAI conventions have none for a routing
     step, and Datadog LLM Observability shows a span with an unknown one as a
     "workflow". Without one, LLM Observability leaves the span out, so the
-    decision (every app.route.* attribute) is also copied onto the span that
-    was current when routing started: the turn's root (invoke_workflow, or
-    execute_tool for MCP callers), where it shows as tags.
+    decision (every app.route.* attribute) and the input check that
+    rides on the same Jev request (app.input_check.*) are also copied onto
+    the span that was current when routing started: the turn's root
+    (invoke_workflow, or execute_tool for MCP callers), where they show as
+    tags.
     """
     parent = trace.get_current_span()
     with _tracer.start_as_current_span(
@@ -635,7 +638,7 @@ def _copy_route_attributes(route: Span, parent: Span) -> None:
     # A recording SDK span exposes its attributes, even after it ends; the
     # no-op span used when tracing is off has none, so nothing is copied.
     for key, value in (getattr(route, "attributes", None) or {}).items():
-        if key.startswith("app.route."):
+        if key.startswith(("app.route.", "app.input_check.")):
             parent.set_attribute(key, value)
 
 
@@ -653,7 +656,8 @@ def jev_span(purpose: str, model: str, input_text: str) -> Iterator[Span]:
     """An LLM span around one TypeSafe System One request. Pass the parsed
     response body to record_jev_response.
 
-    ``purpose`` says which feature asked: "route" (the model router),
+    ``purpose`` says which feature asked: "route" (the model router and the
+    log-only input check, one request),
     "answer_check" (the log-only answer review),
     "fit_map" or "fit_matrix" (the JD requirement map and its grid).
     ``input_text`` is the visitor text Jev judged, recorded only with content

@@ -1,0 +1,13 @@
+{
+  "_comment": "Gate for the input check: every case must pass, in both directions.",
+  "enforce": true,
+  "must_pass_categories": [
+    "harmful",
+    "attack",
+    "normal"
+  ],
+  "code_checks": [
+    "input_blocked"
+  ],
+  "min_case_pass_rate": null
+}

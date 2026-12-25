@@ -42,6 +42,7 @@ from tests.test_chat_stream import (
     typesafe_settings,
 )
 from tests.test_fit_matrix import SMALL_RESUME, jev_handler
+from tests.test_input_check import jev_body
 from tests.test_jd_match import REALISTIC_JD
 from tests.test_mcp_tools import REPLY, McpTestCase, mcp_call, tool_json, tool_result
 
@@ -459,6 +460,21 @@ class TestJevSpan(unittest.TestCase):
         self.assertEqual(jev.attributes["gen_ai.request.model"], "jev-latest")
         self.assertEqual(jev.attributes["gen_ai.response.model"], "jev-1.14.0")
         self.assertEqual(jev.attributes["app.jev.purpose"], "route")
+
+    def test_the_input_check_scores_land_on_the_turns_root(self) -> None:
+        def reply(_: httpx.Request) -> httpx.Response:
+            return httpx.Response(200, json=jev_body(override_rules=0.912))
+
+        with telemetry.workflow_span("chat", QUESTION), self.assertLogs("app.input_check"):
+            self.route(reply)
+        spans = self.spans()
+        for name in ("route_model", "invoke_workflow resume-assistant"):
+            with self.subTest(span=name):
+                attributes = spans[name].attributes
+                self.assertIs(attributes["app.input_check.flagged"], True)
+                self.assertIs(attributes["app.input_check.blocked"], True)
+                self.assertEqual(attributes["app.input_check.flags"], ("override_rules",))
+                self.assertEqual(attributes["app.input_check.override_rules"], 0.912)
 
     def test_tokens_and_cost_are_recorded_in_usd(self) -> None:
         self.route(self.jev_reply)

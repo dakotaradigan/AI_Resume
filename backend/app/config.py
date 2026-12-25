@@ -94,6 +94,16 @@ class Settings:
     # Log-only Jev review of each fresh chat answer (app/answer_check.py).
     # Needs TYPESAFE_API_KEY; False switches it off.
     answer_check_enabled: bool = True
+    # Jev review of each incoming chat message (app/input_check.py), on the
+    # router's request. Needs TYPESAFE_API_KEY; False switches it off.
+    input_check_enabled: bool = True
+    # Stop a clearly bad message before Claude sees it; False only logs it.
+    input_check_blocks: bool = True
+    # Blocked messages one client IP may send per day. After that the chat is
+    # paused there for the day, so nobody can keep trying new wordings until
+    # one gets through. Needs trust_proxy_headers, like the caps above, and
+    # does not apply to password-unlocked visitors. 0 disables.
+    blocked_message_daily_limit: int = 10
 
     # Server-owned visitor identity (quota/unlock key; session_id is history-only)
     visitor_cookie_name: str = "resume_assistant_visitor_id"
@@ -224,6 +234,9 @@ def get_settings() -> Settings:
         fit_matrix_enabled=_to_bool(os.getenv("FIT_MATRIX_ENABLED"), default=True),
         fit_graph_enabled=_to_bool(os.getenv("FIT_GRAPH_ENABLED"), default=True),
         answer_check_enabled=_to_bool(os.getenv("ANSWER_CHECK_ENABLED"), default=True),
+        input_check_enabled=_to_bool(os.getenv("INPUT_CHECK_ENABLED"), default=True),
+        input_check_blocks=_to_bool(os.getenv("INPUT_CHECK_BLOCKS"), default=True),
+        blocked_message_daily_limit=_to_int(os.getenv("BLOCKED_MESSAGE_DAILY_LIMIT"), 10),
         visitor_cookie_name=os.getenv("VISITOR_COOKIE_NAME", "resume_assistant_visitor_id"),
         visitor_ttl_seconds=_to_int(os.getenv("VISITOR_TTL_SECONDS"), 2592000),
         # Unset, a random per-process secret still signs cookies and keeps raw

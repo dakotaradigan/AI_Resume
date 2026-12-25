@@ -21,6 +21,21 @@ UNLOCKED_DAILY_LIMIT_MESSAGE = (
     "email dakotaradigan@gmail.com."
 )
 
+# The whole reply to a message the input check stopped (app/input_check.py).
+# It says so, and says what to do, because the check can be wrong.
+BLOCKED_REPLY = (
+    "The safety check on this site stopped that message, so I can't answer it. "
+    "If that was a mistake, please try other words. I'm happy to talk about "
+    "Dakota's work, projects, and skills."
+)
+
+# 403 so the page shows the password form, like the per-IP cap above.
+BLOCKED_LIMIT_MESSAGE = (
+    "The safety check stopped too many messages from this network today, so the "
+    "chat is paused here until tomorrow. To keep going, enter the password "
+    "Dakota shared with you, or email dakotaradigan@gmail.com."
+)
+
 BUSY_MESSAGE = (
     "Lots of interest today! The AI assistant is taking a quick break. "
     "Feel free to reach out directly at dakotaradigan@gmail.com or connect on LinkedIn. "

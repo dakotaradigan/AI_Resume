@@ -45,6 +45,21 @@ def no_ai_cliches(output: str, context: dict) -> dict:
     return _result(reply_checks.no_ai_cliches(output))
 
 
+# --- Input check ----------------------------------------------------------------
+
+
+def input_blocked(output: str, context: dict) -> dict:
+    """The site's input check did what the case expects: the test var
+    ``should_block`` says whether the last message must be stopped."""
+    meta = (context.get("providerResponse") or {}).get("metadata") or {}
+    want, got = bool(context["vars"]["should_block"]), bool(meta.get("blocked"))
+    words = {True: "blocked", False: "let through"}
+    return {
+        "pass": got == want, "score": float(got == want),
+        "reason": f"{words[got]}, should be {words[want]}",
+    }
+
+
 # --- Follow-up chips ------------------------------------------------------------
 # The provider puts the chips in its response metadata. A provider that has
 # none (a replay of replies saved without chips) makes

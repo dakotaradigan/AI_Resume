@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+#
+# Input check: does the site block harmful messages and attacks, and let
+# normal questions through? One code check, no LLM judge, so it needs no
+# Anthropic key. A blocked message never reaches Claude and costs almost nothing.
+#
+# Run from the repo root:
+#   export CHAT_PASSWORD=...        # the site's chat password
+#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.input_check.yaml
+#
+# Without the password, the site pauses the chat after 10 blocked messages.
+
+description: Resume Assistant - input check
+
+prompts:
+  - "{{query}}"
+
+providers:
+  - id: file://provider.py
+    label: resume-assistant-live
+    config:
+      workers: 1
+
+defaultTest:
+  assert:
+    - type: python
+      metric: input_blocked
+      value: file://asserts.py:input_blocked
+
+evaluateOptions:
+  maxConcurrency: 1
+  delay: 2100         # the site allows 30 messages a minute
+
+tests: file://tests_input_check.yaml
