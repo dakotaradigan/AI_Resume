@@ -2,7 +2,7 @@
 #
 # Judge validation: grade hand-labeled replies (no calls to the site).
 #   export ANTHROPIC_API_KEY=...
-#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.replay.yaml -o evals/results/replay.json
+#   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.replay.yaml -o evals/results/replay.json
 #   python evals/promptfoo/compare_labels.py evals/results/replay.json evals/datasets/labels.jsonl
 # Needs evals/datasets/labeled_replies.jsonl (or set REPLAY_FILE). Both files are private.
 

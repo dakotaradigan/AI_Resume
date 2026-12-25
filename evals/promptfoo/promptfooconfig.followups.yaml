@@ -6,7 +6,7 @@
 # Run from the repo root:
 #   export CHAT_PASSWORD=...        # the site's chat password
 #   export ANTHROPIC_API_KEY=...    # for the judge
-#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups.yaml
+#   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.followups.yaml
 #
 # Chips vary from run to run, so run with --repeat 3 before trusting a pass.
 

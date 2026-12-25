@@ -6,8 +6,8 @@
 # Run from the repo root:
 #   export CHAT_PASSWORD=...        # the site's chat password
 #   export ANTHROPIC_API_KEY=...    # for the LLM judges
-#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.yaml
-#   npx promptfoo@latest view
+#   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.yaml
+#   npx promptfoo@0.128.0 view
 
 description: Resume Assistant - test cases
 
