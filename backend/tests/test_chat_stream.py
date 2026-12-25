@@ -481,6 +481,27 @@ class TestModelFallback(ChatStreamTestCase):
         self.assertEqual(events[-1][0], "error")
 
 
+class TestStorageFailureAfterTheAnswer(ChatStreamTestCase):
+    def test_the_visitor_keeps_an_answer_that_could_not_be_saved(self) -> None:
+        # An error event here made the page replace the finished answer with
+        # an apology.
+        FakeAnthropic.messages_api = FakeStreamingMessages(["Dakota ", "leads AI work."])
+        broken = patch.object(
+            session_store.SessionStore, "append_message", side_effect=ConnectionError("store down")
+        )
+        with (
+            self.build_client(make_settings()) as client,
+            broken,
+            self.assertLogs("app.chat_service", "ERROR") as logs,
+        ):
+            events = self.stream_events(client, SIMPLE_MESSAGE)
+
+        self.assertNotIn("error", [name for name, _ in events])
+        self.assertEqual(events[-1][0], "done")
+        self.assertEqual(events[-1][1]["reply"], "Dakota leads AI work.")
+        self.assertIn("Could not save a finished turn", logs.output[0])
+
+
 class TestStreamErrors(ChatStreamTestCase):
     def test_mid_stream_anthropic_error_yields_error_event(self) -> None:
         FakeAnthropic.messages_api = FakeStreamingMessages(

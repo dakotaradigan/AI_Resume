@@ -7,11 +7,12 @@ import logging
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
 
-from app.logging_setup import JsonLogFormatter, redact
+from app.logging_setup import JsonLogFormatter, configure_logging, redact
 from app.request_context import RequestContextFilter, accept_request_id, request_id_var
 
 from tests.test_chat_stream import ChatStreamTestCase, make_settings
@@ -74,6 +75,28 @@ class TestJsonFormatter(unittest.TestCase):
     def test_no_request_id_outside_a_request(self) -> None:
         record = logging.LogRecord("app.test", logging.INFO, __file__, 1, "booted", None, None)
         self.assertNotIn("request_id", json.loads(JsonLogFormatter().format(record)))
+
+
+class TestServerLines(unittest.TestCase):
+    def test_uvicorn_lines_go_through_the_json_handler(self) -> None:
+        # Railway files a plain line on stderr as an error, so each normal
+        # start and stop used to fill the error log.
+        root = logging.getLogger()
+        servers = [logging.getLogger(name) for name in ("uvicorn", "uvicorn.access")]
+        for logger in (root, *servers):
+            for name, value in (("handlers", []), ("propagate", False), ("level", logging.INFO)):
+                patcher = patch.object(logger, name, value)
+                patcher.start()
+                self.addCleanup(patcher.stop)
+        for server in servers:
+            server.addHandler(logging.StreamHandler())  # as uvicorn sets them up
+
+        configure_logging()
+
+        self.assertIsInstance(root.handlers[0].formatter, JsonLogFormatter)
+        for server in servers:
+            self.assertEqual(server.handlers, [])
+            self.assertTrue(server.propagate)
 
 
 class TestRequestId(ChatStreamTestCase):

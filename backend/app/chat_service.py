@@ -9,9 +9,10 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date
-from typing import Any
+from typing import Any, Iterator
 from uuid import uuid4
 
 from analytics.analytics import anonymize_session_id, log_query
@@ -433,6 +434,17 @@ async def _traced_route(
     return model_id, route_reason
 
 
+@contextmanager
+def keep_finished_answer() -> Iterator[None]:
+    """Log a storage failure instead of raising it. By the time a turn is
+    saved the visitor has the answer on screen, and an error event would make
+    the page replace it with an apology. They lose only the memory of the turn."""
+    try:
+        yield
+    except Exception:
+        logger.exception("Could not save a finished turn; the visitor keeps the answer")
+
+
 async def persist_chat(
     store: SessionStore,
     settings: Settings,
@@ -456,9 +468,10 @@ async def persist_chat(
     if cacheable and history_was_empty:
         cache_starter_reply(cache_key, reply_text)
 
-    await store.append_message(conversation_key, "user", message)
-    await store.append_message(conversation_key, "assistant", reply_text)
-    await compact_session_history(conversation_key, store)
+    with keep_finished_answer():
+        await store.append_message(conversation_key, "user", message)
+        await store.append_message(conversation_key, "assistant", reply_text)
+        await compact_session_history(conversation_key, store)
 
     cost_usd = estimate_cost_usd(model_id, usage) if usage and model_id else None
     if usage:
@@ -493,8 +506,9 @@ async def persist_cached_reply(
     reply_text: str,
 ) -> None:
     """Persist a starter-cache hit: history plus analytics, no model metadata."""
-    await store.append_message(conversation_key, "user", message)
-    await store.append_message(conversation_key, "assistant", reply_text)
+    with keep_finished_answer():
+        await store.append_message(conversation_key, "user", message)
+        await store.append_message(conversation_key, "assistant", reply_text)
     await asyncio.to_thread(
         log_query,
         anonymize_session_id(conversation_key, settings.session_hash_secret),

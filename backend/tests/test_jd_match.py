@@ -149,6 +149,19 @@ class TestJDBudgets(JDMatchTestCase):
             self.assertEqual(retry.status_code, 200)
             self.assertIn("event: done", retry.text)
 
+    def test_the_visitor_keeps_an_analysis_that_could_not_be_saved(self) -> None:
+        down = ConnectionError("store down")
+        with (
+            self.build_client(jd_settings()) as client,
+            patch.object(session_store.SessionStore, "append_message", side_effect=down),
+            patch.object(session_store.SessionStore, "mark_jd_analysis", side_effect=down),
+            self.assertLogs("app.chat_service", "ERROR"),
+        ):
+            response = self.run_jd(client, REALISTIC_JD, "s1")
+
+        self.assertNotIn("event: error", response.text)
+        self.assertIn("event: done", response.text)
+
     def test_cancelled_analysis_keeps_both_budget_units(self) -> None:
         # A client that disconnects is not an upstream failure: the model
         # call is already billed. A refund here let one visitor read most of

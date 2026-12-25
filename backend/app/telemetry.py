@@ -351,6 +351,10 @@ async def traced_stream(span: Span, body: AsyncIterator[str]) -> AsyncIterator[s
     detached before the chunk goes out: a context held across a yield leaks
     into whatever code runs between chunks. Ends the span when the body
     finishes, fails, or the visitor hangs up.
+
+    A failure after the headers went out reaches the visitor as an ``error``
+    event on a 200 response, so that event marks the span failed. Without it
+    a failed web turn would count as a good one.
     """
     try:
         while True:
@@ -361,6 +365,9 @@ async def traced_stream(span: Span, body: AsyncIterator[str]) -> AsyncIterator[s
                 break
             finally:
                 context.detach(token)
+            if chunk.startswith("event: error\n"):
+                span.set_attribute("error.type", "error_event")
+                span.set_status(StatusCode.ERROR)
             yield chunk
     except BaseException as exc:
         _mark_failed(span, exc)
