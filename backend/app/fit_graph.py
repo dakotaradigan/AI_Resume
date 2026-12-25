@@ -316,7 +316,8 @@ def _public_text(text: str) -> str:
 def role_title(jd_text: str) -> str:
     """The first line of the posting, as a link shows it."""
     first_line = next((line.strip() for line in jd_text.splitlines() if line.strip()), "")
-    return textwrap.shorten(_public_text(first_line), MAX_ROLE_CHARS, placeholder="…") or "Pasted role"
+    # Cut before cleaning too: the "line" can be the whole pasted text.
+    return textwrap.shorten(_public_text(first_line[:4 * MAX_ROLE_CHARS]), MAX_ROLE_CHARS, placeholder="…") or "Pasted role"
 
 
 def graph_record(
