@@ -237,8 +237,13 @@ Work is tracked on the Linear project "AI Resume" (team DAK). Follow `.claude/sk
 - Default to a PR instead of pushing directly to main.
 - Ask before pushing to main, including hotfixes.
 - Before adding commits to an existing branch, check whether its PR was already merged.
-- Do not add `Co-Authored-By` lines for AI assistants.
 - All commits should be authored by Dakota Radigan unless the user explicitly asks otherwise.
+
+Commit messages and PR text:
+- Write like a person on the team: plain, casual, clear, short.
+- Say what changed and why. If a sentence or two covers it, stop there.
+- Don't say where the request came from (a chat, a thread, an AI tool), and don't quote or retell what the user said.
+- No AI credit or session lines: no `Co-Authored-By`, `Claude-Session`, "Requested by" or "Generated with" lines, and no claude.ai links.
 
 ## Evals
 
