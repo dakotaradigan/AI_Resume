@@ -48,6 +48,11 @@ Frontend:
 - `frontend/styles.css`: visual system and responsive layout.
 - `frontend/sample-fitmap.json`: the saved analysis behind the home page's fit graph, its heat map and `/fit/sample`, for the invented role in `data/sample_jd.txt`. Build it with `scripts/build_sample_fitmap.py` (needs `TYPESAFE_API_KEY`; real Jev answers, never hand-written scores) and rebuild after changing the resume, the sample role, the evidence levels, `MATRIX_COLUMNS` or `WORK_LABELS`. Without its `fitmap` or `graph` the home page hides the sample.
 - `frontend/fit-graph.js`, `fit-view.js`, `fit.css`: the fit graph. `fit-graph.js` is the drawing engine (canvas, springs, layout), `fit-view.js` the words beside it. Three places show it: the first tab of the job fit dialog (`heatGraphPanel` in `app.js`), the live picture on the home page (`drawFitPicture`, drawn when it scrolls into view; both in a shadow root), and the page behind each link (`fit.html`, `fit-page.css`, `fit.js`; one static set for every `/fit/<id>`, absolute paths). Everything from the saved graph is written with `textContent`.
+- `frontend/how-it-works.mp4`: the explainer video on the How it works page
+  (`how-it-works-poster.webp` is its still). It is a picture of the code, so it
+  goes out of date on its own: remake it, and the text version below it, when
+  the six chat steps, the model names, the router's threshold or timeout, the
+  number of notes, the product roles, or the 90-day retention change.
 - `frontend/share-card.png`: the link-preview image behind the Open Graph and
   Twitter tags in both pages; regenerate with `scripts/build_share_card.py`
   after changing the name, kicker, or tagline.

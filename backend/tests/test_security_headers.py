@@ -66,6 +66,14 @@ class TestSecurityHeaders(ChatStreamTestCase):
                     self.assertIn("javascript", response.headers["content-type"])
                     assert_security_headers(self, response.headers, production=False)
 
+    def test_explainer_video_is_served_in_ranges(self) -> None:
+        # Safari does not play a video from a server that ignores Range.
+        with self.build_client(make_settings()) as client:
+            response = client.get("/how-it-works.mp4", headers={"Range": "bytes=0-1"})
+            self.assertEqual(response.status_code, 206)
+            self.assertEqual(response.headers["content-type"], "video/mp4")
+            self.assertEqual(len(response.content), 2)
+
     def test_production_adds_hsts(self) -> None:
         with self.build_client(make_production_settings()) as client:
             assert_security_headers(self, client.get("/health").headers, production=True)
