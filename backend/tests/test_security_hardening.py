@@ -167,6 +167,12 @@ class TestSecurityHardening(unittest.TestCase):
         with configured_app():
             self.assertEqual(config.get_settings().client_ip_header, "x-forwarded-for")
 
+    def test_client_ip_header_defaults_to_real_ip_on_railway(self) -> None:
+        with configured_app(RAILWAY_ENVIRONMENT_NAME="production"):
+            self.assertEqual(config.get_settings().client_ip_header, "x-real-ip")
+        with configured_app(RAILWAY_ENVIRONMENT_NAME="production", CLIENT_IP_HEADER="x-other"):
+            self.assertEqual(config.get_settings().client_ip_header, "x-other")
+
     def test_client_ip_reads_the_configured_header_as_one_address(self) -> None:
         # Some platforms put the visitor's address in a header of its own and
         # leave X-Forwarded-For holding their edge's address. Pointed at that

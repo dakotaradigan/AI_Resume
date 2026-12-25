@@ -74,8 +74,8 @@ logger = logging.getLogger(__name__)
 # text can't forge or break the prompt delimiter.
 _JD_TAG_RE = re.compile(r"</?\s*job_description", re.IGNORECASE)
 
-# The site-wide JD counter shares the per-visitor "jd" scope under a key no
-# visitor id can take (visitor ids are hex hashes or "ip:..." strings).
+# The site-wide JD counter shares the "jd" scope with the per-visitor and
+# per-address ones, under a key neither can take (a UUID, or "ip:<address>").
 JD_GLOBAL_KEY = "__all_visitors__"
 
 # How long a finished analysis waits for a straggling requirement map or
@@ -102,25 +102,23 @@ class JDTurn:
     sanitized: str
     history: list[dict]
     today: str
-    jd_unit_reserved: bool
-    # True when this analysis took a unit of the site-wide JD cap.
-    jd_global_reserved: bool = False
+    # The daily JD counters this analysis took a unit of: the visitor's, their
+    # address's and the site's. Empty for a brief.
+    jd_units: tuple[str, ...] = ()
     # Prompt-injection rules the raw posting matched (log-only, never blocks).
     injection_rules: tuple[str, ...] = ()
 
     async def release_budgets(self) -> None:
-        # A generation that failed on our side must return BOTH budget units:
-        # the global daily reservation and, when one was taken, the visitor's
-        # JD unit. Nobody loses their free analysis to a 529.
+        # A generation that failed on our side must return every budget unit:
+        # the global daily reservation and the JD units that were taken.
+        # Nobody loses their free analysis to a 529.
         #
         # A client that disconnects is not a failure, and no caller releases
         # for it. The model call is already billed, and a refund there let a
         # caller read most of an analysis, hang up, and run another one.
         await self.store.release_daily_conversation(self.today)
-        if self.jd_unit_reserved:
-            await self.store.release_scoped_limit(self.visitor_id, "jd", self.today)
-        if self.jd_global_reserved:
-            await self.store.release_scoped_limit(JD_GLOBAL_KEY, "jd", self.today)
+        for key in self.jd_units:
+            await self.store.release_scoped_limit(key, "jd", self.today)
 
 
 @dataclass(frozen=True)
@@ -159,8 +157,8 @@ async def prepare_jd_turn(
         raise exc
 
     # Token-heavy endpoint: extra per-IP limit on top of the global one
-    jd_rate_key = f"jd:{get_client_ip(request, settings)}"
-    if not await store.check_rate_limit(jd_rate_key, max_requests=settings.jd_rate_limit_per_10min, window=600.0):
+    client_ip = get_client_ip(request, settings)
+    if not await store.check_rate_limit(f"jd:{client_ip}", max_requests=settings.jd_rate_limit_per_10min, window=600.0):
         await _reject("jd_rate_limited", HTTPException(
             status_code=429,
             detail="Too many fit analyses at once. Please wait a few minutes and try again.",
@@ -177,42 +175,40 @@ async def prepare_jd_turn(
                 "brief_without_analysis",
                 HTTPException(status_code=409, detail="Run a fit analysis first."),
             )
-    jd_unit_reserved = jd_global_reserved = False
+    # Every daily counter this analysis draws from: (key, limit, refusal
+    # reason, status, message).
+    caps: list[tuple[str, int, str, int, str]] = []
     if payload.mode != "brief":
-        # Unlimited (password-unlocked) identities bypass the JD budget.
-        remaining = await store.get_remaining_quota(
-            ctx.visitor_id, settings.free_chat_limit
-        )
-        if remaining is not None:
-            allowed = await store.check_and_increment_scoped_limit(
-                ctx.visitor_id, "jd", settings.jd_daily_limit, today
+        # Unlimited (password-unlocked) identities bypass the free budgets.
+        if await store.get_remaining_quota(ctx.visitor_id, settings.free_chat_limit) is not None:
+            caps.append(
+                (ctx.visitor_id, settings.jd_daily_limit, "jd_daily_limit", 403, JD_LIMIT_MESSAGE)
             )
-            if not allowed:
-                await _reject(
-                    "jd_daily_limit", HTTPException(status_code=403, detail=JD_LIMIT_MESSAGE)
-                )
-            jd_unit_reserved = True
-
+            if settings.trust_proxy_headers and settings.jd_per_ip_daily_limit > 0:
+                caps.append((
+                    f"ip:{client_ip}", settings.jd_per_ip_daily_limit,
+                    "jd_ip_daily_limit", 403, JD_LIMIT_MESSAGE,
+                ))
         # Site-wide ceiling, password or not: a leaked password or many
         # cookies must still not turn the costliest call into an open tap.
         if settings.jd_global_daily_limit > 0:
-            jd_global_reserved = await store.check_and_increment_scoped_limit(
-                JD_GLOBAL_KEY, "jd", settings.jd_global_daily_limit, today
-            )
-            if not jd_global_reserved:
-                if jd_unit_reserved:
-                    await store.release_scoped_limit(ctx.visitor_id, "jd", today)
-                await _reject(
-                    "jd_global_daily_limit",
-                    HTTPException(status_code=503, detail=JD_BUSY_MESSAGE),
-                )
+            caps.append((
+                JD_GLOBAL_KEY, settings.jd_global_daily_limit,
+                "jd_global_daily_limit", 503, JD_BUSY_MESSAGE,
+            ))
+    jd_units: list[str] = []
+    for key, limit, reason, status_code, detail in caps:
+        if not await store.check_and_increment_scoped_limit(key, "jd", limit, today):
+            for taken in jd_units:
+                await store.release_scoped_limit(taken, "jd", today)
+            await _reject(reason, HTTPException(status_code=status_code, detail=detail))
+        jd_units.append(key)
 
     return JDTurn(
         store=store, session_id=ctx.session_id,
         conversation_key=ctx.conversation_key, visitor_id=ctx.visitor_id,
         mode=payload.mode, sanitized=sanitize_jd_text(ctx.message),
-        history=history, today=today, jd_unit_reserved=jd_unit_reserved,
-        jd_global_reserved=jd_global_reserved,
+        history=history, today=today, jd_units=tuple(jd_units),
         injection_rules=ctx.injection_rules,
     )
 

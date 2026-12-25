@@ -53,7 +53,8 @@ class Settings:
     # The header the proxy in front sets to the visitor's address, replacing
     # whatever the caller sent. "x-forwarded-for" reads its right-most entry;
     # any other name ("x-real-ip") is read as one address. Platforms differ,
-    # so measure with GET /admin/client-ip before changing it.
+    # so measure with GET /admin/client-ip before changing it. On Railway the
+    # default is "x-real-ip" (get_settings).
     client_ip_header: str = "x-forwarded-for"
     # The explicit override for a production box that faces clients with no
     # proxy in front (the socket peer is the visitor). Never true on Railway.
@@ -76,6 +77,12 @@ class Settings:
     # JD fit analysis ("Paste a job description")
     max_jd_chars: int = 15000  # Job descriptions are much longer than chat messages
     jd_daily_limit: int = 3  # Free analyses per visitor per day; password unlocks more
+    # Free analyses per client IP per day. The limit above follows the cookie,
+    # so a caller that drops it is a new visitor each time; without this one, a
+    # single address could use most of the site-wide cap below. Room for an
+    # office that shares an address. Needs trust_proxy_headers, like the per-IP
+    # caps above, and the password lifts it. 0 disables.
+    jd_per_ip_daily_limit: int = 20
     # Burst cap per client IP on the token-heavy fit endpoint, password or not.
     jd_rate_limit_per_10min: int = 10
     # Site-wide cap on fit analyses per day, for every visitor, password or
@@ -167,6 +174,13 @@ def _to_effort(value: str | None) -> str:
     return effort
 
 
+def _default_client_ip_header() -> str:
+    """Railway documents X-Real-IP as the visitor's address and replaces a
+    value the caller sends (measured 2026-12-25). It sets the variable below
+    on every deployment."""
+    return "x-real-ip" if os.getenv("RAILWAY_ENVIRONMENT_NAME") else "x-forwarded-for"
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     load_dotenv()
@@ -207,7 +221,9 @@ def get_settings() -> Settings:
         admin_token=os.getenv("ADMIN_TOKEN", ""),
         redis_url=os.getenv("REDIS_URL", ""),
         trust_proxy_headers=_to_bool(os.getenv("TRUST_PROXY_HEADERS"), default=False),
-        client_ip_header=(os.getenv("CLIENT_IP_HEADER") or "x-forwarded-for").strip().lower(),
+        client_ip_header=(
+            os.getenv("CLIENT_IP_HEADER") or _default_client_ip_header()
+        ).strip().lower(),
         allow_untrusted_client_ips=_to_bool(
             os.getenv("ALLOW_UNTRUSTED_CLIENT_IPS"), default=False
         ),
@@ -219,6 +235,7 @@ def get_settings() -> Settings:
         per_ip_unlocked_daily_limit=_to_int(os.getenv("PER_IP_UNLOCKED_DAILY_LIMIT"), 300),
         max_jd_chars=_to_int(os.getenv("MAX_JD_CHARS"), 15000),
         jd_daily_limit=_to_int(os.getenv("JD_DAILY_LIMIT"), 3),
+        jd_per_ip_daily_limit=_to_int(os.getenv("JD_PER_IP_DAILY_LIMIT"), 20),
         jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),
         jd_global_daily_limit=_to_int(os.getenv("JD_GLOBAL_DAILY_LIMIT"), 200),
         fit_matrix_enabled=_to_bool(os.getenv("FIT_MATRIX_ENABLED"), default=True),
