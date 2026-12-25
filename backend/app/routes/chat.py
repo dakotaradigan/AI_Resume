@@ -15,6 +15,7 @@ from app import chat_service
 from app.chat_service import (
     EMPTY_REPLY_FALLBACK,
     UNEXPECTED_ERROR_MESSAGE,
+    finish_blocked_turn,
     persist_cached_reply,
     persist_chat,
     prepare_generation,
@@ -24,10 +25,11 @@ from app.chat_service import (
     sse,
     starter_cache_key,
 )
-from app.constants import BUSY_MESSAGE, GENERIC_CHAT_ERROR
+from app.constants import BLOCKED_REPLY, BUSY_MESSAGE, GENERIC_CHAT_ERROR
 from app.dependencies import app_settings, rag_pipeline
 from app.identity import set_visitor_cookie
 from app.llm import (
+    BLOCKED_ROUTE,
     build_api_messages,
     effort_kwargs,
     make_anthropic_client,
@@ -134,6 +136,17 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
             logger.exception("Failed to load prompt or resume data")
             await _refund_on_error()
             yield sse("error", {"detail": GENERIC_CHAT_ERROR})
+            return
+        if route_reason == BLOCKED_ROUTE:
+            await finish_blocked_turn(store, settings, request, ctx)
+            yield sse("status", {"stage": "blocked", "state": "done"})
+            yield sse("delta", {"text": BLOCKED_REPLY})
+            record_workflow_output(turn_span, BLOCKED_REPLY)
+            yield sse("done", {
+                "reply": BLOCKED_REPLY, "used_rag": False, "sources": [],
+                "session_id": session_id, "model": "", "followups": [],
+                "blocked": True, "quota_remaining": quota_remaining,
+            })
             return
         # The first system block is the instruction prompt (system_blocks).
         prompt_version = prompt_fingerprint(system[0]["text"])

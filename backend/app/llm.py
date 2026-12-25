@@ -13,8 +13,12 @@ from anthropic import AsyncAnthropic
 from opentelemetry import trace
 
 from app.config import Settings
+from app.input_check import INPUT_QUESTIONS, check_input
 
 logger = logging.getLogger(__name__)
+
+# The routing reason for a message the input check stopped: no model answers.
+BLOCKED_ROUTE = "blocked"
 
 _ROUTER_SYSTEM = (
     "Classify the user question about a resume as 'simple' (single factual "
@@ -265,7 +269,9 @@ def is_fast_path_simple(message: str) -> bool:
 
 
 def typesafe_route_payload(message: str, settings: Settings) -> dict[str, Any]:
-    """Request body for TypeSafe's /v1/systemone endpoint."""
+    """Request body for TypeSafe's /v1/systemone endpoint: the tier question,
+    plus the input check's questions about the same message. Jev answers each
+    question on its own, so they cannot sway the tier."""
     return {
         "state": {_ROUTE_STATE_FIELD: message},
         "model": settings.typesafe_model,
@@ -274,15 +280,17 @@ def typesafe_route_payload(message: str, settings: Settings) -> dict[str, Any]:
                 "type": "choice",
                 "instructions": _ROUTE_INSTRUCTIONS,
                 "criteria": _ROUTE_CHOICES,
-            }
+            },
+            **(INPUT_QUESTIONS if settings.input_check_enabled else {}),
         },
     }
 
 
 async def classify_with_typesafe(
     message: str, settings: Settings, http: httpx.AsyncClient
-) -> float:
-    """Ask Jev which tier fits. Returns the probability the question is complex.
+) -> float | None:
+    """Ask Jev which tier fits. Returns the probability the question is
+    complex, or None when the input check blocks the message.
 
     Raises on transport errors, non-2xx responses, or a response that does not
     carry a probability for every label — callers treat all of those as
@@ -300,6 +308,10 @@ async def classify_with_typesafe(
         input_text=message,
         timeout=_ROUTE_TIMEOUT_SECONDS,
     )
+    if settings.input_check_enabled and check_input(
+        body, may_block=settings.input_check_blocks
+    ):
+        return None
     answer = body["answers"][_ROUTE_QUESTION_ID]
     probabilities = answer["probabilities"]
     missing = set(_ROUTE_CHOICES) - set(probabilities)
@@ -337,7 +349,8 @@ async def route_model(
     settings: Settings,
     http: httpx.AsyncClient | None = None,
 ) -> tuple[str, str]:
-    """Pick the generation model for this turn. Returns (model_id, reason).
+    """Pick the generation model for this turn. Returns (model_id, reason);
+    ("", BLOCKED_ROUTE) when the input check stopped the message.
 
     Uses TypeSafe Jev when TYPESAFE_API_KEY is set, else the Claude classifier.
     Jev is cheap and sub-second, so it judges every message; the rule-based
@@ -353,6 +366,8 @@ async def route_model(
         except Exception:
             logger.warning("TypeSafe router classification failed; using primary model")
             return settings.anthropic_model, "router-error"
+        if p_complex is None:
+            return "", BLOCKED_ROUTE
         logger.info("Jev route p_complex=%.2f", p_complex)
         # Lands on the route_model span, and route_span copies it to the
         # turn's root span; a no-op when tracing is off.

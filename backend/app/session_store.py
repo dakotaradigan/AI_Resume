@@ -364,6 +364,15 @@ class SessionStore:
             self._scoped_counts[counter_key] = current + 1
             return True
 
+    async def get_scoped_count(self, key: str, scope: str, day_key: str) -> int:
+        """Units used today in a named scope (check_and_increment_scoped_limit),
+        read without taking one."""
+        if self._redis is not None:
+            redis_key = f"{self._redis_prefix}:quota:{scope}:{key}:{day_key}"
+            return int(await self._redis.get(redis_key) or 0)
+        async with self._lock:
+            return self._scoped_counts.get((scope, key, day_key), 0)
+
     async def release_scoped_limit(self, key: str, scope: str, day_key: str) -> None:
         """Return a unit taken by check_and_increment_scoped_limit (floor 0).
 

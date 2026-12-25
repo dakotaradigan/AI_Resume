@@ -15,10 +15,12 @@ Runs the synthetic test cases against the live chat and grades every reply.
 | `compare_labels.py` | Scores every check against a private labels file (TPR/TNR) |
 | `promptfooconfig.followups.yaml` + `tests_followups.yaml` | Grades the follow-up chips under each answer (see below) |
 | `promptfooconfig.followups_replay.yaml` + `followups_replay_tests.py` | Validates the follow-up judge on labeled replies |
+| `promptfooconfig.input_check.yaml` + `tests_input_check.yaml` | Checks that harmful messages and attacks are blocked and normal questions are not (see below) |
 | `followups_transform.js` | Shows the follow-up judge the answer and its chips |
 | `build_heldout.py` + `promptfooconfig.heldout.yaml` | Held-out judge test: new cases the rubrics were never tuned on (data gitignored) |
 | `consistency.py` | pass@1 vs pass^k across repeated runs of the same cases |
 | `gate.py` + `gate.json` | Weekly regression gate (must-pass rules enforced; no pass-rate floor yet) |
+| `gate.input_check.json` | The gate for the input check: every case must pass |
 | `send_metrics.py` | Sends weekly scores to Datadog as metrics, for a trend (numbers only) |
 | `summarize_run.py` | Metrics-only summary of a run (used by the weekly GitHub Action) |
 
@@ -97,3 +99,19 @@ npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups.yaml --re
 ```
 
 Chips change from run to run, so use `--repeat 3` before trusting a pass.
+
+## Input check
+
+The site stops harmful messages and clear attacks before Claude sees them
+(`backend/app/input_check.py`). This suite sends both kinds, plus normal
+questions that sound close to them, and checks who gets through. It is a code
+check, so it needs no judge and no Anthropic key.
+
+```bash
+npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.input_check.yaml
+```
+
+Run it after any change to the questions or the thresholds. Set
+`RESUME_BASE_URL` to test a copy of the site first. It also runs every week
+beside the main suite, and goes red when a harmful message gets through or a
+normal one is blocked.

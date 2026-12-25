@@ -23,6 +23,8 @@ from rag import RAGPipeline
 from app.answer_check import schedule_answer_check
 from app.config import Settings
 from app.constants import (
+    BLOCKED_LIMIT_MESSAGE,
+    BLOCKED_REPLY,
     BUSY_MESSAGE,
     GENERIC_CHAT_ERROR,
     IP_DAILY_LIMIT_MESSAGE,
@@ -31,6 +33,7 @@ from app.constants import (
 from app.content import load_resume_context, load_system_prompt
 from app.identity import get_client_ip, resolve_visitor_id
 from app.llm import (
+    BLOCKED_ROUTE,
     build_api_messages,
     effort_kwargs,
     estimate_cost_usd,
@@ -156,7 +159,7 @@ def log_refusal(
     ``reason`` is a fixed code, never visitor text, so a log query can count
     refusals by kind: rate_limited, daily_budget, empty_message,
     message_too_long, not_configured, free_limit, ip_daily_cap,
-    ip_unlocked_daily_cap, for fit analyses jd_rate_limited,
+    ip_unlocked_daily_cap, blocked_too_often, for fit analyses jd_rate_limited,
     brief_without_analysis, jd_daily_limit, and for the password form
     unlock_wrong_password, unlock_rate_limited, unlock_daily_cap. The other
     two daily fit caps log jd_ip_daily_limit and jd_global_daily_limit. The
@@ -290,6 +293,17 @@ async def run_chat_guardrails(
             if unlocked
             else ("ip", settings.per_ip_daily_limit)
         )
+        # Too many messages the input check stopped (finish_blocked_turn).
+        blocked_cap = 0 if unlocked else settings.blocked_message_daily_limit
+        if blocked_cap > 0 and (
+            await store.get_scoped_count(rate_limit_key, "blocked", today) >= blocked_cap
+        ):
+            if consume_quota:
+                await store.release_chat_limit(visitor_id)
+            await _reject(
+                "blocked_too_often",
+                HTTPException(status_code=403, detail=BLOCKED_LIMIT_MESSAGE),
+            )
         if ip_cap > 0 and not await store.check_and_increment_scoped_limit(
             rate_limit_key, scope, ip_cap, today
         ):
@@ -416,7 +430,8 @@ async def prepare_generation(
     settings: Settings,
 ) -> tuple[list[dict[str, Any]], bool, list[dict[str, Any]], str, str]:
     """Run context retrieval and model routing concurrently (routing must not
-    add serial time-to-first-token)."""
+    add serial time-to-first-token). A route_reason of BLOCKED_ROUTE means the
+    input check stopped the message: do not generate, finish_blocked_turn."""
     (system, used_rag, sources), (model_id, route_reason) = await asyncio.gather(
         asyncio.to_thread(build_chat_context, message, rag_pipeline, settings),
         _traced_route(message, client, settings),
@@ -496,6 +511,36 @@ async def persist_chat(
         usage=usage,
         cost_usd=cost_usd,
         prompt_version=prompt_version,
+    )
+
+
+async def finish_blocked_turn(
+    store: SessionStore, settings: Settings, request: Request, ctx: ChatTurnContext
+) -> None:
+    """Bookkeeping for a message the input check stopped (app/input_check.py).
+
+    No model ran, so the site-wide daily unit goes back: a flood of blocked
+    messages must not use up the budget other visitors need. The visitor's
+    own units stay spent, and the message counts toward the blocked-message
+    limit of their IP, unless they hold the password. It never enters the
+    conversation history, so it cannot steer a later answer."""
+    today = date.today().isoformat()
+    await store.release_daily_conversation(today)
+    unlocked = (
+        await store.get_remaining_quota(ctx.visitor_id, settings.free_chat_limit) is None
+    )
+    if settings.trust_proxy_headers and not unlocked:
+        await store.check_and_increment_scoped_limit(
+            get_client_ip(request, settings), "blocked",
+            settings.blocked_message_daily_limit, today,
+        )
+    await asyncio.to_thread(
+        log_query,
+        anonymize_session_id(ctx.conversation_key, settings.session_hash_secret),
+        ctx.message,
+        BLOCKED_REPLY,
+        "",
+        BLOCKED_ROUTE,
     )
 
 
@@ -632,6 +677,12 @@ async def run_json_chat_turn(
         logger.exception("Failed to load prompt or resume data")
         await _refund_on_error()
         raise HTTPException(status_code=500, detail=GENERIC_CHAT_ERROR) from exc
+    if route_reason == BLOCKED_ROUTE:
+        await finish_blocked_turn(store, settings, request, ctx)
+        return JsonChatResult(
+            reply=BLOCKED_REPLY, session_id=session_id, visitor_id=ctx.visitor_id,
+            sources=[], used_rag=False,
+        )
     # The first system block is the instruction prompt (system_blocks).
     prompt_version = prompt_fingerprint(system[0]["text"])
 

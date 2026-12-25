@@ -87,7 +87,9 @@ def _chat(http: requests.Session, turns: list[str]) -> tuple[str, list[dict]]:
         log.append({
             "user": message, "reply": data.get("reply", ""),
             "sources": data.get("sources", []), "followups": data.get("followups", []),
-            # A cached starter answer comes back with no model and no chips.
+            # The input check stopped the message (backend/app/input_check.py).
+            "blocked": bool(data.get("blocked")),
+            # A cached starter (or blocked) answer has no model and no chips.
             "cached": data.get("model") == "",
         })
     return log[-1]["reply"], log
@@ -145,9 +147,10 @@ def call_api(prompt: str, options: dict, context: dict) -> dict:
             turns = json.loads(vars_["turns"]) if vars_.get("turns") else [prompt]
             reply, log = _chat(http, turns)
             # The last turn's chips; graded by the followups checks and rubric.
-            # A cached starter has no chips by design, so it gets no chip grades.
+            # A cached or blocked reply has no chips by design, so it gets no
+            # chip grades.
             last = log[-1]
-            metadata = {"turns": log}
+            metadata = {"turns": log, "blocked": last["blocked"]}
             if not last["cached"]:
                 metadata["followups"] = last["followups"]
     except Exception as exc:  # report to promptfoo instead of crashing the worker

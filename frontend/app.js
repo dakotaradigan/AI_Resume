@@ -1875,6 +1875,8 @@ async function sendMessage(message, { isRetry = false } = {}) {
         onStatus(data) {
           if (data.stage === "cached") {
             steps?.addStep("Answered from cache");
+          } else if (data.stage === "blocked") {
+            steps?.addStep("Stopped by the safety check");
           } else if (data.stage === "rag_search" && data.state === "done") {
             if (data.used_rag && data.sources?.length) {
               const items = sourceItemsFrom(data.sources);
@@ -1961,11 +1963,13 @@ async function sendMessage(message, { isRetry = false } = {}) {
     }
 
     const sourceItems = sourceItemsFrom(finalData.sources);
-    const summaryParts = [
-      finalData.used_rag
-        ? `${sourceItems.length} source${sourceItems.length === 1 ? "" : "s"}`
-        : "Full resume context",
-    ];
+    let summary = "Full resume context";
+    if (finalData.blocked) {
+      summary = "Safety check";
+    } else if (finalData.used_rag) {
+      summary = `${sourceItems.length} source${sourceItems.length === 1 ? "" : "s"}`;
+    }
+    const summaryParts = [summary];
     // "Jev → Sonnet": which router chose, then which model answered.
     if (finalData.model) {
       summaryParts.push(
