@@ -53,7 +53,8 @@ class Settings:
     # The header the proxy in front sets to the visitor's address, replacing
     # whatever the caller sent. "x-forwarded-for" reads its right-most entry;
     # any other name ("x-real-ip") is read as one address. Platforms differ,
-    # so measure with GET /admin/client-ip before changing it.
+    # so measure with GET /admin/client-ip before changing it. On Railway the
+    # default is "x-real-ip" (get_settings).
     client_ip_header: str = "x-forwarded-for"
     # The explicit override for a production box that faces clients with no
     # proxy in front (the socket peer is the visitor). Never true on Railway.
@@ -177,6 +178,13 @@ def _to_effort(value: str | None) -> str:
     return effort
 
 
+def _default_client_ip_header() -> str:
+    """Railway documents X-Real-IP as the visitor's address and replaces a
+    value the caller sends (measured 2026-12-25). It sets the variable below
+    on every deployment."""
+    return "x-real-ip" if os.getenv("RAILWAY_ENVIRONMENT_NAME") else "x-forwarded-for"
+
+
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     load_dotenv()
@@ -217,7 +225,9 @@ def get_settings() -> Settings:
         admin_token=os.getenv("ADMIN_TOKEN", ""),
         redis_url=os.getenv("REDIS_URL", ""),
         trust_proxy_headers=_to_bool(os.getenv("TRUST_PROXY_HEADERS"), default=False),
-        client_ip_header=(os.getenv("CLIENT_IP_HEADER") or "x-forwarded-for").strip().lower(),
+        client_ip_header=(
+            os.getenv("CLIENT_IP_HEADER") or _default_client_ip_header()
+        ).strip().lower(),
         allow_untrusted_client_ips=_to_bool(
             os.getenv("ALLOW_UNTRUSTED_CLIENT_IPS"), default=False
         ),
