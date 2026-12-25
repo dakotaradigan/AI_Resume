@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
 
-from anthropic import AnthropicError
+from anthropic import AnthropicError, AsyncAnthropic
 from app import chat_service, config, content, identity, llm, session_store
 from app import main as app_main
 from app.config import Settings
@@ -116,10 +116,30 @@ class FakeStreamContext:
         )
 
     async def get_final_message(self) -> SimpleNamespace:
+        if self._sent is None:  # nobody read text_stream: read it all now
+            async for _ in self.text_stream:
+                pass
         return SimpleNamespace(
             content=[SimpleNamespace(type="text", text="".join(self._chunks))],
             usage=self._usage, stop_reason=self._stop_reason,
         )
+
+
+class WholeMessage:
+    """messages.stream() of a fake that makes its reply in one step."""
+
+    def __init__(self, reply):
+        self._reply = reply
+
+    async def __aenter__(self) -> "WholeMessage":
+        self._message = await self._reply
+        return self
+
+    async def __aexit__(self, *exc_info) -> bool:
+        return False
+
+    async def get_final_message(self) -> SimpleNamespace:
+        return self._message
 
 
 class FakeStreamingMessages:
@@ -578,17 +598,7 @@ class TestNonStreamingContract(ChatStreamTestCase):
             self.assertIsInstance(source, str)
 
     def test_chat_reply_has_followups_stripped(self) -> None:
-        FakeAnthropic.messages_api = FakeStreamingMessages(["ignored"])
-
-        async def fake_create(**kwargs):
-            FakeAnthropic.messages_api.create_calls.append(kwargs)
-            return SimpleNamespace(
-                content=[SimpleNamespace(
-                    type="text", text="Plain answer.\nFOLLOWUPS: x | y"
-                )]
-            )
-
-        FakeAnthropic.messages_api.create = fake_create
+        FakeAnthropic.messages_api = FakeStreamingMessages(["Plain answer.\nFOLLOWUPS: x | y"])
         with self.build_client(make_settings()) as client:
             response = client.post("/api/chat", json={"message": SIMPLE_MESSAGE})
 
@@ -621,12 +631,10 @@ class TestPromptCaching(ChatStreamTestCase):
                 "/api/chat", json={"message": SIMPLE_MESSAGE, "session_id": "s2"}
             )
         self.assertEqual(response.status_code, 200)
-        # SIMPLE_MESSAGE takes the no-model fast path, so the only create()
-        # call is the generation itself.
-        self.assertEqual(
-            FakeAnthropic.messages_api.create_calls[0]["system"],
-            FakeAnthropic.messages_api.stream_calls[0]["system"],
-        )
+        # SIMPLE_MESSAGE takes the no-model fast path, so each call is a
+        # generation: the streamed one, then the JSON one.
+        streamed, whole = FakeAnthropic.messages_api.stream_calls
+        self.assertEqual(whole["system"], streamed["system"])
 
     def test_retrieved_context_is_not_cache_marked(self) -> None:
         class FakePipeline:
@@ -861,7 +869,7 @@ class TestRequestParams(ChatStreamTestCase):
             client.post("/api/chat", json={"message": COMPLEX_MESSAGE, "session_id": "s2"})
             client.post("/api/jd-match", json={"jd_text": "Requirements: SQL and Python."})
         api = FakeAnthropic.messages_api
-        self.assertEqual((len(api.stream_calls), len(api.create_calls)), (2, 3))
+        self.assertEqual((len(api.stream_calls), len(api.create_calls)), (3, 2))
         return api.stream_calls + api.create_calls
 
     def test_no_call_sets_a_sampling_param(self) -> None:
@@ -882,6 +890,54 @@ class TestRequestParams(ChatStreamTestCase):
         self.assertEqual(config._to_effort(None), "")
         with self.assertLogs("app.config", level="WARNING"):
             self.assertEqual(config._to_effort("hihg"), "")
+
+
+class TestWholeAnswers(unittest.TestCase):
+    """llm.complete_message, behind POST /api/chat and the MCP tools."""
+
+    def test_the_timeout_applies_to_each_wait_and_not_to_the_answer(self) -> None:
+        # A long answer used to outlast the timeout. The SDK then asked for it
+        # again, up to three times, and each try was billed.
+        requests: list[httpx.Request] = []
+        events = [
+            ("message_start", {"message": {
+                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test",
+                "content": [], "stop_reason": None, "stop_sequence": None,
+                "usage": {"input_tokens": 5, "output_tokens": 1},
+            }}),
+            ("content_block_start", {"index": 0, "content_block": {"type": "text", "text": ""}}),
+            *[("content_block_delta", {"index": 0, "delta": {"type": "text_delta", "text": "word "}})] * 6,
+            ("content_block_stop", {"index": 0}),
+            ("message_delta", {
+                "delta": {"stop_reason": "end_turn", "stop_sequence": None}, "usage": {"output_tokens": 6},
+            }),
+            ("message_stop", {}),
+        ]
+
+        async def serve(reader, writer):
+            head = await reader.readuntil(b"\r\n\r\n")
+            requests.append(head)
+            writer.write(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n")
+            for name, data in events:
+                writer.write(f"event: {name}\ndata: {json.dumps({'type': name, **data})}\n\n".encode())
+                await writer.drain()
+                await asyncio.sleep(0.1)
+            writer.close()
+
+        async def run():
+            server = await asyncio.start_server(serve, "127.0.0.1", 0)
+            port = server.sockets[0].getsockname()[1]
+            async with server, AsyncAnthropic(
+                api_key="test", base_url=f"http://127.0.0.1:{port}", timeout=0.5, max_retries=3,
+                http_client=httpx.AsyncClient(trust_env=False),
+            ) as client:
+                return await llm.complete_message(
+                    client, model="claude-test", max_tokens=50, messages=[{"role": "user", "content": "Hi"}],
+                )
+
+        message = asyncio.run(run())  # takes 1.1 s in all, over twice the timeout
+        self.assertEqual(message.content[0].text, "word " * 6)
+        self.assertEqual(len(requests), 1)
 
 
 class TestRepliesCutShort(ChatStreamTestCase):

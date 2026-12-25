@@ -3,7 +3,7 @@
 # Held-out judge test: grade saved replies on cases the rubrics never saw.
 #   python evals/promptfoo/build_heldout.py CASES.jsonl LABELS.jsonl
 #   REPLAY_FILE=evals/datasets/heldout_replies.jsonl \
-#     npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.heldout.yaml -o evals/results/heldout.json
+#     npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.heldout.yaml -o evals/results/heldout.json
 #   python evals/promptfoo/compare_labels.py evals/results/heldout.json
 
 description: Resume Assistant - held-out judge test

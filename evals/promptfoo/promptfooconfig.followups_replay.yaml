@@ -4,7 +4,7 @@
 # instead of calling the site.
 #   export ANTHROPIC_API_KEY=...
 #   REPLAY_FILE=evals/datasets/followups_labeled.jsonl \
-#     npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups_replay.yaml \
+#     npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.followups_replay.yaml \
 #     -o evals/results/followups_replay.json
 #   python evals/promptfoo/compare_labels.py evals/results/followups_replay.json
 # The labeled file (gitignored) holds {id, query, reply, followups, label} rows;

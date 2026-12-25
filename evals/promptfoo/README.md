@@ -27,11 +27,11 @@ Runs the synthetic test cases against the live chat and grades every reply.
 ## Run it
 
 ```bash
-pip install requests pyyaml
+pip install requests==2.34.2 pyyaml==6.0.5
 export CHAT_PASSWORD=...        # site chat password
 export ANTHROPIC_API_KEY=...    # judge model (Sonnet 5.5)
-npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.yaml
-npx promptfoo@latest view       # opens the results in your browser
+npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.yaml
+npx promptfoo@0.128.0 view       # opens the results in your browser
 ```
 
 Useful flags:
@@ -64,7 +64,7 @@ Datadog LLM Observability dataset).
 
 ```bash
 export ANTHROPIC_API_KEY=...
-npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.replay.yaml -o evals/results/replay.json
+npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.replay.yaml -o evals/results/replay.json
 python evals/promptfoo/compare_labels.py evals/results/replay.json evals/datasets/labels.jsonl
 ```
 
@@ -95,7 +95,7 @@ The two code checks also run live on every streamed chat turn and tag the
 trace in Datadog, like the other reply checks.
 
 ```bash
-npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.followups.yaml --repeat 3
+npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.followups.yaml --repeat 3
 ```
 
 Chips change from run to run, so use `--repeat 3` before trusting a pass.
@@ -108,7 +108,7 @@ questions that sound close to them, and checks who gets through. It is a code
 check, so it needs no judge and no Anthropic key.
 
 ```bash
-npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.input_check.yaml
+npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.input_check.yaml
 ```
 
 Run it after any change to the questions or the thresholds. Set

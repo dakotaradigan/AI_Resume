@@ -35,6 +35,7 @@ from app.identity import get_client_ip, resolve_visitor_id
 from app.llm import (
     BLOCKED_ROUTE,
     build_api_messages,
+    complete_message,
     effort_kwargs,
     estimate_cost_usd,
     make_anthropic_client,
@@ -590,7 +591,8 @@ async def create_with_tools(
         with chat_span(
             model, settings.anthropic_max_tokens, user_text, prompt_version
         ) as span:
-            response = await client.messages.create(
+            response = await complete_message(
+                client,
                 model=model,
                 max_tokens=settings.anthropic_max_tokens,
                 **effort_kwargs(settings),

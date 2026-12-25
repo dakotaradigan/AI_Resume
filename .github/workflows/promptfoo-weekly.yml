@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
-        run: pip install requests pyyaml
+        run: pip install requests==2.34.2 pyyaml==6.0.5
 
       # On its own, before any step that holds a secret: promptfoo brings
       # several hundred packages with it. --before skips package versions
@@ -128,7 +128,7 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
-        run: pip install requests pyyaml
+        run: pip install requests==2.34.2 pyyaml==6.0.5
 
       # Before any step that holds a secret, like the job above.
       - name: Install promptfoo

@@ -31,6 +31,7 @@ from tests.test_chat_stream import (
     FakeAnthropic,
     FakeStreamContext,
     FakeStreamingMessages,
+    WholeMessage,
     make_settings,
 )
 
@@ -239,10 +240,13 @@ class TestToolLoop(ChatStreamTestCase):
 
     def test_the_json_route_runs_the_same_loop(self) -> None:
         # POST /api/chat and the MCP ask tool share create_with_tools.
-        class ToolCallingCreate(ToolCallingMessages):
-            async def create(self, **kwargs):
-                self.create_calls.append(kwargs)
-                if len(self.create_calls) == 1:
+        class ToolCallingWhole(ToolCallingMessages):
+            def stream(self, **kwargs) -> WholeMessage:
+                return WholeMessage(self.reply(**kwargs))
+
+            async def reply(self, **kwargs):
+                self.stream_calls.append(kwargs)
+                if len(self.stream_calls) == 1:
                     return SimpleNamespace(
                         content=[self.TOOL_CALL], stop_reason="tool_use", usage=FAKE_USAGE
                     )
@@ -251,12 +255,12 @@ class TestToolLoop(ChatStreamTestCase):
                     stop_reason="end_turn", usage=FAKE_USAGE,
                 )
 
-        FakeAnthropic.messages_api = ToolCallingCreate([])
+        FakeAnthropic.messages_api = ToolCallingWhole([])
         with self.build_client(make_settings()) as client:
             response = client.post("/api/chat", json={"message": self.QUESTION})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["reply"], "About four years.")
-        calls = FakeAnthropic.messages_api.create_calls
+        calls = FakeAnthropic.messages_api.stream_calls
         self.assertEqual(len(calls), 2)
         self.assertEqual(calls[1]["messages"][-1]["content"][0]["tool_use_id"], "toolu_test_1")
 

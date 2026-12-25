@@ -6,7 +6,7 @@
 #
 # Run from the repo root:
 #   export CHAT_PASSWORD=...        # the site's chat password
-#   npx promptfoo@latest eval -c evals/promptfoo/promptfooconfig.input_check.yaml
+#   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.input_check.yaml
 #
 # Without the password, the site pauses the chat after 10 blocked messages.
 

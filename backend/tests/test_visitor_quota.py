@@ -18,6 +18,7 @@ from app import chat_service, content, llm, session_store
 from app import main as app_main
 from app.config import Settings
 from app.constants import JD_LIMIT_MESSAGE
+from app.routes import feedback
 from app.routes import unlock as unlock_route
 from app.session_store import SessionStore
 
@@ -196,6 +197,25 @@ class TestQuotaRekeyedToVisitor(VisitorQuotaTestCase):
         )
         self.assertEqual(response.status_code, 200)
         return response.json()
+
+    def test_feedback_has_a_daily_cap_per_ip(self) -> None:
+        # Each entry is kept for 90 days, so one address must not fill the store.
+        settings = dataclasses.replace(make_settings(), trust_proxy_headers=True)
+
+        def send(ip: str) -> int:
+            session_store.get_session_store()._rate_limits.clear()  # not the 10-a-minute limit
+            return client.post(
+                "/api/feedback", json={"session_id": "s1", "rating": "up"}, headers={"X-Forwarded-For": ip},
+            ).status_code
+
+        with (
+            self.build_client(settings) as client,
+            patch.object(feedback, "FEEDBACK_PER_DAY", 2),
+            patch.object(feedback, "log_feedback") as saved,
+        ):
+            self.assertEqual([send("203.0.113.9") for _ in range(3)], [200, 200, 429])
+            self.assertEqual(send("203.0.113.10"), 200)
+        self.assertEqual(saved.call_count, 3)
 
     def test_wrong_passwords_have_a_daily_cap_per_ip(self) -> None:
         settings = dataclasses.replace(make_settings(), trust_proxy_headers=True)
