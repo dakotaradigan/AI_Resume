@@ -51,10 +51,6 @@ fastapi==0.168.4
 googleapis-common-protos==1.76.0
     # via opentelemetry-exporter-otlp-proto-http
 grpcio==1.86.1
-    # via
-    #   grpcio-tools
-    #   qdrant-client
-grpcio-tools==1.86.1
     # via qdrant-client
 h11==0.16.0
     # via
@@ -150,8 +146,8 @@ portalocker==2.10.1
 protobuf==7.37.1
     # via
     #   googleapis-common-protos
-    #   grpcio-tools
     #   opentelemetry-proto
+    #   qdrant-client
 pycparser==3.12
     # via cffi
 pydantic==2.14.4
@@ -174,7 +170,7 @@ python-multipart==0.0.37
     # via mcp
 pyyaml==6.0.5
     # via uvicorn
-qdrant-client==1.12.0
+qdrant-client==1.20.1
     # via -r requirements.in
 redis==6.4.0
     # via -r requirements.in
@@ -203,7 +199,7 @@ starlette==1.11.2
     #   fastapi
     #   mcp
     #   sse-starlette
-tenacity==8.2.3
+tenacity==8.5.0
     # via -r requirements.in
 tqdm==4.70.2
     # via openai
