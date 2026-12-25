@@ -114,6 +114,8 @@ def print_summary(results: list[dict[str, Any]], output_path: Path, k: int) -> N
     print(f"Queries:      {overall['queries']}")
     print(f"Hit-rate@{k}: {overall['hit_rate']:.3f}")
     print(f"Recall@{k}:   {overall['recall']:.3f}")
+    all_notes = sum(result["hit_all_notes"] for result in results) / len(results)
+    print(f"Hit-rate, all notes Claude gets: {all_notes:.3f}")
     print(f"MRR:          {overall['mrr']:.3f}")
 
     by_category: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -185,7 +187,9 @@ def run_retrieval_eval(
             score_threshold=VECTOR_SCORE_THRESHOLD,
         )
         retrieved_titles = [result["title"] for result in retrieved]
-        metrics = score_case(case["expected_titles"], retrieved_titles)
+        # search can add its best keyword match after the first k. The @k numbers
+        # leave it out, so they compare with older runs.
+        metrics = score_case(case["expected_titles"], retrieved_titles[:k])
         result = {
             "id": case["id"],
             "query": case["query"],
@@ -193,6 +197,7 @@ def run_retrieval_eval(
             "expected_titles": case["expected_titles"],
             "retrieved_titles": retrieved_titles,
             **metrics,
+            "hit_all_notes": score_case(case["expected_titles"], retrieved_titles)["hit"],
         }
         results.append(result)
         with output_path.open("a", encoding="utf-8") as output_file:

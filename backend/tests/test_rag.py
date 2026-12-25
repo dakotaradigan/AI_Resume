@@ -7,6 +7,7 @@ does not require an OpenAI API key because embeddings are mocked.
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import threading
@@ -910,7 +911,8 @@ class TestRetrievalEvalIsolation(unittest.TestCase):
     def test_runner_uses_dedicated_eval_target_and_collection(self) -> None:
         corpus = [DocumentChunk(text="Qdrant", chunk_type="project", title="Only")]
         pipeline = MagicMock()
-        pipeline.search.return_value = [{"title": "Only"}]
+        # Four notes, then the best keyword match as a fifth.
+        pipeline.search.return_value = [{"title": name} for name in ("a", "b", "c", "d", "Only")]
 
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
@@ -949,7 +951,10 @@ class TestRetrievalEvalIsolation(unittest.TestCase):
                     4,
                     "resume_eval_isolated",
                 )
+            result = json.loads(output_path.read_text(encoding="utf-8"))
 
+        self.assertFalse(result["hit"])  # not in the first 4
+        self.assertTrue(result["hit_all_notes"])
         self.assertEqual(
             initialize.call_args.kwargs["qdrant_url"],
             "https://eval-qdrant.invalid",
