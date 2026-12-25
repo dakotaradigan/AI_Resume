@@ -70,6 +70,25 @@
       </div>
     </section>
 
+    <section class="hiw-section" id="video">
+      <h2 class="hiw-section-title">One question, six steps</h2>
+      <p>This video follows one question through the code of this site, from the first safety check to the review after the answer. It takes about 80 seconds, with captions and no sound.</p>
+      <!-- No playsinline: on a phone the text is too small inside the page, so iPhones open the video full screen. -->
+      <video class="hiw-video" src="./how-it-works.mp4" poster="./how-it-works-poster.webp" width="1920" height="1080" controls preload="none" aria-label="How Dakota's AI answers a question, in six steps"></video>
+      <p class="hiw-note">The steps, limits, and dates come from the code. The search matches, complexity scores, scrambled ID, and answer wording are examples.</p>
+      <details class="hiw-transcript">
+        <summary>Read the six steps as text</summary>
+        <ol class="hiw-steps">
+          <li><strong>Guard.</strong> Before any AI runs, plain code checks the limits and removes characters a person can't see. A message that looks like a trick is logged, not blocked.</li>
+          <li><strong>Find.</strong> My resume and project files are split into short notes. One search matches words, a second matches meaning, and the best four notes go to Claude. If neither finds a note, Claude gets the resume text instead.</li>
+          <li><strong>Route.</strong> At the same time, a small model called Jev rates how likely the question is to be complex. Sonnet answers by default. Opus answers from 0.7 up, or when Jev fails or needs more than 2 seconds.</li>
+          <li><strong>Answer.</strong> Claude should not guess dates, so it can call a small Python tool that adds up the real dates on my resume. Then it writes the answer, which reaches the page word by word.</li>
+          <li><strong>Save.</strong> The chat is saved so I can review it, under a scrambled ID with no account or email attached. The app deletes the record after 90 days.</li>
+          <li><strong>Check.</strong> Once the visitor has the answer, plain code checks its form and Jev checks its content. A flag goes to my log. It never blocks or changes the answer.</li>
+        </ol>
+      </details>
+    </section>
+
     <section class="hiw-section">
       <h2 class="hiw-section-title">Architecture</h2>
       <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, quotas, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE.</p>

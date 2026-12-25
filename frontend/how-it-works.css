@@ -111,6 +111,32 @@
   overflow-x: auto;
 }
 
+.hiw-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 28px 0 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
+}
+
+.hiw-section > .hiw-note {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.hiw-transcript { margin-top: 16px; }
+
+.hiw-transcript summary {
+  width: fit-content;
+  color: var(--link);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.hiw-transcript summary:hover { color: var(--link-hover); }
+
 .hiw-diagram {
   display: block;
   width: 100%;
