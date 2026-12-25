@@ -10,6 +10,20 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+# These notes are bare lists, and a list of schools never says "study". Each opens
+# with the words people ask with, so both searches can find it.
+_NOTE_OPENINGS = {
+    "skills": (
+        "Skills: technical skills, tools, tech stack, programming languages and "
+        "leadership skills."
+    ),
+    "education": (
+        "Education and academic background: undergraduate and graduate degrees, "
+        "fields of study, what was studied, and the school, college or university."
+    ),
+    "certifications": "Certifications, certificates, courses and credentials:",
+}
+
 
 @dataclass
 class DocumentChunk:
@@ -216,7 +230,7 @@ Tech Stack: {', '.join(proj.get('tech_stack', []))}
 
         chunks.append(
             DocumentChunk(
-                text="\n".join(skills_parts).strip(),
+                text="\n".join([_NOTE_OPENINGS["skills"], "", *skills_parts]).strip(),
                 chunk_type="skills",
                 title="Skills and Expertise",
                 tags=["skills", "technical", "leadership"],
@@ -242,7 +256,7 @@ Tech Stack: {', '.join(proj.get('tech_stack', []))}
         if edu_parts:
             chunks.append(
                 DocumentChunk(
-                    text="\n".join(edu_parts).strip(),
+                    text="\n".join([_NOTE_OPENINGS["education"], "", *edu_parts]).strip(),
                     chunk_type="education",
                     title="Education",
                     tags=["education", "academic"],
@@ -268,7 +282,7 @@ Tech Stack: {', '.join(proj.get('tech_stack', []))}
         if cert_parts:
             chunks.append(
                 DocumentChunk(
-                    text="\n".join(cert_parts).strip(),
+                    text="\n".join([_NOTE_OPENINGS["certifications"], "", *cert_parts]).strip(),
                     chunk_type="certifications",
                     title="Certifications",
                     tags=["certifications", "credentials"],

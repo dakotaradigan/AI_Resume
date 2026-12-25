@@ -171,6 +171,47 @@ class TestHybridRetrieval(unittest.TestCase):
 
         self.assertEqual([index for index, _ in ranking], [1])
 
+    def test_questions_about_schools_skills_and_certificates_find_their_note(self) -> None:
+        # The live vector search answered all of these with notes that only
+        # share the name, so the bot said the resume lists no school.
+        payloads = [
+            {"title": chunk.title, "type": chunk.chunk_type, "text": chunk.text}
+            for chunk in build_corpus(RESUME_PATH, PROJECTS_DIR)
+        ]
+        near_the_name = ("About Dakota", "Personal Information", "Governance", "Discovery")
+        points = [
+            SimpleNamespace(
+                payload=next(p for p in payloads if part in p["title"]), score=0.4
+            )
+            for part in near_the_name
+        ]
+        pipeline = _offline_pipeline(payloads)
+        pipeline.qdrant_client.query_points.return_value = SimpleNamespace(points=points)
+
+        for question, note in (
+            ("What did Dakota study, and where?", "Education"),
+            ("What degrees does Dakota have?", "Education"),
+            ("Which university did Dakota go to?", "Education"),
+            ("What certifications does Dakota have?", "Certifications"),
+            ("What technical skills does Dakota have?", "Skills and Expertise"),
+        ):
+            with self.subTest(question):
+                titles = [result["title"] for result in pipeline.search(question)]
+                self.assertIn(note, titles)
+                self.assertLessEqual(len(titles), 5)
+
+    def test_a_best_keyword_match_already_found_is_not_added_twice(self) -> None:
+        payloads = [
+            {"title": name, "type": "project", "text": f"qdrant {name}"}
+            for name in ("one", "two", "three")
+        ]
+        pipeline = _offline_pipeline(payloads)
+        pipeline.qdrant_client.query_points.return_value = SimpleNamespace(points=[])
+
+        titles = [result["title"] for result in pipeline.search("qdrant", limit=2)]
+
+        self.assertEqual(titles, ["one", "two"])
+
     def test_rrf_fusion_is_deterministic(self) -> None:
         payloads = [
             {"title": "Vector Only", "type": "project", "text": "semantic search"},
