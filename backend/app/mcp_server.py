@@ -18,6 +18,8 @@ everyone out, so the binding fails open (a fresh identity per call, like a
 cookie-less browser) and the rate limit and daily budget still bind. History
 is stored under the same identity, so a caller only continues its own
 conversations, and a fresh identity per call has no conversation memory.
+Callers behind one address share an identity, though, so only a session id this
+server made continues a conversation (_issued_session_id).
 
 Output posture: replies and analyses pass through output_guard.sanitize_reply
 before they leave, because MCP clients may render Markdown images and links
@@ -127,6 +129,20 @@ def _visitor_identity(request: Request, settings: Settings) -> str | None:
     return mcp_visitor_id(get_client_ip(request, settings), settings.session_hash_secret)
 
 
+def _issued_session_id(session_id: str | None) -> str | None:
+    """The caller's session id when it has the shape this server hands out (a
+    random UUID), else None, which starts a new conversation.
+
+    Everyone on claude.ai calls from Anthropic's few addresses, so strangers
+    can share one identity here. A model that invents "session-1" instead of
+    passing back its own id must not land in someone else's conversation."""
+    try:
+        parsed = uuid.UUID(session_id or "")
+    except ValueError:
+        return None
+    return str(parsed) if parsed.version == 4 else None
+
+
 def _tool_request() -> Request:
     scope = _current_scope.get()
     if scope is None:
@@ -153,6 +169,7 @@ async def _ask_impl(question: str, session_id: str | None) -> dict:
         raise _SafeToolError(
             "Invalid arguments: session_id must be at most 100 characters."
         ) from exc
+    payload.session_id = _issued_session_id(payload.session_id)
     result = await run_json_chat_turn(
         payload, request, get_session_store(), settings, rag_pipeline(request),
         visitor_id=_visitor_identity(request, settings),
@@ -176,6 +193,7 @@ async def _analyze_fit_impl(job_description: str, session_id: str | None) -> dic
             "Invalid arguments: job_description must not be empty and "
             "session_id must be at most 100 characters."
         ) from exc
+    payload.session_id = _issued_session_id(payload.session_id)
     analysis, turn_session_id, fit_map = await run_json_jd_turn(
         payload, request, get_session_store(), settings,
         visitor_id=_visitor_identity(request, settings),

@@ -92,9 +92,12 @@ class TestProductionCors(ChatStreamTestCase):
             allowed = self.preflight(client, live).headers
             self.assertEqual(allowed["access-control-allow-origin"], live)
             self.assertEqual(allowed["access-control-allow-credentials"], "true")
-            # A hostname with no service behind it must not keep its trust,
-            # and an unrelated origin never had any.
-            for origin in ("https://chat.dakotaradigan.io", "https://evil.example"):
+            # A hostname that only redirects here, or has no service behind it,
+            # must not hold any trust, and an unrelated origin never had any.
+            for origin in (
+                "https://dakotaradigan.io", "https://www.dakotaradigan.ai",
+                "https://chat.dakotaradigan.io", "https://evil.example",
+            ):
                 with self.subTest(origin=origin):
                     self.assertNotIn(
                         "access-control-allow-origin", self.preflight(client, origin).headers

@@ -201,6 +201,75 @@ class TestJDBudgets(JDMatchTestCase):
             self.assertEqual(fourth.status_code, 429)
 
 
+class TestJDPerIPCap(JDMatchTestCase):
+    """The daily ceiling on free fit analyses from one address
+    (jd_per_ip_daily_limit), which a fresh cookie does not reset."""
+
+    def capped(self, **overrides) -> Settings:
+        defaults = {"trust_proxy_headers": True, "jd_per_ip_daily_limit": 2}
+        return jd_settings(**{**defaults, **overrides})
+
+    def run_from(self, client: TestClient, ip: str, session_id: str):
+        """One analysis as a brand-new visitor at `ip`."""
+        client.cookies.clear()
+        return client.post(
+            "/api/jd-match", json={"jd_text": REALISTIC_JD, "session_id": session_id},
+            headers={"X-Forwarded-For": ip},
+        )
+
+    def jd_units(self) -> dict:
+        counts = session_store.get_session_store()._scoped_counts
+        return {key: n for key, n in counts.items() if key[0] == "jd" and n}
+
+    def test_new_cookies_do_not_reset_it_and_other_addresses_are_free(self) -> None:
+        with self.build_client(self.capped()) as client:
+            for i in range(2):
+                self.assertEqual(self.run_from(client, "203.0.113.9", f"s{i}").status_code, 200)
+            with self.assertLogs("app.chat_service", "INFO") as logs:
+                third = self.run_from(client, "203.0.113.9", "s2")
+            other = self.run_from(client, "203.0.113.10", "s3")
+        self.assertEqual(third.status_code, 403)
+        self.assertEqual(third.json()["detail"], JD_LIMIT_MESSAGE)
+        self.assertTrue(any("jd_ip_daily_limit" in line for line in logs.output))
+        self.assertEqual(other.status_code, 200)
+
+    def test_refusal_and_failure_return_every_unit(self) -> None:
+        with self.build_client(self.capped(jd_per_ip_daily_limit=1)) as client:
+            self.assertEqual(self.run_from(client, "203.0.113.9", "a").status_code, 200)
+            spent = self.jd_units()
+            self.assertEqual(self.run_from(client, "203.0.113.9", "b").status_code, 403)
+            FakeAnthropic.messages_api = FakeStreamingMessages(
+                ["never"], error_kind="anthropic", error_at=0
+            )
+            self.assertIn("event: error", self.run_from(client, "203.0.113.10", "c").text)
+        self.assertEqual(self.jd_units(), spent)
+        self.assertEqual(sum(session_store._daily_conversation_count.values()), 1)
+
+    def test_off_when_disabled_or_when_addresses_are_not_trusted(self) -> None:
+        # Without trusted proxy headers everyone shares the proxy's address,
+        # so the cap would be one for the whole site.
+        for overrides in ({"jd_per_ip_daily_limit": 0}, {"trust_proxy_headers": False}):
+            with self.subTest(overrides), self.build_client(self.capped(**overrides)) as client:
+                for i in range(3):
+                    response = self.run_from(client, "203.0.113.9", f"s{i}")
+                    self.assertEqual(response.status_code, 200)
+
+    def test_the_password_lifts_it(self) -> None:
+        with self.build_client(self.capped(jd_per_ip_daily_limit=1)) as client:
+            self.assertEqual(self.run_from(client, "203.0.113.9", "s1").status_code, 200)
+            client.cookies.clear()
+            headers = {"X-Forwarded-For": "203.0.113.9"}
+            unlock = client.post(
+                "/api/unlock", json={"password": "test-chat-password"}, headers=headers,
+            )
+            self.assertTrue(unlock.json()["success"])
+            unlocked = client.post(
+                "/api/jd-match", json={"jd_text": REALISTIC_JD, "session_id": "s2"},
+                headers=headers,
+            )
+        self.assertEqual(unlocked.status_code, 200)
+
+
 class TestJDGlobalCap(JDMatchTestCase):
     """The site-wide daily ceiling on fit analyses (jd_global_daily_limit)."""
 

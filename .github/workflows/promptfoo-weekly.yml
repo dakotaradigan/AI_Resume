@@ -45,6 +45,16 @@ jobs:
       - name: Install dependencies
         run: pip install requests pyyaml
 
+      # On its own, before any step that holds a secret: promptfoo brings
+      # several hundred packages with it. --before skips package versions
+      # younger than a week, since a hijacked release is usually pulled
+      # within days. A new promptfoo version must be a week old too.
+      - name: Install promptfoo
+        run: |
+          npm install --no-save --no-audit --no-fund --loglevel=error \
+            --before="$(date -u -d '7 days ago' +%F)" \
+            --prefix "$RUNNER_TEMP/promptfoo" promptfoo@0.128.0
+
       - name: Check secrets
         env:
           CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
@@ -73,7 +83,7 @@ jobs:
         # result here, not a broken run, so only a missing results file
         # fails this step.
         run: |
-          npx -y promptfoo@0.128.0 eval \
+          "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo" eval \
             -c evals/promptfoo/promptfooconfig.yaml \
             -o "$RUNNER_TEMP/results.json" \
             --no-cache --no-table --no-progress-bar \

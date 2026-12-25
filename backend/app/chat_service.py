@@ -158,7 +158,8 @@ def log_refusal(
     message_too_long, not_configured, free_limit, ip_daily_cap,
     ip_unlocked_daily_cap, for fit analyses jd_rate_limited,
     brief_without_analysis, jd_daily_limit, and for the password form
-    unlock_wrong_password, unlock_rate_limited, unlock_daily_cap. The
+    unlock_wrong_password, unlock_rate_limited, unlock_daily_cap. The other
+    two daily fit caps log jd_ip_daily_limit and jd_global_daily_limit. The
     visitor id is hashed the way the analytics files hash ids; the live id
     is what the visitor's cookie carries, so it never reaches the logs.
     """

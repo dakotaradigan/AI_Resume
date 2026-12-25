@@ -223,23 +223,40 @@ class TestAsk(McpTestCase):
         self.assertEqual(roles, ["user", "assistant", "user"])
 
     def test_another_caller_reusing_a_session_id_gets_no_history(self) -> None:
-        # MCP callers are language models, and a model may invent a session
-        # id instead of passing back the one it was given. Two callers that
-        # both pick "session-1" must not read each other's conversation.
         with self.build_client(self.trusted()) as client:
-            tool_json(mcp_call(
-                client, "ask",
-                {"question": "My marker is ZEBRA-42.", "session_id": "session-1"},
-                ip="203.0.113.9",
+            first = tool_json(mcp_call(
+                client, "ask", {"question": "My marker is ZEBRA-42."}, ip="203.0.113.9",
             ))
             tool_json(mcp_call(
                 client, "ask",
-                {"question": "What did I say?", "session_id": "session-1"},
+                {"question": "What did I say?", "session_id": first["session_id"]},
                 req_id=2, ip="203.0.113.10",
             ))
         other_callers_turn = FakeAnthropic.messages_api.create_calls[1]["messages"]
         self.assertEqual([m["role"] for m in other_callers_turn], ["user"])
         self.assertNotIn("ZEBRA-42", json.dumps(other_callers_turn))
+
+    def test_an_invented_session_id_starts_a_new_conversation(self) -> None:
+        # MCP callers are language models, and a model may invent a session
+        # id instead of passing back the one it was given. Two people on
+        # claude.ai can arrive from one address, so two models that both pick
+        # "session-1" must not read each other's conversation.
+        ip = "203.0.113.9"
+        for invented in ("session-1", "00000000-0000-0000-0000-000000000001"):
+            with self.subTest(invented), self.build_client(self.trusted()) as client:
+                FakeAnthropic.messages_api.create_calls.clear()
+                first = tool_json(mcp_call(
+                    client, "ask",
+                    {"question": "My marker is ZEBRA-42.", "session_id": invented}, ip=ip,
+                ))
+                second = tool_json(mcp_call(
+                    client, "ask",
+                    {"question": "What did I say?", "session_id": invented}, req_id=2, ip=ip,
+                ))
+                self.assertNotIn(invented, (first["session_id"], second["session_id"]))
+                self.assertNotEqual(first["session_id"], second["session_id"])
+                turn = FakeAnthropic.messages_api.create_calls[1]["messages"]
+                self.assertEqual([m["role"] for m in turn], ["user"])
 
     def test_no_conversation_memory_without_a_trustworthy_client_ip(self) -> None:
         # With no identity to bind a conversation to, a session id alone

@@ -11,15 +11,10 @@ from starlette.responses import JSONResponse
 from app.config import Settings
 
 # Every origin here may make credentialed requests, so list a hostname only
-# while it serves this app. chat.dakotaradigan.io was removed for that reason:
-# its DNS record outlived the service behind it, and whoever came to hold the
-# name would have inherited that trust.
-PRODUCTION_ORIGINS = [
-    "https://www.dakotaradigan.io",
-    "https://dakotaradigan.io",
-    "https://dakotaradigan.ai",
-    "https://www.dakotaradigan.ai",
-]
+# while it serves this app. The other names (dakotaradigan.io without www, and
+# dakotaradigan.ai) only redirect here, and chat.dakotaradigan.io is gone:
+# whoever came to hold one of them would inherit that trust.
+PRODUCTION_ORIGINS = ["https://www.dakotaradigan.io"]
 
 # One constant, pinned by tests/test_security_headers.py. default-src does
 # not cover the last four directives: without object-src a script injection
