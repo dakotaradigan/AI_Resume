@@ -130,13 +130,20 @@ jobs:
       - name: Install dependencies
         run: pip install requests pyyaml
 
+      # Before any step that holds a secret, like the job above.
+      - name: Install promptfoo
+        run: |
+          npm install --no-save --no-audit --no-fund --loglevel=error \
+            --before="$(date -u -d '7 days ago' +%F)" \
+            --prefix "$RUNNER_TEMP/promptfoo" promptfoo@0.128.0
+
       - name: Run promptfoo (output hidden)
         env:
           CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
           PROMPTFOO_DISABLE_TELEMETRY: "1"
           PROMPTFOO_DISABLE_UPDATE: "1"
         run: |
-          npx -y promptfoo@0.128.0 eval \
+          "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo" eval \
             -c evals/promptfoo/promptfooconfig.input_check.yaml \
             -o "$RUNNER_TEMP/results.json" \
             --no-cache --no-table --no-progress-bar \
