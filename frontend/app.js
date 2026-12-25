@@ -37,12 +37,14 @@ function createSessionId() {
     : `session-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+// Kept for this tab only. A new tab shows an empty chat, so it must be one: the
+// next person at a shared computer must not pick up the last one's conversation.
 function getSessionId() {
   try {
-    const existing = localStorage.getItem(SESSION_STORAGE_KEY);
+    const existing = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (existing) return existing;
     const created = createSessionId();
-    localStorage.setItem(SESSION_STORAGE_KEY, created);
+    sessionStorage.setItem(SESSION_STORAGE_KEY, created);
     return created;
   } catch {
     return createSessionId();
