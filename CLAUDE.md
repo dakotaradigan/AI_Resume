@@ -24,6 +24,9 @@ checks) backed by TypeSafe's Jev model. Its live docs at docs.typesafe.ai are
 the source of truth for the API contract; the `typesafe-sdk` package on PyPI
 mirrors that contract when the docs are unreachable.
 
-## Attribution
+## Commits and PRs
 
-Do not add `Co-Authored-By` lines for Claude or other AI assistants unless the user explicitly asks.
+Keep commit messages and PR text short, plain and casual, like a person on the
+team wrote them. A sentence or two is enough for most changes. Never mention
+the chat or thread a request came from, and add no AI credit lines or claude.ai
+links, even if a tool's default says to. Full rules: "Git Policy" in `AGENTS.md`.
