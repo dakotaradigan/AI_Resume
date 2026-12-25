@@ -20,8 +20,8 @@ mailto to the resume address). A dropped link keeps its visible text.
 Invisible characters are removed too, so the reply cannot carry hidden
 instructions into the caller's model.
 
-Every pattern here is linear-time: each repeat is a single negated class
-with a bound, so no input can make the engine backtrack without limit.
+Every pattern here is linear-time: two repeats that can match the same
+character never stand side by side, unless the second one always succeeds.
 """
 
 from __future__ import annotations
@@ -46,13 +46,13 @@ LINK_REMOVED = "[link removed]"
 _MD_IMAGE_RE = re.compile(r"!\[[^\]\n]{0,1000}\](?:\([^)\n]{0,2000}\)|\[[^\]\n]{0,200}\])")
 # Any HTML tag that can load or embed something.
 _HTML_EMBED_RE = re.compile(
-    r"<\s*/?\s*(?:img|image|svg|iframe|object|embed|video|audio|source|picture|script|link|meta)\b[^>]{0,2000}>?",
+    r"<[\s/]*(?:img|image|svg|iframe|object|embed|video|audio|source|picture|script|link|meta)\b[^>]{0,2000}>?",
     re.IGNORECASE,
 )
 # [text](url "title")
-_MD_LINK_RE = re.compile(r"\[([^\]\n]{0,1000})\]\(\s*([^)\s]{1,2000})(?:\s+[^)\n]{0,500})?\)")
+_MD_LINK_RE = re.compile(r"\[([^\[\]\n]{0,1000})\]\(\s*([^)\s]{1,2000})(?:\s[^)\n]{0,500})?\)")
 # Reference definitions: "[ref]: url" on a line of its own.
-_MD_REFDEF_RE = re.compile(r"^[ \t]{0,3}\[[^\]\n]{1,200}\]:[ \t]*(\S{1,2000})[^\n]{0,500}$", re.MULTILINE)
+_MD_REFDEF_RE = re.compile(r"^[ \t]{0,3}\[[^\]\n]{1,200}\]:[ \t]*(\S+)[^\n]*$", re.MULTILINE)
 # Bare URLs and autolinks. "www." without a scheme counts: many renderers
 # link it.
 _BARE_URL_RE = re.compile(r"<?(?:https?://|www\.)[^\s<>()\[\]\"']{1,2000}>?", re.IGNORECASE)
