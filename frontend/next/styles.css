@@ -621,6 +621,7 @@ nav.big span,.base{color:var(--mute)}
 #flow button:not(:last-child)::after{width:17px}
 
 /* ---- the live answer, and the job description box ---- */
+#chat[data-full]{height:100svh} /* the dialog's max-height still limits it */
 #log .st{color:var(--mute);margin-top:6px}
 #log .ans{margin-top:10px}
 #log .ans>:first-child{margin-top:0}

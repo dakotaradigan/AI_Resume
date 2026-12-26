@@ -238,7 +238,9 @@ new MutationObserver(()=>{if(cv.open)loadSheet()}).observe(cv,{attributes:true,a
    The reply is drawn by parseMarkdown, which escapes every line before it adds markup. live.js holds the calls. */
 const dlg=$('#chat'),log=$('#log'),more=$('#more'),sayBtn=$('#say button');
 const SORRY='Sorry, something went wrong. Please try again.';
-const add=(tag,text,cls)=>{const n=mk(tag,text,cls);log.append(n);return n};
+/* Each question is a turn of its own. The newest turn is as tall as the log, so its heading can sit at the top while the answer grows under it. */
+let cur=log;
+const add=(tag,text,cls)=>{const n=mk(tag,text,cls);cur.append(n);return n};
 /* a chip asks its own text again as a question, or runs a function */
 const chip=(label,act)=>{const b=mk('button',label);b.type='button';if(typeof act==='string')b.dataset.q=act;else b.addEventListener('click',act);return b};
 const chips=list=>{if(!list.length)return;const c=add('div','','chips');c.append(...list.map(([l,a])=>chip(l,a)))};
@@ -246,13 +248,17 @@ const clearChips=()=>{for(const n of $$('.chips,.fb',log))n.remove()};
 const copyChip=(label,text)=>[label,async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{b.textContent='Copy did not work'}setTimeout(()=>{b.textContent=label},2000)}];
 /* while an answer grows, the send button is a stop button, and a screen reader hears the status line, not each redraw */
 let turn=null,rated=false;
+const newTurn=()=>{if(!dlg.open)dlg.showModal();clearChips();for(const n of $$('.turn',log))n.style.minHeight='';
+ /* from the second turn on, the chat keeps its full height: the log must not change size while a turn is measured against it */
+ if(log.children.length)dlg.setAttribute('data-full','');cur=mk('section','','turn');log.append(cur);
+ const cs=getComputedStyle(log);cur.style.minHeight=Math.max(0,log.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))+'px'};
 const setBusy=t=>{turn=t;dlg.toggleAttribute('data-busy',!!t);sayBtn.innerHTML=icon(t?'stop':'up');sayBtn.setAttribute('aria-label',t?'Stop':'Ask');log.setAttribute('aria-live',t?'off':'polite')};
 
 /* Run one request and draw it: the heading, a status line, the growing answer, then what comes after it.
    kind is what the server counts when a visitor presses Stop: chat, fit_analysis or brief. */
 const runTurn=async({title,url,body,kind,status,on={},after})=>{
  while(turn){turn.stop();await turn.end}
- if(!dlg.open)dlg.showModal();clearChips();
+ newTurn();
  const h=add('h3',title),st=add('p',status,'note st'),ctl=new AbortController(),t0=Date.now();st.setAttribute('role','status');
  let ans=null,got='',fin=null,fail='',raf=0,free;
  const box=()=>ans||(ans=add('div','','ans')),draw=()=>{raf=0;box().innerHTML=parseMarkdown(streamingText(got))};
@@ -291,7 +297,7 @@ const ask=(s,place)=>runTurn({title:s,url:'/api/chat/stream',body:{message:s,ses
 const talk=(s,place)=>{s=(s||'').trim();if(!s)return;
  if(!looksLikeJD(s)&&s.length<=CHAT_MAX_CHARS)return ask(s,place);
  /* a long paste in the ask box is most often a job post */
- if(!dlg.open)dlg.showModal();clearChips();const long=s.length>CHAT_MAX_CHARS;
+ newTurn();const long=s.length>CHAT_MAX_CHARS;
  add('h3','That looks like a job description.').scrollIntoView({block:'start'});
  add('p',long?'It is too long for a question. I can check it for fit.':'I can check it for fit, or answer it as a question.');
  chips([['Analyze fit',()=>openJD(s)],...(long?[]:[['Just chat',()=>ask(s)]])])};
