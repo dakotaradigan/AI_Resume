@@ -2358,7 +2358,9 @@ function buildJDMailto() {
       .split("\n")
       .map((l) => l.trim())
       .find(Boolean) || "your role";
-  const subject = `Re: ${roleLine.slice(0, 60)} — fit analysis from your site`;
+  // Cut by whole characters: encodeURIComponent throws on half an emoji.
+  const shortRole = [...roleLine].slice(0, 60).join("");
+  const subject = `Re: ${shortRole} — fit analysis from your site`;
   return `mailto:${getContactEmail()}?subject=${encodeURIComponent(subject)}`;
 }
 

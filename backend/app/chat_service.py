@@ -73,6 +73,9 @@ COMPACT_CHAR_LIMIT = 800
 # cached, and returned reply; the parsed questions ride on the SSE done event.
 FOLLOWUPS_MARKER = "FOLLOWUPS:"
 
+# Shown when nothing is left after the FOLLOWUPS line is split off. A blank
+# reply must never be saved: Claude refuses a history with an empty message, so
+# every later question in that conversation would fail.
 EMPTY_REPLY_FALLBACK = (
     "I couldn't generate a response just now. "
     "Please try asking in a different way."
@@ -678,10 +681,10 @@ async def run_json_chat_turn(
         await _refund_on_error()
         raise HTTPException(status_code=500, detail=UNEXPECTED_ERROR_MESSAGE) from exc
 
-    had_text = bool(reply_text)
-    if not reply_text:
-        reply_text = EMPTY_REPLY_FALLBACK
     reply_text, _ = split_followups(reply_text)
+    had_text = bool(reply_text.strip())
+    if not had_text:
+        reply_text = EMPTY_REPLY_FALLBACK
 
     await persist_chat(
         store, settings, ctx.conversation_key, message, reply_text,
