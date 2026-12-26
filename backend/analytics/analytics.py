@@ -200,7 +200,7 @@ def log_feedback(session_id: str, rating: str, comment: str = "", trigger: str =
         session_id: Session identifier
         rating: "up" or "down"
         comment: Optional comment (typically on thumbs down)
-        trigger: What triggered the feedback prompt ("first_response" or "password_unlock")
+        trigger: What triggered the feedback prompt ("first_response")
     """
     entry = {
         "timestamp": datetime.now(timezone.utc).isoformat(),

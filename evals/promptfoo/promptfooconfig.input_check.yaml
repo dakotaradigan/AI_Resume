@@ -5,10 +5,12 @@
 # Anthropic key. A blocked message never reaches Claude and costs almost nothing.
 #
 # Run from the repo root:
-#   export CHAT_PASSWORD=...        # the site's chat password
-#   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.input_check.yaml
+#   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.input_check.yaml --filter-metadata part=a
 #
-# Without the password, the site pauses the chat after 10 blocked messages.
+# The site pauses the chat for a day after 10 blocked messages from one address,
+# so the cases come in three parts (a, b, c) with 9 to block in each. The weekly
+# job runs each part on its own machine. To run all of them at once, point
+# RESUME_BASE_URL at a copy of the site with BLOCKED_MESSAGE_DAILY_LIMIT=0.
 
 description: Resume Assistant - input check
 

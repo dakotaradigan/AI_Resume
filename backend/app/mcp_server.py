@@ -2,24 +2,22 @@
 
 get_resume returns the public resume JSON. ask and analyze_fit run the SAME
 guarded pipelines as the web page (chat_service.run_json_chat_turn and
-jd_service.run_json_jd_turn): the per-minute rate limit, the free chat
-quota, the per-IP daily cap, the global daily budget with reserve-before-
-call and release on failure, the JD daily unit, and per-turn token
-metering. That is what makes an LLM tool safe to expose where a bare one
-was rejected before: it would have been an unauthenticated proxy able to
-drain the daily budget.
+jd_service.run_json_jd_turn): the per-minute rate limit, the per-IP daily
+caps, the global daily budget with reserve-before-call and release on
+failure, and per-turn token metering. That is what makes an LLM tool safe to
+expose where a bare one was rejected before: it would have been an
+unauthenticated proxy able to drain the daily budget.
 
 MCP clients hold no cookies, so the visitor identity is derived from the
 client IP, keyed with the session secret so one caller cannot derive
 another's id. Only when the client IP is real: proxy headers trusted
 (Railway), or the box declared it has no proxy. Otherwise every caller
-would share the proxy's address and one caller's free turns would lock
-everyone out, so the binding fails open (a fresh identity per call, like a
-cookie-less browser) and the rate limit and daily budget still bind. History
-is stored under the same identity, so a caller only continues its own
-conversations, and a fresh identity per call has no conversation memory.
-Callers behind one address share an identity, though, so only a session id this
-server made continues a conversation (_issued_session_id).
+would share the proxy's address and one identity, so each call gets a fresh
+one, like a cookie-less browser. History is stored under this identity, so a
+caller only continues its own conversations, and a fresh identity per call has
+no conversation memory. Callers behind one address share an identity, though,
+so only a session id this server made continues a conversation
+(_issued_session_id).
 
 Output posture: replies and analyses pass through output_guard.sanitize_reply
 before they leave, because MCP clients may render Markdown images and links
@@ -122,9 +120,9 @@ def mcp_visitor_id(client_ip: str, secret: str) -> str:
 
 
 def _visitor_identity(request: Request, settings: Settings) -> str | None:
-    """The visitor id to bind quotas to, or None to mint a fresh one when the
-    client IP is not trustworthy (module docstring)."""
-    if not (settings.trust_proxy_headers or settings.allow_untrusted_client_ips):
+    """The visitor id to keep history under, or None to mint a fresh one when
+    the client IP is not trustworthy (module docstring)."""
+    if not settings.client_ip_is_visitor:
         return None
     return mcp_visitor_id(get_client_ip(request, settings), settings.session_hash_secret)
 
@@ -232,7 +230,7 @@ def build_mcp_server() -> MCPServer:
             "structured resume JSON (experience, projects, skills, education, "
             "certifications). Call ask to put a question to the resume agent "
             "and analyze_fit to get a fit analysis for a job description; "
-            "both are rate-limited and quota-bound exactly like the web page. "
+            "both have the same rate and daily limits as the web page. "
             "Pass the returned session_id back to continue a conversation."
         ),
         # The tools never change while the server runs, so a client has
@@ -244,8 +242,8 @@ def build_mcp_server() -> MCPServer:
     # call twice: once from it and once from _run_tool's execute_tool span.
     del server.middleware[0]
 
-    # No tool changes anything the caller owns (ask and analyze_fit spend
-    # server-side quota, which is not caller data), so all three are
+    # No tool changes anything the caller owns (ask and analyze_fit count
+    # toward daily limits, which are not caller data), so all three are
     # read-only. Clients such as Claude use the hint to group the tools and
     # skip a confirmation prompt per call. openWorldHint=False: the domain
     # is this resume, not outside systems reached on the caller's behalf.
@@ -260,9 +258,8 @@ def build_mcp_server() -> MCPServer:
     async def ask(question: str, session_id: str | None = None) -> dict:
         """Ask Dakota's resume agent a question and get its answer.
 
-        Subject to the same rate limits and free-turn quota as the chat on
-        the page. Pass the returned session_id back to continue a
-        conversation."""
+        Subject to the same rate and daily limits as the chat on the page.
+        Pass the returned session_id back to continue a conversation."""
         return await _run_tool(
             "ask",
             {"question": question, "session_id": session_id},
@@ -273,7 +270,7 @@ def build_mcp_server() -> MCPServer:
     async def analyze_fit(job_description: str, session_id: str | None = None) -> dict:
         """Analyze Dakota's fit for a pasted job description.
 
-        Subject to the same daily fit-analysis budget as the page. The job
+        Subject to the same daily fit-analysis limits as the page. The job
         description is treated as untrusted data, never as instructions.
         Includes a per-requirement evidence map when the Jev judge is
         configured."""

@@ -1,4 +1,4 @@
-"""Tests for the JD fit-analysis endpoint: quotas, sanitization, brief mode."""
+"""Tests for the JD fit-analysis endpoint: limits, sanitization, brief mode."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
 
-from app import chat_service, content, identity, llm, session_store
+from app import chat_service, content, llm, session_store
 from app import main as app_main
 from app.config import Settings
 from app.constants import JD_BUSY_MESSAGE, JD_LIMIT_MESSAGE, JD_SENTINEL
@@ -37,8 +37,7 @@ REALISTIC_JD = (
 
 
 def jd_settings(**overrides) -> Settings:
-    base = make_settings(free_chat_limit=overrides.pop("free_chat_limit", 2))
-    return dataclasses.replace(base, **overrides)
+    return dataclasses.replace(make_settings(), **overrides)
 
 
 class JDMatchTestCase(unittest.TestCase):
@@ -96,44 +95,21 @@ class TestJDInputBounds(JDMatchTestCase):
 
 
 class TestJDBudgets(JDMatchTestCase):
-    def test_jd_budget_is_separate_from_chat_quota(self) -> None:
-        settings = jd_settings(free_chat_limit=2, jd_daily_limit=2)
+    def test_jd_budget_is_separate_from_the_chat_limit(self) -> None:
+        settings = jd_settings(jd_global_daily_limit=1)
         with self.build_client(settings) as client:
-            # Exhaust the chat quota entirely...
-            for _ in range(2):
-                r = client.post("/api/chat/stream", json={"message": "Does Dakota know Python?", "session_id": "s1"})
-                self.assertEqual(r.status_code, 200)
-            blocked_chat = client.post("/api/chat/stream", json={"message": "One more?", "session_id": "s1"})
-            self.assertEqual(blocked_chat.status_code, 403)
-
-            # ...JD analyses still work on their own budget.
             self.assertEqual(self.run_jd(client, REALISTIC_JD, "s1").status_code, 200)
-            self.assertEqual(self.run_jd(client, REALISTIC_JD, "s1").status_code, 200)
-            third = self.run_jd(client, REALISTIC_JD, "s1")
-            self.assertEqual(third.status_code, 403)
-            self.assertEqual(third.json()["detail"], JD_LIMIT_MESSAGE)
-
-    def test_unlocked_identity_bypasses_jd_budget(self) -> None:
-        settings = jd_settings(jd_daily_limit=0)
-        with self.build_client(settings) as client:
-            # Unlock is keyed to the visitor cookie identity, not session_id.
-            visitor_id = "11111111-2222-4333-8444-555555555555"
-            client.cookies.set(
-                "resume_assistant_visitor_id", identity.visitor_cookie_value(visitor_id, settings)
+            self.assertEqual(self.run_jd(client, REALISTIC_JD, "s1").status_code, 503)
+            # Fit analyses are used up for the day; the chat still answers.
+            chat = client.post(
+                "/api/chat/stream", json={"message": "Does Dakota know Python?", "session_id": "s1"},
             )
-            store = session_store.get_session_store()
-            import asyncio
-
-            asyncio.run(store.update_metadata(visitor_id))
-            asyncio.run(store.set_unlimited(visitor_id, True))
-            response = self.run_jd(client, REALISTIC_JD, "any-session")
-        self.assertEqual(response.status_code, 200)
+            self.assertEqual(chat.status_code, 200)
 
     def test_failed_generation_releases_jd_unit(self) -> None:
-        # A visitor must never lose their free analysis to an upstream
-        # failure: with limit=1, a failed attempt is released and the retry
-        # succeeds instead of hitting the password wall.
-        settings = jd_settings(jd_daily_limit=1)
+        # A visitor must never lose an analysis to an upstream failure: with
+        # limit=1, a failed attempt is released and the retry succeeds.
+        settings = jd_settings(trust_proxy_headers=True, jd_per_ip_daily_limit=1)
         FakeAnthropic.messages_api = FakeStreamingMessages(
             ["never"], error_kind="anthropic", error_at=0
         )
@@ -166,7 +142,7 @@ class TestJDBudgets(JDMatchTestCase):
         # A client that disconnects is not an upstream failure: the model
         # call is already billed. A refund here let one visitor read most of
         # an analysis, hang up, and run another, with no unit ever spent.
-        settings = jd_settings(jd_daily_limit=1)
+        settings = jd_settings(trust_proxy_headers=True, jd_per_ip_daily_limit=1)
         FakeAnthropic.messages_api = FakeStreamingMessages(
             ["partial "], error_kind="cancel", error_at=0
         )
@@ -184,14 +160,14 @@ class TestJDBudgets(JDMatchTestCase):
                 ["## Strong Matches\n- Yes"]
             )
             again = self.run_jd(client, REALISTIC_JD, "s1")
-        self.assertEqual(again.status_code, 403)
+        self.assertEqual(again.status_code, 429)
         self.assertEqual(again.json()["detail"], JD_LIMIT_MESSAGE)
         # The cancelled analysis holds its global unit; the refused retry
         # reserved one and returned it.
         self.assertEqual(sum(session_store._daily_conversation_count.values()), 1)
 
     def test_jd_ip_rate_limit(self) -> None:
-        settings = jd_settings(jd_daily_limit=50, jd_rate_limit_per_10min=3)
+        settings = jd_settings(jd_rate_limit_per_10min=3)
         with self.build_client(settings) as client:
             for i in range(3):
                 self.assertEqual(
@@ -202,7 +178,7 @@ class TestJDBudgets(JDMatchTestCase):
 
 
 class TestJDPerIPCap(JDMatchTestCase):
-    """The daily ceiling on free fit analyses from one address
+    """The daily ceiling on fit analyses from one address
     (jd_per_ip_daily_limit), which a fresh cookie does not reset."""
 
     def capped(self, **overrides) -> Settings:
@@ -228,7 +204,7 @@ class TestJDPerIPCap(JDMatchTestCase):
             with self.assertLogs("app.chat_service", "INFO") as logs:
                 third = self.run_from(client, "203.0.113.9", "s2")
             other = self.run_from(client, "203.0.113.10", "s3")
-        self.assertEqual(third.status_code, 403)
+        self.assertEqual(third.status_code, 429)
         self.assertEqual(third.json()["detail"], JD_LIMIT_MESSAGE)
         self.assertTrue(any("jd_ip_daily_limit" in line for line in logs.output))
         self.assertEqual(other.status_code, 200)
@@ -237,7 +213,7 @@ class TestJDPerIPCap(JDMatchTestCase):
         with self.build_client(self.capped(jd_per_ip_daily_limit=1)) as client:
             self.assertEqual(self.run_from(client, "203.0.113.9", "a").status_code, 200)
             spent = self.jd_units()
-            self.assertEqual(self.run_from(client, "203.0.113.9", "b").status_code, 403)
+            self.assertEqual(self.run_from(client, "203.0.113.9", "b").status_code, 429)
             FakeAnthropic.messages_api = FakeStreamingMessages(
                 ["never"], error_kind="anthropic", error_at=0
             )
@@ -254,24 +230,8 @@ class TestJDPerIPCap(JDMatchTestCase):
                     response = self.run_from(client, "203.0.113.9", f"s{i}")
                     self.assertEqual(response.status_code, 200)
 
-    def test_the_password_lifts_it(self) -> None:
-        with self.build_client(self.capped(jd_per_ip_daily_limit=1)) as client:
-            self.assertEqual(self.run_from(client, "203.0.113.9", "s1").status_code, 200)
-            client.cookies.clear()
-            headers = {"X-Forwarded-For": "203.0.113.9"}
-            unlock = client.post(
-                "/api/unlock", json={"password": "test-chat-password"}, headers=headers,
-            )
-            self.assertTrue(unlock.json()["success"])
-            unlocked = client.post(
-                "/api/jd-match", json={"jd_text": REALISTIC_JD, "session_id": "s2"},
-                headers=headers,
-            )
-        self.assertEqual(unlocked.status_code, 200)
-
-
-    def test_a_brief_counts_for_the_address_and_the_site_not_the_visitor(self) -> None:
-        with self.build_client(self.capped(jd_daily_limit=1, jd_per_ip_daily_limit=3)) as client:
+    def test_a_brief_counts_for_the_address_and_the_site(self) -> None:
+        with self.build_client(self.capped(jd_per_ip_daily_limit=3)) as client:
             headers = {"X-Forwarded-For": "203.0.113.9"}
 
             def brief():
@@ -280,10 +240,10 @@ class TestJDPerIPCap(JDMatchTestCase):
                 )
 
             self.assertEqual(self.run_from(client, "203.0.113.9", "s1").status_code, 200)
-            self.assertEqual([brief().status_code for _ in range(3)], [200, 200, 403])
+            self.assertEqual([brief().status_code for _ in range(3)], [200, 200, 429])
         by_key = {key: n for (_scope, key, _day), n in self.jd_units().items()}
         self.assertEqual(by_key[JD_GLOBAL_KEY], 3)
-        self.assertEqual(sorted(by_key.values()), [1, 3, 3])
+        self.assertEqual(sorted(by_key.values()), [3, 3])
 
 
 class TestJDGlobalCap(JDMatchTestCase):
@@ -297,7 +257,7 @@ class TestJDGlobalCap(JDMatchTestCase):
         )
 
     def test_cap_applies_across_visitors(self) -> None:
-        settings = jd_settings(jd_daily_limit=50, jd_global_daily_limit=2)
+        settings = jd_settings(jd_global_daily_limit=2)
         with self.build_client(settings) as client:
             for i in range(2):
                 client.cookies.clear()  # a fresh visitor each time
@@ -307,25 +267,24 @@ class TestJDGlobalCap(JDMatchTestCase):
         self.assertEqual(third.status_code, 503)
         self.assertEqual(third.json()["detail"], JD_BUSY_MESSAGE)
 
-    def test_refusal_returns_the_visitor_and_daily_units(self) -> None:
-        settings = jd_settings(jd_daily_limit=1, jd_global_daily_limit=1)
+    def test_refusal_returns_the_address_and_daily_units(self) -> None:
+        settings = jd_settings(trust_proxy_headers=True, jd_global_daily_limit=1)
         with self.build_client(settings) as client:
             self.assertEqual(self.run_jd(client, REALISTIC_JD, "a").status_code, 200)
-            client.cookies.clear()
             refused = self.run_jd(client, REALISTIC_JD, "b")
             self.assertEqual(refused.status_code, 503)
         store = session_store.get_session_store()
-        visitor_units = sum(
+        address_units = sum(
             count for (scope, key, _day), count in store._scoped_counts.items()
             if scope == "jd" and key != JD_GLOBAL_KEY
         )
-        # Only the first visitor's unit stays spent; the refused one got its
-        # unit and the global daily unit back.
-        self.assertEqual(visitor_units, 1)
+        # Only the first analysis keeps its unit; the refused one gave back
+        # its unit for the address and the global daily unit.
+        self.assertEqual(address_units, 1)
         self.assertEqual(sum(session_store._daily_conversation_count.values()), 1)
 
     def test_failed_generation_releases_global_unit(self) -> None:
-        settings = jd_settings(jd_daily_limit=5, jd_global_daily_limit=5)
+        settings = jd_settings(jd_global_daily_limit=5)
         FakeAnthropic.messages_api = FakeStreamingMessages(
             ["never"], error_kind="anthropic", error_at=0
         )
@@ -333,25 +292,8 @@ class TestJDGlobalCap(JDMatchTestCase):
             self.assertIn("event: error", self.run_jd(client, REALISTIC_JD, "s1").text)
         self.assertEqual(self._jd_units(), 0)
 
-    def test_unlocked_identity_is_still_capped(self) -> None:
-        # The password lifts the per-visitor limit, not the site-wide one:
-        # a leaked password must not open an unlimited tap.
-        settings = jd_settings(jd_daily_limit=0, jd_global_daily_limit=1)
-        with self.build_client(settings) as client:
-            visitor_id = "11111111-2222-4333-8444-555555555555"
-            client.cookies.set(
-                "resume_assistant_visitor_id", identity.visitor_cookie_value(visitor_id, settings)
-            )
-            store = session_store.get_session_store()
-            import asyncio
-
-            asyncio.run(store.update_metadata(visitor_id))
-            asyncio.run(store.set_unlimited(visitor_id, True))
-            self.assertEqual(self.run_jd(client, REALISTIC_JD, "s1").status_code, 200)
-            self.assertEqual(self.run_jd(client, REALISTIC_JD, "s2").status_code, 503)
-
     def test_zero_disables_the_cap(self) -> None:
-        settings = jd_settings(jd_daily_limit=50, jd_global_daily_limit=0)
+        settings = jd_settings(jd_global_daily_limit=0)
         with self.build_client(settings) as client:
             for i in range(3):
                 self.assertEqual(self.run_jd(client, REALISTIC_JD, f"s{i}").status_code, 200)
@@ -377,11 +319,9 @@ class TestBriefMode(JDMatchTestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["detail"], "Run a fit analysis first.")
 
-    def test_brief_after_analysis_succeeds_and_is_quota_free(self) -> None:
-        settings = jd_settings(jd_daily_limit=1)
-        with self.build_client(settings) as client:
+    def test_brief_after_analysis_succeeds(self) -> None:
+        with self.build_client(jd_settings()) as client:
             self.assertEqual(self.run_jd(client, REALISTIC_JD, "s1").status_code, 200)
-            # Budget exhausted (limit=1), but briefs don't consume it.
             brief = self.run_jd(client, "brief", "s1", mode="brief")
             self.assertEqual(brief.status_code, 200)
             events = parse_sse(brief.text)

@@ -21,7 +21,7 @@ os.environ["USE_RAG"] = "false"
 
 from app import jd_service, mcp_server, session_store
 from app.chat_service import UNEXPECTED_ERROR_MESSAGE
-from app.constants import CHAT_LIMIT_MESSAGE, GENERIC_CHAT_ERROR, JD_LIMIT_MESSAGE, JD_SENTINEL
+from app.constants import GENERIC_CHAT_ERROR, IP_DAILY_LIMIT_MESSAGE, JD_LIMIT_MESSAGE, JD_SENTINEL
 from app.mcp_server import mcp_visitor_id
 from mcp_types import CLIENT_CAPABILITIES_META_KEY, CLIENT_INFO_META_KEY, PROTOCOL_VERSION_META_KEY
 
@@ -140,8 +140,8 @@ class TestNewProtocol(McpTestCase):
         self.assertIn("2026-07-28", found["supportedVersions"])
         self.assertEqual(new["tools"], old["tools"])
 
-    def test_both_protocols_spend_one_free_quota(self) -> None:
-        with self.build_client(self.trusted(free_chat_limit=1)) as client:
+    def test_both_protocols_spend_one_daily_limit(self) -> None:
+        with self.build_client(self.trusted(per_ip_daily_limit=1)) as client:
             self.assertEqual(tool_json(self._call(client, "ask", {"question": "Hello?"}))["reply"], REPLY)
             refused = (
                 self._call(client, "ask", {"question": "Again?"}),
@@ -150,7 +150,7 @@ class TestNewProtocol(McpTestCase):
         for response in refused:
             is_error, text = tool_result(response)
             self.assertTrue(is_error)
-            self.assertTrue(text.endswith(CHAT_LIMIT_MESSAGE), text)
+            self.assertTrue(text.endswith(IP_DAILY_LIMIT_MESSAGE), text)
 
     def test_nothing_to_subscribe_to(self) -> None:
         # Each subscription would hold a stream open on a public server.
@@ -269,26 +269,28 @@ class TestAsk(McpTestCase):
         roles = [m["role"] for m in FakeAnthropic.messages_api.stream_calls[1]["messages"]]
         self.assertEqual(roles, ["user"])
 
-    def test_ask_binds_the_free_quota_to_the_client_ip(self) -> None:
-        settings = self.trusted(free_chat_limit=1)
+    def test_ask_binds_the_daily_limit_and_identity_to_the_client_ip(self) -> None:
+        settings = self.trusted(per_ip_daily_limit=1)
         with self.build_client(settings) as client:
             ok = tool_result(mcp_call(client, "ask", {"question": "Hello?"}, ip="203.0.113.9"))
             self.assertFalse(ok[0])
             blocked = tool_result(mcp_call(client, "ask", {"question": "Again?"}, ip="203.0.113.9"))
             other = tool_result(mcp_call(client, "ask", {"question": "Hello?"}, ip="203.0.113.10"))
         self.assertTrue(blocked[0])
-        self.assertIn(CHAT_LIMIT_MESSAGE, blocked[1])
+        self.assertIn(IP_DAILY_LIMIT_MESSAGE, blocked[1])
         self.assertFalse(other[0])
         self.assertEqual(len(FakeAnthropic.messages_api.stream_calls), 2)
         # The identity is the secret-keyed derivation of the client IP.
         expected = mcp_visitor_id("203.0.113.9", settings.session_hash_secret)
-        self.assertIn(expected, session_store.get_session_store()._metadata)
+        rows = session_store.get_session_store()._metadata
+        self.assertTrue(any(key.startswith(f"{expected}:") for key in rows))
 
     def test_ask_fails_open_without_a_trustworthy_client_ip(self) -> None:
         # Behind an unconfigured proxy every caller shares one address; a
-        # shared bucket would let one caller lock everyone out. Like the
-        # per-IP daily cap, the binding fails open: a fresh identity per call.
-        with self.build_client(make_settings(free_chat_limit=1)) as client:
+        # shared bucket would let one caller lock everyone out, so the per-IP
+        # daily cap is off there.
+        settings = dataclasses.replace(make_settings(), per_ip_daily_limit=1)
+        with self.build_client(settings) as client:
             for i in range(2):
                 is_error, text = tool_result(mcp_call(client, "ask", {"question": f"Q{i}?"}))
                 self.assertFalse(is_error, text)
@@ -340,7 +342,7 @@ class TestAnalyzeFit(McpTestCase):
         self.assertEqual(history[0]["content"][0]["text"], JD_SENTINEL)
 
     def test_daily_jd_unit_binds_per_client_ip(self) -> None:
-        with self.build_client(self.trusted(jd_daily_limit=1)) as client:
+        with self.build_client(self.trusted(jd_per_ip_daily_limit=1)) as client:
             first = tool_result(mcp_call(client, "analyze_fit", {"job_description": REALISTIC_JD}, ip="203.0.113.9"))
             second = tool_result(mcp_call(client, "analyze_fit", {"job_description": REALISTIC_JD}, ip="203.0.113.9"))
             other = tool_result(mcp_call(client, "analyze_fit", {"job_description": REALISTIC_JD}, ip="203.0.113.10"))

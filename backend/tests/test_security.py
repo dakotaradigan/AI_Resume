@@ -44,8 +44,6 @@ def make_settings(
         max_user_message_chars=2000,
         admin_token=admin_token,
         redis_url="",
-        chat_password="test-chat-password",
-        free_chat_limit=20,
         openai_api_key="",
         qdrant_url=None,
         qdrant_api_key="",

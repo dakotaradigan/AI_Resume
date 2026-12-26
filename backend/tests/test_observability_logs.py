@@ -92,9 +92,12 @@ class TestAdminAudit(SecurityTestCase):
 
 
 class TestRefusalEvents(ChatStreamTestCase):
-    def test_a_quota_refusal_logs_its_reason_and_only_a_hashed_visitor(self) -> None:
+    def test_a_limit_refusal_logs_its_reason_and_only_a_hashed_visitor(self) -> None:
         FakeAnthropic.messages_api = FakeStreamingMessages(["Hi."])
-        with self.build_client(make_settings(free_chat_limit=1)) as client:
+        settings = dataclasses.replace(
+            make_settings(), trust_proxy_headers=True, per_ip_daily_limit=1
+        )
+        with self.build_client(settings) as client:
             self.stream_events(client, SIMPLE_MESSAGE, session_id="s1")
             with self.assertLogs("app.chat_service", "INFO") as logs:
                 response = client.post(
@@ -102,11 +105,11 @@ class TestRefusalEvents(ChatStreamTestCase):
                     json={"message": "QUOTA-SENTINEL question?", "session_id": "s1"},
                 )
             cookie_values = list(client.cookies.values())
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 429)
         [line] = lines_with(logs, "Request refused")
         self.assertRegex(
             line,
-            r"reason=free_limit status=403 path=/api/chat/stream visitor=[0-9a-f]{16}$",
+            r"reason=ip_daily_cap status=429 path=/api/chat/stream visitor=[0-9a-f]{16}$",
         )
         everything = "\n".join(logs.output)
         self.assertNotIn("QUOTA-SENTINEL", everything)

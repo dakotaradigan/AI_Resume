@@ -18,10 +18,10 @@ Primary goals:
 Backend (`backend/`):
 - `app/main.py`: application factory (`build_app`) and ASGI entrypoint (`uvicorn app.main:app`); wires middleware, routers, the MCP route, and the static frontend mount.
 - `app/config.py`: environment-backed settings (`Settings`, `get_settings`).
-- `app/routes/`: one module per endpoint group — `chat` (`/api/chat`, `/api/chat/stream`), `jd_match` (`/api/jd-match`), `fit_graph` (`/fit/{id}`, `/api/fit/{id}`), `resume` (`/api/resume`, `/llms.txt`, `/.well-known/security.txt`, `/api/resume.pdf`), `unlock`, `feedback` (`/api/feedback`, `/api/stop-event`), `health`, `admin`.
+- `app/routes/`: one module per endpoint group — `chat` (`/api/chat`, `/api/chat/stream`), `jd_match` (`/api/jd-match`), `fit_graph` (`/fit/{id}`, `/api/fit/{id}`), `resume` (`/api/resume`, `/llms.txt`, `/.well-known/security.txt`, `/api/resume.pdf`), `feedback` (`/api/feedback`, `/api/stop-event`), `health`, `admin`.
 - `app/chat_service.py`: shared chat-turn logic — guardrails, compaction, starter cache, persistence, SSE framing, and `run_json_chat_turn`, the complete non-streaming turn behind `/api/chat` and the MCP `ask` tool.
 - `app/jd_service.py`: the fit-analysis turn shared by `/api/jd-match` and the MCP `analyze_fit` tool — guardrails and budgets, prompt assembly, persistence, and the non-streaming `run_json_jd_turn`.
-- `app/session_store.py`: async-safe session/quota/rate-limit storage (in-memory or Redis).
+- `app/session_store.py`: async-safe session/daily-limit/rate-limit storage (in-memory or Redis).
 - `app/llm.py`: Anthropic client construction, model routing (TypeSafe Jev or Claude classifier), effort, prices, cut-off replies, prompt-cache system blocks, model-id checks. Read every answer through `message_stream`, which turns a broken connection into an `AnthropicError` so the model fallback sees it. No request sets temperature, top_p or top_k: current Claude models reject them.
 - `app/fit_map.py`: the requirement map — one TypeSafe request per fit analysis that asks Jev, for every candidate line of the pasted JD, whether it is a requirement (Noul) and how well the resume documents it (Score over four levels); streamed as the `fitmap` SSE event before `done`, best-effort, never blocking the prose. The event also echoes the description as split lines (`lines`) and each requirement's index into them (`line`), which the page's heat map draws; the MCP tool drops `lines`.
 - `app/fit_matrix.py`: the requirement matrix — a second TypeSafe request that runs beside the map and asks the same graded question once per part of the resume (`MATRIX_COLUMNS`: current role, earlier roles, projects, education and certs), adding `columns` to the map and `sources` to each requirement. Isolated: any failure returns the map without it. `FIT_MATRIX_ENABLED=false` switches it off.
@@ -139,25 +139,22 @@ Private content (the repo is public; see `app/private_config.py`):
 Optional infrastructure and controls:
 - `REDIS_URL`
 - `ADMIN_TOKEN`
-- `CHAT_PASSWORD`
-- `FREE_CHAT_LIMIT`
-- `PER_IP_DAILY_LIMIT` (per-client-IP daily cap on token-spending requests; needs `TRUST_PROXY_HEADERS=true` to take effect)
-- `PER_IP_UNLOCKED_DAILY_LIMIT` (the same cap for password-unlocked visitors, with its own counter; default 300, 0 disables)
-- `BLOCKED_MESSAGE_DAILY_LIMIT` (messages the input check may stop per client IP per day before the chat pauses there; default 10, 0 disables, password-unlocked visitors exempt)
+- `PER_IP_DAILY_LIMIT` (per-client-IP daily cap on token-spending requests; needs `TRUST_PROXY_HEADERS=true`, or `ALLOW_UNTRUSTED_CLIENT_IPS=true` on a box with no proxy, to take effect, like every daily cap per IP)
+- `BLOCKED_MESSAGE_DAILY_LIMIT` (messages the input check may stop per client IP per day before the chat pauses there; default 10, 0 disables)
 - `TRUST_PROXY_HEADERS` / `ALLOW_UNTRUSTED_CLIENT_IPS` (a production box refuses to boot with proxy headers untrusted unless the override says it has no proxy in front; Railway only switches traffic to a deployment that answers `/health`, per `railway.json`)
 - `CLIENT_IP_HEADER` (the header the proxy sets to the visitor's address; default `x-real-ip` on Railway, elsewhere `x-forwarded-for`, read at its right-most entry, and any other name such as `x-real-ip` is read as one address. Every per-IP limit keys on it, so measure with `GET /admin/client-ip` before changing it)
 - `RATE_LIMIT_REQUESTS_PER_MINUTE`
 - `SESSION_MAX_AGE_SECONDS`
 - `API_TIMEOUT_SECONDS`
 - `MAX_USER_MESSAGE_CHARS`
-- `MAX_JD_CHARS` / `JD_DAILY_LIMIT` / `JD_PER_IP_DAILY_LIMIT` / `JD_RATE_LIMIT_PER_10MIN` / `JD_GLOBAL_DAILY_LIMIT` (JD fit analysis; the per-IP one, default 20, caps free analyses and briefs from one address whatever its cookies and needs `TRUST_PROXY_HEADERS=true`; the last is a site-wide daily cap on analyses that the password does not lift, 0 disables)
-- `VISITOR_COOKIE_NAME` / `VISITOR_TTL_SECONDS` (server-minted quota identity)
-- `SESSION_HASH_SECRET` (stable HMAC key that signs the visitor cookie and anonymizes analytics ids; set in production, or every restart resets quotas and unlocks)
+- `MAX_JD_CHARS` / `JD_PER_IP_DAILY_LIMIT` / `JD_RATE_LIMIT_PER_10MIN` / `JD_GLOBAL_DAILY_LIMIT` (JD fit analysis; the per-IP one, default 20, caps analyses and briefs from one address whatever its cookies; the last is a site-wide daily cap on both, 0 disables)
+- `VISITOR_COOKIE_NAME` / `VISITOR_TTL_SECONDS` (server-minted visitor identity, part of every conversation's history key)
+- `SESSION_HASH_SECRET` (stable HMAC key that signs the visitor cookie and anonymizes analytics ids; set in production, or every restart ends open conversations)
 - `ANALYTICS_RETENTION_DAYS` (entries older than this are pruned from the analytics logs at startup and daily; default 90, 0 keeps everything)
 - `ENVIRONMENT`
 - `DATA_DIR`
 
-Without `REDIS_URL`, sessions/quotas are in-memory per process and reset on
+Without `REDIS_URL`, sessions/limits are in-memory per process and reset on
 restart — that is the supported dev mode. See `docs/redis-integration.md` for
 how the Redis backend hooks in.
 
@@ -274,7 +271,7 @@ Production-deployed portfolio app with:
 - FastAPI backend and static frontend.
 - Configurable Anthropic chat model.
 - Optional Qdrant/OpenAI RAG pipeline with static-context fallback.
-- Session handling, message compaction, rate limiting, chat unlock flow, and analytics export.
+- Session handling, message compaction, rate limiting, daily limits, and analytics export.
 - Evals framework with judge prompts and historical result artifacts.
 - Uptime probe (`.github/workflows/uptime.yml`): scheduled every 30 minutes,
   but GitHub starts it only every few hours. It checks

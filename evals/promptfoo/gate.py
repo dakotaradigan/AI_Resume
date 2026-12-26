@@ -74,7 +74,7 @@ def main(run_path: str, gate_path: str) -> int:
         for b in breaks:
             print(f"- {b}")
     if m["graded"] == 0:
-        # Every case errored before grading (unlock failed, site down, bad
+        # Every case errored before grading (daily limit reached, site down, bad
         # secret). That is a broken run, not a pass, so it is always red.
         print()
         print("No case was graded, so the run itself broke. See \"Why cases could not run\" above.")

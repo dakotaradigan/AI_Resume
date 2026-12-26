@@ -63,10 +63,10 @@ What each feature maps to in Redis:
 | Feature | Redis structure | Why |
 |---|---|---|
 | Chat history | `LIST` (`RPUSH`/`LRANGE`) per session, `EXPIRE` for TTL | Ordered append-only turns |
-| Session/visitor metadata (quota count, unlimited flag) | `HASH` per identity | Multiple small fields updated together |
+| Conversation metadata (created, last access, fit analysis done) | `HASH` per conversation | Multiple small fields updated together |
 | Rate limits | `INCR` on a time-bucketed key + `EXPIRE` | Fixed-window counter in two commands |
 | Analytics logs (chats, feedback) | `ZSET` scored by time (`analytics/analytics.py`) | Pruning by age is one atomic command, and adding a line twice keeps it once |
-| Daily budget / JD budget | Lua script: GET → compare → `INCR` | Check-and-increment must be one atomic step |
+| Daily budget and per-address daily limits | Lua script: GET → compare → `INCR` | Check-and-increment must be one atomic step |
 
 ## Why the Lua scripts
 
@@ -83,8 +83,8 @@ redis.call('EXPIRE', KEYS[1], 259200)
 return 1
 ```
 
-See `check_and_increment_limit` (per-visitor chat quota, on a HASH),
-`check_and_increment_scoped_limit` (JD daily budget), and
+See `check_and_increment_scoped_limit` (per-address and fit-analysis daily
+limits) and
 `reserve_daily_conversation`/`release_daily_conversation` (global daily cap,
 reserve-before-call with release on failure) in `backend/app/session_store.py`.
 
@@ -108,7 +108,7 @@ reserve-before-call with release on failure) in `backend/app/session_store.py`.
 REDIS_URL=redis://... uvicorn app.main:app
 # 2. Chat once, then inspect state
 redis-cli --scan --pattern 'resume-assistant:*'
-redis-cli HGETALL 'resume-assistant:session:<visitor-uuid>:meta'
+redis-cli HGETALL 'resume-assistant:session:<visitor-uuid>:<session-id>:meta'
 # 3. Restart the app, chat again with the same visitor cookie:
-#    the quota count must survive the restart (it won't without Redis).
+#    it must remember the conversation (it won't without Redis).
 ```

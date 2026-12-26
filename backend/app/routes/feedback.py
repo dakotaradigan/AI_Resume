@@ -37,7 +37,7 @@ async def submit_feedback(payload: FeedbackRequest, request: Request):
             detail="Too much feedback at once. Please wait a moment and try again.",
         )
     # Each entry is kept for 90 days, so one address can only add so many.
-    if settings.trust_proxy_headers and not await store.check_and_increment_scoped_limit(
+    if settings.client_ip_is_visitor and not await store.check_and_increment_scoped_limit(
         client_ip, "feedback", FEEDBACK_PER_DAY, date.today().isoformat()
     ):
         raise HTTPException(

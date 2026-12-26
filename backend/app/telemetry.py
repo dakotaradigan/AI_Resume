@@ -578,7 +578,7 @@ def record_tool_result(span: Span, result: Any) -> None:
 def record_tool_error(span: Span, error_type: str, safe_message: str) -> None:
     """Mark the span failed with the message the caller saw.
 
-    Recorded whether or not content capture is on: refusals (rate limit, quota)
+    Recorded whether or not content capture is on: refusals (rate limit, daily caps)
     are the security signal, and the message is visitor-safe by construction.
     """
     span.set_attribute("error.type", error_type)

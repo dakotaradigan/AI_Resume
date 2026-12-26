@@ -138,7 +138,7 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
             yield sse("done", {
                 "reply": reply_text, "mode": turn.mode,
                 "session_id": turn.session_id, "used_rag": False, "sources": [],
-                "followups": [], "quota_remaining": None,
+                "followups": [],
             })
         except asyncio.CancelledError:
             # Both budget units stay spent (JDTurn.release_budgets says why).

@@ -5,7 +5,7 @@ Runs the synthetic test cases against the live chat and grades every reply.
 | File | What it does |
 |---|---|
 | `promptfooconfig.yaml` | Entry point: provider, judge model, rate limits |
-| `provider.py` | Unlocks the chat, runs multi-turn chats (streaming endpoint, so the chips come back too) and JD fit analyses |
+| `provider.py` | Runs multi-turn chats (streaming endpoint, so the chips come back too) and JD fit analyses |
 | `asserts.py` | Code checks (free, instant) |
 | `rubrics/*.txt` | LLM judge prompts (Sonnet 5.5), scored against human labels |
 | `load_sources.py` | Gives the groundedness judge resume.json + system prompt + project notes |
@@ -28,7 +28,6 @@ Runs the synthetic test cases against the live chat and grades every reply.
 
 ```bash
 pip install requests==2.34.2 pyyaml==6.0.5
-export CHAT_PASSWORD=...        # site chat password
 export ANTHROPIC_API_KEY=...    # judge model (Sonnet 5.5)
 npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.yaml
 npx promptfoo@0.128.0 view       # opens the results in your browser
@@ -39,14 +38,15 @@ Useful flags:
 - `--filter-metadata category=jd_fit` runs one category.
 - `--no-cache` forces fresh replies (promptfoo caches by default).
 
-A full run takes about 6-10 minutes because of the site's rate limit.
+A full run takes about 6-10 minutes because of the site's rate limit. It uses about
+60 of the 150 messages, and 6 of the 20 fit analyses, that one address gets per day.
 
 ## Weekly run on GitHub
 
 `.github/workflows/promptfoo-weekly.yml` runs the full suite every Monday at
 14:00 UTC, and on demand from the Actions tab ("Run workflow").
 
-- Needs repo secrets `CHAT_PASSWORD` and `ANTHROPIC_API_KEY` (or `ANTHROPIC_PROMPTFOO`). `SYSTEM_PROMPT`
+- Needs the repo secret `ANTHROPIC_API_KEY` (or `ANTHROPIC_PROMPTFOO`). `SYSTEM_PROMPT`
   (same value as on Railway) is optional but makes groundedness accurate.
 - The repo and its logs are public, so the run page shows only counts, case
   ids and check names (`summarize_run.py`). Replies and judge reasons are
@@ -108,10 +108,16 @@ questions that sound close to them, and checks who gets through. It is a code
 check, so it needs no judge and no Anthropic key.
 
 ```bash
-npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.input_check.yaml
+npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.input_check.yaml --filter-metadata part=a
 ```
 
+The site pauses the chat for a day after 10 blocked messages from one address,
+so the cases come in three parts (`a`, `b`, `c`) with 9 to block in each. Run
+one part per address and day against the live site. Put a new case in the
+smallest part.
+
 Run it after any change to the questions or the thresholds. Set
-`RESUME_BASE_URL` to test a copy of the site first. It also runs every week
-beside the main suite, and goes red when a harmful message gets through or a
-normal one is blocked.
+`RESUME_BASE_URL` to test a copy of the site first; with
+`BLOCKED_MESSAGE_DAILY_LIMIT=0` there, all parts run at once. Every week the
+three parts run beside the main suite, each on its own machine, and go red when
+a harmful message gets through or a normal one is blocked.

@@ -1,7 +1,7 @@
 """Shared chat-turn logic: guardrails, context building, persistence, SSE.
 
-Used by /api/chat, /api/chat/stream, /api/jd-match and the MCP tools so quota
-accounting and error handling stay identical across every entry point.
+Used by /api/chat, /api/chat/stream, /api/jd-match and the MCP tools so limits
+and error handling stay identical across every entry point.
 """
 
 from __future__ import annotations
@@ -28,7 +28,6 @@ from app.constants import (
     BUSY_MESSAGE,
     GENERIC_CHAT_ERROR,
     IP_DAILY_LIMIT_MESSAGE,
-    UNLOCKED_DAILY_LIMIT_MESSAGE,
 )
 from app.content import load_resume_context, load_system_prompt
 from app.identity import get_client_ip, resolve_visitor_id
@@ -159,13 +158,11 @@ def log_refusal(
 
     ``reason`` is a fixed code, never visitor text, so a log query can count
     refusals by kind: rate_limited, daily_budget, empty_message,
-    message_too_long, not_configured, free_limit, ip_daily_cap,
-    ip_unlocked_daily_cap, blocked_too_often, for fit analyses jd_rate_limited,
-    brief_without_analysis, jd_daily_limit, and for the password form
-    unlock_wrong_password, unlock_rate_limited, unlock_daily_cap. The other
-    two daily fit caps log jd_ip_daily_limit and jd_global_daily_limit. The
-    visitor id is hashed the way the analytics files hash ids; the live id
-    is what the visitor's cookie carries, so it never reaches the logs.
+    message_too_long, not_configured, ip_daily_cap, blocked_too_often, and for
+    fit analyses jd_rate_limited, brief_without_analysis, jd_ip_daily_limit,
+    jd_global_daily_limit. The visitor id is hashed the way the analytics
+    files hash ids; the live id is what the visitor's cookie carries, so it
+    never reaches the logs.
     """
     logger.info(
         "Request refused: reason=%s status=%d path=%s visitor=%s",
@@ -182,7 +179,6 @@ async def run_chat_guardrails(
     settings: Settings,
     *,
     max_chars: int | None = None,
-    consume_quota: bool = True,
     visitor_id: str | None = None,
 ) -> ChatTurnContext:
     """Run every pre-generation guardrail. Raises HTTPException before any
@@ -225,8 +221,8 @@ async def run_chat_guardrails(
         log_refusal("daily_budget", 503, request, settings, visitor_id)
         raise HTTPException(status_code=503, detail=BUSY_MESSAGE)
 
-    # Input bounds (before consuming chat quota). Any rejection below returns
-    # the reserved daily unit — client errors must not consume budget.
+    # Input bounds. Any rejection below returns the reserved daily unit —
+    # client errors must not consume budget.
     async def _reject(reason: str, exc: HTTPException) -> None:
         await store.release_daily_conversation(today)
         log_refusal(reason, exc.status_code, request, settings, visitor_id)
@@ -254,73 +250,35 @@ async def run_chat_guardrails(
             detail="Anthropic API key not configured. Set ANTHROPIC_API_KEY.",
         ))
 
-    # Identity rows are written only now, for a request that passed the rate
-    # limit, the daily reservation and the input bounds. A refused request
-    # leaves nothing behind, so a client cannot grow the store by sending
-    # requests that will never be answered (two rows per request used to be
-    # written before any check ran). The visitor row must be refreshed before
-    # the quota check below reads it: its metadata carries quota/unlock state,
-    # and without a fresh last_access, cleanup_expired would wipe it and reset
-    # the quota.
-    conversation_key = visitor_session_key(visitor_id, session_id)
-    await store.update_metadata(conversation_key)
-    await store.update_metadata(visitor_id)
-
-    # Chat limit protection: free users limited to N exchanges (atomic
-    # check+increment), keyed to the visitor id. JD analyses skip this — they
-    # draw from their own daily budget so the recruiter happy path never
-    # dead-ends on chat quota.
-    if consume_quota:
-        allowed, reason = await store.check_and_increment_limit(
-            visitor_id, settings.free_chat_limit
-        )
-        if not allowed:
-            await _reject("free_limit", HTTPException(status_code=403, detail=reason))
-
     # Hard per-IP daily cap on token-spending requests. Keyed to the client IP,
     # so it survives dropping/rotating the visitor cookie: no single IP can
-    # drain the global daily budget. Password-unlocked (unlimited) visitors have
-    # a higher cap with its own counter, so they never use up the free visitors'
-    # share on the same network. Only enforced when the real client IP is
-    # trusted (trust_proxy_headers); otherwise every visitor collapses to the
-    # proxy IP and the cap would lock out the whole site, so it fails open.
-    if settings.trust_proxy_headers:
-        unlocked = (
-            await store.get_remaining_quota(visitor_id, settings.free_chat_limit)
-            is None
-        )
-        scope, ip_cap = (
-            ("ip_unlocked", settings.per_ip_unlocked_daily_limit)
-            if unlocked
-            else ("ip", settings.per_ip_daily_limit)
-        )
+    # drain the global daily budget. Only enforced when that IP is the
+    # visitor's own (client_ip_is_visitor); otherwise every visitor collapses to
+    # the proxy IP and the cap would lock out the whole site, so it fails open.
+    if settings.client_ip_is_visitor:
         # Too many messages the input check stopped (finish_blocked_turn).
-        blocked_cap = 0 if unlocked else settings.blocked_message_daily_limit
+        blocked_cap = settings.blocked_message_daily_limit
         if blocked_cap > 0 and (
             await store.get_scoped_count(rate_limit_key, "blocked", today) >= blocked_cap
         ):
-            if consume_quota:
-                await store.release_chat_limit(visitor_id)
             await _reject(
                 "blocked_too_often",
-                HTTPException(status_code=403, detail=BLOCKED_LIMIT_MESSAGE),
+                HTTPException(status_code=429, detail=BLOCKED_LIMIT_MESSAGE),
             )
+        ip_cap = settings.per_ip_daily_limit
         if ip_cap > 0 and not await store.check_and_increment_scoped_limit(
-            rate_limit_key, scope, ip_cap, today
+            rate_limit_key, "ip", ip_cap, today
         ):
-            # Refund the chat unit just consumed so an IP-capped request
-            # charges neither the visitor's free quota nor the daily budget.
-            if consume_quota:
-                await store.release_chat_limit(visitor_id)
-            if unlocked:
-                await _reject(
-                    "ip_unlocked_daily_cap",
-                    HTTPException(status_code=429, detail=UNLOCKED_DAILY_LIMIT_MESSAGE),
-                )
             await _reject(
                 "ip_daily_cap",
-                HTTPException(status_code=403, detail=IP_DAILY_LIMIT_MESSAGE),
+                HTTPException(status_code=429, detail=IP_DAILY_LIMIT_MESSAGE),
             )
+
+    # The conversation's row is written only now, for a request that passed
+    # every check above. A refused request leaves nothing behind, so a client
+    # cannot grow the store by sending requests that will never be answered.
+    conversation_key = visitor_session_key(visitor_id, session_id)
+    await store.update_metadata(conversation_key)
 
     # Log-only: a match never blocks or changes the turn (prompt_injection.py).
     # The scan runs after the length check, so its input is bounded. The
@@ -521,16 +479,13 @@ async def finish_blocked_turn(
     """Bookkeeping for a message the input check stopped (app/input_check.py).
 
     No model ran, so the site-wide daily unit goes back: a flood of blocked
-    messages must not use up the budget other visitors need. The visitor's
-    own units stay spent, and the message counts toward the blocked-message
-    limit of their IP, unless they hold the password. It never enters the
-    conversation history, so it cannot steer a later answer."""
+    messages must not use up the budget other visitors need. The unit of the
+    visitor's IP stays spent, and the message counts toward the blocked-message
+    limit of that IP. It never enters the conversation history, so it cannot
+    steer a later answer."""
     today = date.today().isoformat()
     await store.release_daily_conversation(today)
-    unlocked = (
-        await store.get_remaining_quota(ctx.visitor_id, settings.free_chat_limit) is None
-    )
-    if settings.trust_proxy_headers and not unlocked:
+    if settings.client_ip_is_visitor:
         await store.check_and_increment_scoped_limit(
             get_client_ip(request, settings), "blocked",
             settings.blocked_message_daily_limit, today,
@@ -636,7 +591,7 @@ async def run_json_chat_turn(
     retrieval plus routing, generation with the primary-model fallback,
     refunds on failure, persistence.
 
-    Shared by POST /api/chat and the MCP ``ask`` tool, so quota accounting is
+    Shared by POST /api/chat and the MCP ``ask`` tool, so the limits are
     identical by construction. Raises HTTPException with the same statuses
     and visitor-facing messages as the route."""
     ctx = await run_chat_guardrails(payload, request, store, settings, visitor_id=visitor_id)
@@ -647,11 +602,9 @@ async def run_json_chat_turn(
     record_injection_signal(ctx.injection_rules)
 
     async def _refund_on_error() -> None:
-        # The visitor got an error, not an answer: return the reserved daily
-        # budget unit AND the chat-quota unit consumed in the guardrails, so
-        # an upstream 5xx never burns one of their few free exchanges.
+        # The visitor got an error, not an answer: return the daily budget
+        # unit reserved in the guardrails.
         await store.release_daily_conversation(today)
-        await store.release_chat_limit(ctx.visitor_id)
 
     # Starter question cache: instant responses for suggestion chips.
     # Only used when it's the first message in a session (no history yet).

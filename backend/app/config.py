@@ -61,34 +61,24 @@ class Settings:
     allow_untrusted_client_ips: bool = False
 
     # Chat limit protection
-    chat_password: str = ""  # Password to unlock unlimited chat access
-    free_chat_limit: int = 20  # Number of exchanges before requiring password
     daily_conversation_limit: int = 1000  # Global model-call budget per day (all visitors)
     # Hard per-client-IP daily cap on token-spending requests (chat + JD).
-    # Survives cookie rotation, so no single IP can drain the global budget;
-    # password-unlocked visitors get their own, higher cap. Only enforced when
-    # trust_proxy_headers is true (else every visitor shares the proxy IP).
-    # 0 disables.
+    # Survives cookie rotation, so no single IP can drain the global budget.
+    # Only enforced when client_ip_is_visitor (below). 0 disables.
     per_ip_daily_limit: int = 150
-    # The same cap for password-unlocked visitors. It leaves room for a full
-    # eval run, and keeps one unlocked IP under a third of the global budget.
-    per_ip_unlocked_daily_limit: int = 300
 
     # JD fit analysis ("Paste a job description")
     max_jd_chars: int = 15000  # Job descriptions are much longer than chat messages
-    jd_daily_limit: int = 3  # Free analyses per visitor per day; password unlocks more
-    # Free analyses per client IP per day. The limit above follows the cookie,
-    # so a caller that drops it is a new visitor each time; without this one, a
-    # single address could use most of the site-wide cap below. Room for an
-    # office that shares an address. Needs trust_proxy_headers, like the per-IP
-    # caps above, and the password lifts it. 0 disables.
+    # Analyses and briefs per client IP per day, so a single address can't use
+    # most of the site-wide cap below. Room for an office that shares an
+    # address. Needs client_ip_is_visitor, like the per-IP cap above. 0 disables.
     jd_per_ip_daily_limit: int = 20
-    # Burst cap per client IP on the token-heavy fit endpoint, password or not.
+    # Burst cap per client IP on the token-heavy fit endpoint.
     jd_rate_limit_per_10min: int = 10
-    # Site-wide cap on fit analyses and briefs per day, for every visitor,
-    # password or not. Analyses are the most expensive call (Claude plus two Jev
-    # requests), so they get their own ceiling inside the global daily
-    # budget: a flood of them can never use up the budget chat needs.
+    # Site-wide cap on fit analyses and briefs per day. Analyses are the most
+    # expensive call (Claude plus two Jev requests), so they get their own
+    # ceiling inside the global daily budget: a flood of them can never use up
+    # the budget chat needs.
     # 0 disables.
     jd_global_daily_limit: int = 200
     # Where each requirement's evidence sits: a second Jev request per
@@ -108,11 +98,11 @@ class Settings:
     input_check_blocks: bool = True
     # Blocked messages one client IP may send per day. After that the chat is
     # paused there for the day, so nobody can keep trying new wordings until
-    # one gets through. Needs trust_proxy_headers, like the caps above, and
-    # does not apply to password-unlocked visitors. 0 disables.
+    # one gets through. Needs client_ip_is_visitor, like the caps above.
+    # 0 disables.
     blocked_message_daily_limit: int = 10
 
-    # Server-owned visitor identity (quota/unlock key; session_id is history-only)
+    # Server-owned visitor identity (part of every conversation's history key)
     visitor_cookie_name: str = "resume_assistant_visitor_id"
     visitor_ttl_seconds: int = 2592000  # 30 days
     session_hash_secret: str = ""  # HMAC key for the visitor cookie and analytics ids
@@ -144,6 +134,14 @@ class Settings:
     use_rag: bool = True  # Enable RAG retrieval (vs static context)
     eval_qdrant_url: str | None = None  # Dedicated non-production retrieval-eval cluster
     eval_qdrant_api_key: str = ""
+
+    @property
+    def client_ip_is_visitor(self) -> bool:
+        """Whether get_client_ip (identity.py) gives the visitor's own address:
+        a trusted proxy header names it, or there is no proxy in front. If not,
+        every visitor shares the proxy's address, so the daily caps per IP are
+        off: one visitor would use them up for the whole site."""
+        return self.trust_proxy_headers or self.allow_untrusted_client_ips
 
 
 def _to_bool(value: str | None, default: bool = False) -> bool:
@@ -238,13 +236,9 @@ def get_settings() -> Settings:
             os.getenv("ALLOW_UNTRUSTED_CLIENT_IPS"), default=False
         ),
         # Chat limit protection
-        chat_password=os.getenv("CHAT_PASSWORD", ""),
-        free_chat_limit=_to_int(os.getenv("FREE_CHAT_LIMIT"), 20),
         daily_conversation_limit=_to_int(os.getenv("DAILY_CONVERSATION_LIMIT"), 1000),
         per_ip_daily_limit=_to_int(os.getenv("PER_IP_DAILY_LIMIT"), 150),
-        per_ip_unlocked_daily_limit=_to_int(os.getenv("PER_IP_UNLOCKED_DAILY_LIMIT"), 300),
         max_jd_chars=_to_int(os.getenv("MAX_JD_CHARS"), 15000),
-        jd_daily_limit=_to_int(os.getenv("JD_DAILY_LIMIT"), 3),
         jd_per_ip_daily_limit=_to_int(os.getenv("JD_PER_IP_DAILY_LIMIT"), 20),
         jd_rate_limit_per_10min=_to_int(os.getenv("JD_RATE_LIMIT_PER_10MIN"), 10),
         jd_global_daily_limit=_to_int(os.getenv("JD_GLOBAL_DAILY_LIMIT"), 200),
@@ -258,8 +252,9 @@ def get_settings() -> Settings:
         visitor_ttl_seconds=_to_int(os.getenv("VISITOR_TTL_SECONDS"), 2592000),
         # Unset, a random per-process secret still signs cookies and keeps raw
         # session ids out of logs, but every restart (or a second instance)
-        # invalidates all visitor cookies: quotas and unlocks reset, and
-        # analytics ids stop correlating. Production should set a stable value.
+        # invalidates all visitor cookies: open conversations lose their
+        # history, and analytics ids stop correlating. Production should set a
+        # stable value.
         session_hash_secret=os.getenv("SESSION_HASH_SECRET") or secrets.token_hex(16),
         session_hash_secret_generated=not os.getenv("SESSION_HASH_SECRET"),
         analytics_retention_days=_to_int(os.getenv("ANALYTICS_RETENTION_DAYS"), 90),

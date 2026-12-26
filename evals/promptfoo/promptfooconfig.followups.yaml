@@ -4,7 +4,6 @@
 # (the FOLLOWUPS line, shown as chips). This suite grades the chips.
 #
 # Run from the repo root:
-#   export CHAT_PASSWORD=...        # the site's chat password
 #   export ANTHROPIC_API_KEY=...    # for the judge
 #   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.followups.yaml
 #
