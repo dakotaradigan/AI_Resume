@@ -33,6 +33,7 @@ from app.llm import (
     build_api_messages,
     effort_kwargs,
     make_anthropic_client,
+    message_stream,
     model_short_label,
     prompt_fingerprint,
     reply_is_complete,
@@ -187,7 +188,8 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                             attempt_model, settings.anthropic_max_tokens, message,
                             prompt_version,
                         ) as span:
-                            async with client.messages.stream(
+                            async with message_stream(
+                                client,
                                 model=attempt_model,
                                 max_tokens=settings.anthropic_max_tokens,
                                 **effort_kwargs(settings),

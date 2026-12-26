@@ -95,6 +95,8 @@ class FakeStreamContext:
                 if self._error_kind is not None and idx == self._error_at:
                     if self._error_kind == "cancel":
                         raise asyncio.CancelledError()
+                    if self._error_kind == "dropped":  # the SDK lets this one through
+                        raise httpx.RemoteProtocolError("peer closed connection")
                     raise AnthropicError("simulated mid-stream failure")
                 self._sent.append(chunk)
                 yield chunk
@@ -499,6 +501,33 @@ class TestModelFallback(ChatStreamTestCase):
         with self.build_client(make_settings()) as client:
             events = self.stream_events(client, SIMPLE_MESSAGE)
         self.assertEqual(events[-1][0], "error")
+
+    def test_a_connection_dropped_before_any_text_falls_back_too(self) -> None:
+        class DropsTheRoutedModel(FakeStreamingMessages):
+            def stream(self, **kwargs) -> FakeStreamContext:
+                self.error_kind = "dropped" if kwargs["model"] == "test-sonnet" else None
+                return super().stream(**kwargs)
+
+        FakeAnthropic.messages_api = DropsTheRoutedModel(["Rescued answer."])
+        with self.build_client(make_settings()) as client:
+            events = self.stream_events(client, SIMPLE_MESSAGE)
+            whole = client.post("/api/chat", json={"message": SIMPLE_MESSAGE, "session_id": "json"})
+
+        self.assertEqual(events[-1][0], "done")
+        self.assertEqual(events[-1][1]["reply"], "Rescued answer.")
+        self.assertEqual(whole.json()["reply"], "Rescued answer.")
+        models_tried = [c["model"] for c in FakeAnthropic.messages_api.stream_calls]
+        self.assertEqual(models_tried, ["test-sonnet", "test-opus"] * 2)
+
+    def test_a_connection_dropped_after_some_text_does_not_start_over(self) -> None:
+        FakeAnthropic.messages_api = FakeStreamingMessages(
+            ["Half an ", "answer."], error_kind="dropped", error_at=1
+        )
+        with self.build_client(make_settings()) as client:
+            events = self.stream_events(client, SIMPLE_MESSAGE)
+
+        self.assertEqual(events[-1], ("error", {"detail": chat_service.GENERIC_CHAT_ERROR}))
+        self.assertEqual(len(FakeAnthropic.messages_api.stream_calls), 1)
 
 
 class TestStorageFailureAfterTheAnswer(ChatStreamTestCase):
