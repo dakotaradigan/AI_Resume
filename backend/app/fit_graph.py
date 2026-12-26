@@ -65,6 +65,7 @@ WORK_LABELS: tuple[WorkLabel, ...] = (
     WorkLabel("alongside forward-deployed engineers", "Daily work with FDEs and sales", LEADERSHIP),
     WorkLabel("agentic benchmark research system", "Benchmark research agent", AI),
     WorkLabel("completes RFPs", "RFP and DDQ agent", AI),
+    WorkLabel("directly on the LLM API", "LLM API build and AI gateway", AI),
     WorkLabel("evaluation-driven development", "Evals for both agents", AI),
     WorkLabel("investment integration with a major", "Institutional integration", LEADERSHIP),
     WorkLabel("investment solution from 0 to 1", "0 to 1 investment solution", PRODUCT),

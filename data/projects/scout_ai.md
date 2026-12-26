@@ -30,6 +30,7 @@ After validating the architecture, brought the system to Parametric and scaled i
 ## Current Status & Evaluation
 - Deployed at Parametric and continually extended to additional products and features
 - Supported Morgan Stanley risk and AI Governance Committee (AIGC) review and deployment planning, a core part of shipping AI in a highly regulated industry
+- Custom build directly on the LLM API, not an off-the-shelf tool: every model call runs through the firm's internal AI gateway for access control, logging, and governance
 - Evals run continuously alongside production, combining human grading with an LLM-as-judge calibrated against those human grades
 - Built with evaluation-driven development: held-out test sets scored on precision, recall, and F1 (for both retrieval and answer/classification correctness), plus pass@k and pass^k for capability and reliability, used to find failure modes and refine prompts, retrieval, and workflows
 - Eval practice draws on Hamel Husain's applied evals approach

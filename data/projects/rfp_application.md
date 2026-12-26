@@ -2,6 +2,8 @@
 ## Overview & Status
 The agentic RFP and DDQ system (internal name: RFP Agentic System) is complex, custom RFP and DDQ tooling Dakota built in his Applied AI Strategy role at Parametric (Morgan Stanley Investment Management): a full-scale solution for the firm's RFP team. The RFP team was the first business team he worked with in this role. He learned their pain points, did some of the RFP work himself to learn fast, then built and iterated. It completes RFPs (requests for proposal) and DDQs (due diligence questionnaires) for existing and prospective clients, and is now live in production. It is an agentic system, not a chatbot: instead of one large prompt, an orchestrator coordinates tools, memory, reusable skills, and a context layer, with separate steps for the opportunity context, approved content, quality checks, and SME review. It sits alongside his agentic benchmark research system, which is also in production.
 
+The system is a custom build directly on the LLM API, not an off-the-shelf tool. Every model call runs through the firm's internal AI gateway for access control, logging, and governance.
+
 ## How the Orchestrator Works
 The orchestrator treats each RFP or DDQ as a set of coordinated parts rather than a single generation step:
 - **Opportunity context**: the details of the specific RFP or DDQ the response is for
