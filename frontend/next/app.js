@@ -491,10 +491,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-o
  if(b.dataset.tab){e.preventDefault();if(!gEl.hidden)shut();lastPt={x:e.clientX,y:e.clientY};show(b.dataset.tab,b.dataset.to);try{location.hash=b.dataset.tab}catch{}}
  else if(b.dataset.open){e.preventDefault();$('#'+b.dataset.open).showModal()}
  else talk(b.dataset.q)});
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view&&!gEl.hidden)shut();show(v);if(v==='chat')q.focus({preventScroll:true})});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view&&!gEl.hidden)shut();show(v);if(v==='chat')toAsk()});
 let rz=0;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(layout)});
 const tick=t=>{requestAnimationFrame(tick);guideStep(t);if(view==='career')stepDrum();else if(view==='home'){if(root.hasAttribute('data-3d')){if(!root.hasAttribute('data-past')&&!$('dialog[open]'))scene.frame(t)}else stepWords(t)}};
+/* A link to #chat from another page lands on the ask box. The browser clears the focus when it goes to a #name, so the focus is set a moment later. */
+const toAsk=()=>setTimeout(()=>q.focus({preventScroll:true}),120);
 let start='';try{start=location.hash.slice(1)}catch{}
-apply(VIEWS.includes(start)?start:'home');requestAnimationFrame(tick);if(start==='chat')q.focus({preventScroll:true});
+apply(VIEWS.includes(start)?start:'home');requestAnimationFrame(tick);if(start==='chat')addEventListener('load',toAsk);
 /* lay out again when the typefaces arrive, because the poster is sized from the real letter widths */
 if(document.fonts){document.fonts.ready.then(layout);for(const f of['900 100px Archivo','400 30px "Instrument Serif"'])document.fonts.load(f).then(layout,()=>{})}

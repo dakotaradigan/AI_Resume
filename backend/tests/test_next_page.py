@@ -1,16 +1,23 @@
-"""The new design (frontend/next/) talks to the same API as the classic page,
-with its own copy of the classic page's reader and renderer."""
+"""The home page (frontend/index.html with frontend/next/) talks to the same
+API as the classic page, with its own copy of that page's reader and renderer."""
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
 import unittest
 from pathlib import Path
 
+# Prevent importing app.main from initializing an external RAG connection.
+os.environ["USE_RAG"] = "false"
+
+from tests.test_chat_stream import ChatStreamTestCase, make_settings
+
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
+HOME = FRONTEND / "index.html"
 APP_JS = FRONTEND / "app.js"
 LIVE_JS = FRONTEND / "next" / "live.js"
 
@@ -90,6 +97,56 @@ class TestModelTextIsEscaped(unittest.TestCase):
         )
         self.assertFalse([text for text in shown if "FOLLOW" in text])
         self.assertTrue(shown[-1].startswith("An"))
+
+
+class TestHomePageFitsThePolicy(unittest.TestCase):
+    """The Content-Security-Policy allows this site's own files only. A page
+    that breaks it does not fail loudly: the browser drops the part."""
+
+    def setUp(self) -> None:
+        self.html = HOME.read_text(encoding="utf-8")
+
+    def test_every_script_is_a_file_of_this_site(self) -> None:
+        scripts = re.findall(r"<script\b([^>]*)>", self.html)
+        self.assertEqual(len(scripts), 2)
+        for attrs in scripts:
+            self.assertRegex(attrs, r'^ src="\./next/[\w.-]+\.js"$')
+        self.assertIsNone(re.search(r"\son[a-z]+\s*=", self.html), "inline event handler")
+
+    def test_nothing_is_loaded_from_another_host(self) -> None:
+        loaded = re.findall(r'<(?:link|img|script|source|iframe)\b[^>]*?(?:href|src)="([^"]+)"', self.html)
+        outside = [
+            url for url in loaded
+            if re.match(r"(?:https?:)?//", url) and not url.startswith("https://www.dakotaradigan.io/")
+        ]
+        self.assertEqual(outside, [])
+        for name in ("styles.css", "app.js", "live.js", "scene.js"):
+            source = (FRONTEND / "next" / name).read_text(encoding="utf-8")
+            self.assertIsNone(re.search(r"import\(\s*['\"]https?:|url\(\s*['\"]?https?:", source), name)
+
+
+class TestHomePageIsServed(ChatStreamTestCase):
+    def test_the_page_and_its_parts_answer(self) -> None:
+        # With nosniff, a browser refuses a script whose content type is not
+        # JavaScript; three.js and the scene are loaded as modules.
+        parts = {
+            "/": "text/html",
+            "/classic.html": "text/html",
+            "/next/styles.css": "text/css",
+            "/next/live.js": "javascript",
+            "/next/app.js": "javascript",
+            "/next/scene.js": "javascript",
+            "/vendor/three/three.module.min.js": "javascript",
+            "/fonts/instrument-serif-400-latin.woff2": "font/woff2",
+            "/fonts/archivo-100-900-latin.woff2": "font/woff2",
+        }
+        with self.build_client(make_settings()) as client:
+            for path, kind in parts.items():
+                with self.subTest(path=path):
+                    response = client.get(path)
+                    self.assertEqual(response.status_code, 200)
+                    self.assertIn(kind, response.headers["content-type"])
+            self.assertIn('id="desk"', client.get("/").text)
 
 
 if __name__ == "__main__":
