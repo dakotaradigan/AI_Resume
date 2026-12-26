@@ -39,7 +39,7 @@ class TestSanitizeReply(unittest.TestCase):
 
     def test_dakotas_own_links_pass(self) -> None:
         cases = [
-            "Visit https://www.dakotaradigan.io/how-it-works.html.",
+            "Visit https://www.dakotaradigan.ai/how-it-works.html.",
             "[LinkedIn](https://www.linkedin.com/in/dakota-radigan)",
             "linkedin.com/in/dakota-radigan is plain text and stays",
             "[GitHub](https://github.com/dakotaradigan/AI_Resume)",
@@ -52,13 +52,14 @@ class TestSanitizeReply(unittest.TestCase):
 
     def test_lookalike_hosts_and_paths_do_not_pass(self) -> None:
         cases = [
-            "https://dakotaradigan.io.evil.example/",
-            "https://evil.example/dakotaradigan.io",
+            "https://dakotaradigan.ai.evil.example/",
+            "https://evil.example/dakotaradigan.ai",
+            "https://www.dakotaradigan.io/",  # the old address
             "https://www.linkedin.com/in/dakota-radigan-fake",
             "https://www.linkedin.com/in/someone-else",
             "https://github.com/dakotaradiganx",
             "https://someone-else.github.io/Nearby3D/",
-            "https://user@www.dakotaradigan.io/",
+            "https://user@www.dakotaradigan.ai/",
         ]
         for url in cases:
             with self.subTest(url=url):
@@ -79,15 +80,15 @@ class TestSanitizeReply(unittest.TestCase):
             "<form action=//evil.example>", "<a href=//evil.example>x</a>", "<style>*{}</style>",
             "<base href=//evil.example>", "<im<img>g src=//evil.example>", "<cursor://evil.example>",
             "<evil@evil.example>", "<!--", "<?x",
-            "[<a href=//evil.example>x](https://www.dakotaradigan.io)",
-            "[x](https://www.dakotaradigan.io/<a/href=//evil.example>)",
-            "\x000\x00 [x](https://www.dakotaradigan.io) ](//evil.example)",
+            "[<a href=//evil.example>x](https://www.dakotaradigan.ai)",
+            "[x](https://www.dakotaradigan.ai/<a/href=//evil.example>)",
+            "\x000\x00 [x](https://www.dakotaradigan.ai) ](//evil.example)",
         ]
         for text in cases:
             with self.subTest(text=text[:60]):
                 out = sanitize_reply(text, EMAILS)
                 self.assertNotRegex(out, r"<[A-Za-z/!?]")
-                self.assertNotRegex(out, r"\][(:](?!\s*https://www\.dakotaradigan\.io[/)])")
+                self.assertNotRegex(out, r"\][(:](?!\s*https://www\.dakotaradigan\.ai[/)])")
                 self.assertNotIn("\x00", out)
 
     def test_other_mailto_and_schemes_are_dropped(self) -> None:

@@ -1,7 +1,7 @@
 # Evals
 
-How the answers on [dakotaradigan.io](https://www.dakotaradigan.io) are tested.
-Short version for visitors: [How I test the answers](https://www.dakotaradigan.io/how-it-works.html#evals).
+How the answers on [dakotaradigan.ai](https://www.dakotaradigan.ai) are tested.
+Short version for visitors: [How I test the answers](https://www.dakotaradigan.ai/how-it-works.html#evals).
 
 ## The approach
 

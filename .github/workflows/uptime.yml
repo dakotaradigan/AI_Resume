@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      BASE_URL: https://www.dakotaradigan.io
+      BASE_URL: https://www.dakotaradigan.ai
     steps:
       - name: Health endpoint
         run: |

@@ -11,7 +11,7 @@ Test variables used (set per test in tests.yaml):
     jd_text  a job description; when set, the case goes to /api/jd-match
 
 Environment:
-    RESUME_BASE_URL  default https://www.dakotaradigan.io (use
+    RESUME_BASE_URL  default https://www.dakotaradigan.ai (use
                      http://localhost:8000 for a local server)
 """
 
@@ -23,7 +23,7 @@ import time
 
 import requests
 
-BASE_URL = os.getenv("RESUME_BASE_URL", "https://www.dakotaradigan.io").rstrip("/")
+BASE_URL = os.getenv("RESUME_BASE_URL", "https://www.dakotaradigan.ai").rstrip("/")
 TIMEOUT_S = 120
 
 # One HTTP session per worker process, so its connection is reused.

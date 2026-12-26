@@ -68,11 +68,11 @@ class TestLlmsTxt(RenderCacheMixin, VisitorQuotaTestCase):
             security = client.get("/.well-known/security.txt")
         for response in (robots, sitemap, security):
             self.assertEqual(response.status_code, 200)
-        self.assertIn("Sitemap: https://www.dakotaradigan.io/sitemap.xml", robots.text)
+        self.assertIn("Sitemap: https://www.dakotaradigan.ai/sitemap.xml", robots.text)
         self.assertNotIn("Disallow", robots.text)
 
         # Every page in the sitemap is a page this app serves.
-        pages = re.findall(r"<loc>https://www\.dakotaradigan\.io(/[^<]*)</loc>", sitemap.text)
+        pages = re.findall(r"<loc>https://www\.dakotaradigan\.ai(/[^<]*)</loc>", sitemap.text)
         self.assertEqual(pages, ["/", "/how-it-works.html"])
         with self.build_client(make_settings()) as client:
             for page in pages:

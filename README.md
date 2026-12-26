@@ -2,7 +2,7 @@
 
 The resume that is alive. 
 
-**[Try it live →](https://www.dakotaradigan.io/)**
+**[Try it live →](https://www.dakotaradigan.ai/)**
 
 ---
 

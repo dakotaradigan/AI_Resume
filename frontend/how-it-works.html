@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#f6f1e9" />
   <meta name="description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
   <title>How This Site Works | Dakota Radigan</title>
-  <link rel="canonical" href="https://www.dakotaradigan.io/how-it-works.html" />
+  <link rel="canonical" href="https://www.dakotaradigan.ai/how-it-works.html" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Dakota Radigan" />
-  <meta property="og:url" content="https://www.dakotaradigan.io/how-it-works.html" />
+  <meta property="og:url" content="https://www.dakotaradigan.ai/how-it-works.html" />
   <meta property="og:title" content="How This Site Works | Dakota Radigan" />
   <meta property="og:description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
-  <meta property="og:image" content="https://www.dakotaradigan.io/share-card.png" />
+  <meta property="og:image" content="https://www.dakotaradigan.ai/share-card.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How This Site Works | Dakota Radigan" />
   <meta name="twitter:description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
-  <meta name="twitter:image" content="https://www.dakotaradigan.io/share-card.png" />
+  <meta name="twitter:image" content="https://www.dakotaradigan.ai/share-card.png" />
   <meta name="twitter:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fonts/fonts.css" />
@@ -226,10 +226,10 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
       </ol>
       <p><code>get_resume</code> keeps the data-only path, so any compatible MCP client that supports remote servers gets the same structured access and what its AI concludes is up to it. The resume is also machine-readable without MCP: <a href="/llms.txt">/llms.txt</a> is rendered live from the same source of truth.</p>
       <p><strong>To connect a compatible client,</strong> add a remote MCP server with this URL (streamable-HTTP transport, no authentication):</p>
-      <pre class="hiw-pre">https://www.dakotaradigan.io/mcp</pre>
+      <pre class="hiw-pre">https://www.dakotaradigan.ai/mcp</pre>
       <p><strong>Claude (claude.ai or desktop):</strong> Customize → Connectors → + → <em>Add custom connector</em>, then paste the URL above. Free plans allow one custom connector; paid plans allow more.</p>
       <p><strong>Claude Code (terminal):</strong></p>
-      <pre class="hiw-pre">claude mcp add --transport http resume https://www.dakotaradigan.io/mcp</pre>
+      <pre class="hiw-pre">claude mcp add --transport http resume https://www.dakotaradigan.ai/mcp</pre>
       <p>Then ask your assistant something like <em>"Using the resume tool, is Dakota a fit for this role?"</em> Other MCP-compatible clients that support remote servers work the same way.</p>
     </section>
 

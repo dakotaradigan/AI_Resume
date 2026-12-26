@@ -54,7 +54,7 @@ NAME_LINES = ("Dakota", "Radigan")
 ROLE = "Applied AI Strategy  ·  Morgan Stanley"
 # Two set lines, like the hero (a greedy wrap ignores letter spacing).
 TAGLINE_LINES = ("Turning emerging AI capabilities", "into solutions and systems")
-FOOTER = "dakotaradigan.io"
+FOOTER = "dakotaradigan.ai"
 
 def unpack_font(woff2: Path, out_dir: Path) -> Path:
     """Write the TrueType form of a woff2 face; Pillow cannot open woff2."""
