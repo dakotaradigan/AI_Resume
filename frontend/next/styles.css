@@ -1,59 +1,9 @@
-/* The faces of this design, served by this site (see ../fonts/LICENSES.md): Instrument Serif for headings and text,
-   Archivo for small labels. Latin and latin-ext subsets. */
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-  src: url(../fonts/archivo-100-900-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Archivo";
-  font-style: normal;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-  src: url(../fonts/archivo-100-900-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url(../fonts/instrument-serif-400-italic-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: italic;
-  font-weight: 400;
-  font-display: swap;
-  src: url(../fonts/instrument-serif-400-italic-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(../fonts/instrument-serif-400-latin-ext.woff2) format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Instrument Serif";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url(../fonts/instrument-serif-400-latin.woff2) format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
+/* The faces (Instrument Serif, Archivo) are in ../fonts/fonts.css, which the page loads before this file. */
 
 /* The quiet design.
    Deep navy ink on light paper, with cobalt as a small accent. Two type styles, and no more:
-   the serif (Instrument Serif) for every heading and all text, and a small sans label (Archivo).
+   the serif (Instrument Serif) for headings and the pages' text, and the sans (Archivo) for small labels
+   and for the conversation in the chat.
    The block named "quiet" at the end of this file holds the sizes and the surfaces. */
 *,*::before,*::after{box-sizing:border-box}
 :root{--blue:#0c3a9e;--ink:#17233f;--paper:#f2f0eb;--bg:var(--paper);--fg:var(--ink);--acc:var(--blue);--on:#fbfaf7;--card:#f8f7f3;--card2:#fff;--mute:#5b6478;
@@ -301,7 +251,7 @@ dialog::backdrop{background:rgba(23,35,63,.34)}
 .dh{display:flex;align-items:center;gap:16px;padding:12px 12px 10px 22px;border-bottom:1px solid var(--line)}
 .dh h2{flex:1;font-size:30px;line-height:1}
 #log{flex:1;overflow-y:auto;padding:6px 14px 14px}
-#log h3{font:400 26px/1.15 var(--serif);margin-top:18px;scroll-margin-top:10px}
+#log h3{margin-top:18px;scroll-margin-top:10px}
 #log p{margin-top:8px}
 #log .note{font-size:13px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -626,10 +576,15 @@ nav.big span,.base{color:var(--mute)}
 #log .ans{margin-top:10px}
 /* Who said what. The visitor's words sit on the right, on a blue tint; the assistant's side is a white card. */
 #log .turn{display:flex;flex-direction:column}
-#log .me{position:relative;align-self:flex-end;max-width:88%;margin-top:16px;padding:9px 16px 10px;border-radius:20px 20px 5px 20px;background:#e3e8f2;font:400 19px/1.28 var(--serif);overflow-wrap:anywhere;scroll-margin-top:10px}
+#log .me{position:relative;align-self:flex-end;max-width:88%;margin-top:16px;padding:9px 16px 10px;border-radius:20px 20px 5px 20px;background:#e3e8f2;overflow-wrap:anywhere;scroll-margin-top:10px}
 #log .ai{margin-top:10px;padding:14px 16px 16px;border:1px solid var(--line);border-radius:5px 20px 20px 20px;background:#fff}
 #log .ai>:first-child{margin-top:0}
-#log .ai h3{font-size:24px}
+/* The conversation is set in the sans, the face of the site's labels: easier to read at this size than the display serif.
+   Headings inside it are small capitals, as on the fit graph page. */
+#log .me,#log .ai{font:450 16px/1.5 var(--sans);font-stretch:90%;letter-spacing:.008em}
+#log .me{line-height:1.38}
+#log .ai h3,#log .ans h1,#log .ans h2,#log .ans h3{font:650 13px/1.3 var(--sans);font-stretch:96%;letter-spacing:.11em;text-transform:uppercase}
+#log .ai>h3{font-size:14px}
 /* The paced reveal: each newly shown word comes into focus, from soft and clear to sharp and solid
    (REVEAL_FADE_MS in live.js). What follows the answer settles in under it. */
 .reveal-fresh{animation:revealFresh 700ms cubic-bezier(.25,.1,.25,1) both}
@@ -637,14 +592,15 @@ nav.big span,.base{color:var(--mute)}
 #log .chips,#log .fb,#log .gl{animation:settleIn 420ms cubic-bezier(.25,.1,.25,1) both}
 @keyframes settleIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #log .ans>:first-child{margin-top:0}
-#log .ans h1,#log .ans h2,#log .ans h3{font:400 23px/1.15 var(--serif);margin-top:20px;scroll-margin-top:0}
+#log .ans h1,#log .ans h2,#log .ans h3{margin-top:22px;scroll-margin-top:0}
 #log .ans ul{padding-left:1.1em;margin-top:6px}
 #log .ans li{margin-top:5px}
-#log .ans strong{font-size:.84em}
+#log .ans strong{font-size:1em;font-weight:660}
 #log .ans em{font-style:italic}
 #log .err{color:#9a2f24}
 #log .gl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-top:6px}
-#log .gl .lnk{color:var(--acc)}
+#log .gl .lnk{color:var(--acc);font:520 16px/1.3 var(--sans);font-stretch:90%}
+#say input{font:450 17px/1 var(--sans);font-stretch:90%}
 #log .gl .note{color:var(--mute)}
 .fb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--sans);font-weight:450;font-stretch:90%;font-size:14.5px;color:var(--mute)}
 .fb button{min-height:40px;padding:0 15px;border-radius:20px;border:1px solid var(--line2);background:none;color:var(--fg);font:inherit}
