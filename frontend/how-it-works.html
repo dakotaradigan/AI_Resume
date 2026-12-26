@@ -79,9 +79,9 @@
       <details class="hiw-transcript">
         <summary>Read the six steps as text</summary>
         <ol class="hiw-steps">
-          <li><strong>Guard.</strong> Before any AI runs, plain code checks the limits and removes characters a person can't see. A message that looks like a trick is logged, not blocked.</li>
+          <li><strong>Guard.</strong> Before any AI runs, plain code checks the limits and removes characters a person can't see. Then a small model called Jev reads the message. A clear trick gets a short fixed reply, and Claude never sees it.</li>
           <li><strong>Find.</strong> My resume and project files are split into short notes. One search matches words, a second matches meaning, and the best four notes go to Claude, plus the best word match if it is not one of them. If neither finds a note, Claude gets the resume text instead.</li>
-          <li><strong>Route.</strong> At the same time, a small model called Jev rates how likely the question is to be complex. Sonnet answers by default. Opus answers from 0.7 up, or when Jev fails or needs more than 2 seconds.</li>
+          <li><strong>Route.</strong> At the same time, Jev rates how likely the question is to be complex. Sonnet answers by default. Opus answers from 0.7 up, or when Jev fails or needs more than 2 seconds.</li>
           <li><strong>Answer.</strong> Claude should not guess dates, so it can call a small Python tool that adds up the real dates on my resume. Then it writes the answer, which reaches the page word by word.</li>
           <li><strong>Save.</strong> The chat is saved so I can review it, under a scrambled ID with no account or email attached. The words are saved as typed. The app deletes the record after 90 days. The services that do the work see the text too: Anthropic (Claude), TypeSafe (Jev), OpenAI (search) and Datadog (my traces).</li>
           <li><strong>Check.</strong> Once the visitor has the answer, plain code checks its form and Jev checks its content. A flag goes to my log. It never blocks or changes the answer.</li>
