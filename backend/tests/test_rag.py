@@ -20,7 +20,9 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import httpx
+from app import main as app_main
 from app.retrieval import retrieve_rag_context
+from fastapi.testclient import TestClient
 from openai import OpenAI
 from rag import (
     DocumentChunk,
@@ -29,13 +31,14 @@ from rag import (
     chunk_project_docs,
     initialize_rag_pipeline,
 )
-from rag.pipeline import QUERY_EMBED_TIMEOUT_SECONDS
+from rag.pipeline import QUERY_EMBED_TIMEOUT_SECONDS, QUERY_EMBED_WARM_SECONDS
 
 from evals.scripts.run_retrieval_eval import (
     DEFAULT_EVAL_COLLECTION,
     run_retrieval_eval,
     validate_eval_collection,
 )
+from tests.test_chat_stream import make_settings
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RESUME_PATH = PROJECT_ROOT / "data" / "resume.json"
@@ -73,6 +76,7 @@ def _offline_pipeline(payloads: list[dict] | None = None) -> RAGPipeline:
     pipeline._build_keyword_index(payloads or [])
     pipeline._corpus_current = True
     pipeline._dense_retrieval_status = "not_tested"
+    pipeline._last_query_embed = None
     pipeline.embed_text = MagicMock(return_value=_zero_embedding(""))
     pipeline.embed_query = MagicMock(return_value=_zero_embedding(""))
     return pipeline
@@ -279,6 +283,54 @@ class TestHybridRetrieval(unittest.TestCase):
 
         self.assertEqual([result["title"] for result in results], ["Scout AI"])
         self.assertEqual(timeouts, [QUERY_EMBED_TIMEOUT_SECONDS])
+
+    def test_opening_the_page_wakes_openai_at_most_once_in_a_while(self) -> None:
+        pipeline = _offline_pipeline()
+        del pipeline.embed_query  # the real method, over a fake network
+        sent: list[str] = []
+
+        def openai_down(request: httpx.Request) -> httpx.Response:
+            sent.append(json.loads(request.content)["input"])
+            return httpx.Response(500, json={"error": {"message": "down"}})
+
+        pipeline._openai_client = OpenAI(
+            api_key="test", http_client=httpx.Client(transport=httpx.MockTransport(openai_down))
+        )
+
+        with patch("rag.pipeline.time.monotonic") as clock:
+            clock.return_value = 1000.0
+            for _ in range(3):  # a failure is not retried by the next page either
+                pipeline.warm_up()
+            self.assertEqual(len(sent), 1)
+
+            clock.return_value += QUERY_EMBED_WARM_SECONDS + 1
+            pipeline.search("qdrant")  # a real question wakes it as well
+            pipeline.warm_up()
+            self.assertEqual(sent[1:], ["qdrant"])
+
+            clock.return_value += QUERY_EMBED_WARM_SECONDS + 1
+            pipeline.warm_up()
+            self.assertEqual(len(sent), 3)
+
+    def test_the_page_does_not_wait_for_the_warm_up(self) -> None:
+        started, page_loaded = threading.Event(), threading.Event()
+        finished: list[bool] = []
+
+        def slow_warm_up() -> None:
+            started.set()
+            finished.append(page_loaded.wait(5))  # False if the page waited for us
+
+        pipeline = SimpleNamespace(warm_up=slow_warm_up)
+        with (
+            patch.object(app_main, "get_settings", return_value=make_settings()),
+            patch.object(app_main, "initialize_rag", return_value=pipeline),
+            TestClient(app_main.build_app()) as client,
+        ):
+            response = client.get("/api/resume")
+            page_loaded.set()
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(started.wait(5))
+        self.assertEqual(finished, [True])
 
     def test_qdrant_failure_still_returns_bm25_results(self) -> None:
         pipeline = _offline_pipeline(

@@ -12,7 +12,7 @@ from fastapi.responses import PlainTextResponse
 
 from app.constants import SITE_URL
 from app.content import load_resume_json_public, render_llms_text
-from app.dependencies import app_settings
+from app.dependencies import app_settings, rag_pipeline
 from app.identity import get_client_ip
 from app.resume_pdf import render_resume_pdf
 from app.session_store import get_session_store
@@ -23,10 +23,16 @@ router = APIRouter()
 
 
 @router.get("/api/resume")
-async def get_resume() -> dict:
+async def get_resume(request: Request) -> dict:
     """
     Public resume data used to render the sections below the chatbot UI.
+    The page asks for it as it opens, so this is also where the search gets
+    ready for the visitor's first question.
     """
+    pipeline = rag_pipeline(request)
+    if pipeline is not None:
+        # On a thread, and not awaited: the page never waits for OpenAI.
+        asyncio.get_running_loop().run_in_executor(None, pipeline.warm_up)
     try:
         return load_resume_json_public()
     except RuntimeError as exc:
