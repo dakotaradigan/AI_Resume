@@ -289,11 +289,12 @@ const rate=()=>{const f=add('div','','fb'),thanks=()=>{f.replaceChildren(mk('spa
   chip('No',()=>{const i=mk('input');i.maxLength=200;i.placeholder='What was missing? (optional)';i.setAttribute('aria-label','What was missing?');
    f.replaceChildren(i,chip('Send',()=>{sendFeedback('down',i.value.trim()).catch(()=>{});thanks()}));i.focus()}))};
 /* place: a function that takes the visitor to the part of the site that answers the question, if the guide knows one */
-const ask=(s,place)=>runTurn({title:s,url:'/api/chat/stream',body:{message:s,session_id:sessionId},kind:'chat',status:"Searching Dakota's experience…",on:{status:chatStatus},
+const ask=(s,place)=>{let cached=false;return runTurn({title:s,url:'/api/chat/stream',body:{message:s,session_id:sessionId},kind:'chat',status:"Searching Dakota's experience…",on:{status:d=>{if(d.stage==='cached')cached=true;return chatStatus(d)}},
  after:fin=>{const list=(Array.isArray(fin.followups)?fin.followups:[]).slice(0,3).map(f=>[f,f]);if(place)list.push(['Show me on the site',()=>{dlg.close();place()}]);
   chips(list);if(!rated&&!fin.blocked){rated=true;rate()}
   const by=fin.router==='Jev'?'Jev':/^(Haiku|Sonnet|Opus)$/.test(fin.router||'')&&fin.router!==fin.model?'Claude '+fin.router:'';
-  return fin.blocked||!fin.model?'':'Answered by Claude '+fin.model+(by?', routed by '+by:'')+'.'}});
+  /* a starter question that the server has answered before comes from its cache, with no model and no follow-ups */
+  return fin.blocked?'':cached?'Answered from cache.':!fin.model?'':'Answered by Claude '+fin.model+(by?', routed by '+by:'')+'.'}})};
 const talk=(s,place)=>{s=(s||'').trim();if(!s)return;
  if(!looksLikeJD(s)&&s.length<=CHAT_MAX_CHARS)return ask(s,place);
  /* a long paste in the ask box is most often a job post */
