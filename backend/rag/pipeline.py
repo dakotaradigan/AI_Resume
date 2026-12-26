@@ -329,7 +329,8 @@ class RAGPipeline:
 
         Args:
             query: User's question
-            limit: Max number of results to return
+            limit: Results to take from the fused ranking. The best BM25 match
+                is added when it is not among them, so one more can come back.
             score_threshold: Minimum Qdrant vector similarity accepted by the vector leg.
                 BM25 candidates are not filtered by this threshold.
 
@@ -414,6 +415,13 @@ class RAGPipeline:
                 key,
             ),
         )[:limit]
+        # Every question names Dakota, and the notes that say the name most rank
+        # well in both searches. They can push out the one note on the topic, so
+        # the best keyword match always gets in.
+        if keyword_ranking:
+            best_match = self._payload_key(keyword_index.documents[keyword_ranking[0][0]])
+            if best_match not in ranked_keys:
+                ranked_keys.append(best_match)
 
         formatted_results = []
         for key in ranked_keys:
