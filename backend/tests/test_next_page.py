@@ -26,11 +26,12 @@ COPIED_FUNCTIONS = (
     "createSessionId", "getSessionId", "parseMarkdown", "stabilizeStreamingMarkdown",
     "looksLikeJD", "isProxyRestartError", "waitUnlessAborted", "postWithRestartRetry",
     "streamChat", "pdfPageLines", "joinPdfLines", "extractPdfText", "jdFileKind",
-    "tidyFileText",
+    "tidyFileText", "createFreshTextFader", "createPacedReveal",
 )
 COPIED_CONSTANTS = (
     "CHAT_MAX_CHARS", "JD_MAX_CHARS", "SESSION_STORAGE_KEY", "RESTART_RETRY_DELAY_MS",
     "JD_FILE_MAX_BYTES", "JD_PDF_MAX_PAGES", "JD_FILE_MIN_CHARS", "PDF_BULLET_RE",
+    "REVEAL_BASE_CPS", "REVEAL_MAX_CPS", "REVEAL_DRAIN_MS", "REVEAL_EASE_MS", "REVEAL_FADE_MS",
 )
 
 
@@ -41,7 +42,7 @@ def function_source(source: str, name: str) -> str:
 
 
 def constant_source(source: str, name: str) -> str:
-    found = re.search(rf"^const {name} = [^\n]*;$", source, re.M)
+    found = re.search(rf"^const {name} = [^\n]*;(?: //[^\n]*)?$", source, re.M)
     assert found, f"no top-level constant {name}"
     return found.group()
 

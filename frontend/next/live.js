@@ -3,7 +3,7 @@
 
    The first part is copied word for word from ../app.js, the script of the classic page: the session id,
    the markdown renderer (the only path from model text to HTML, and it escapes every line first), the
-   stream reader, and the reader for a job-description file. backend/tests/test_next_page.py fails when
+   stream reader, the reader for a job-description file, and the paced reveal of an answer. backend/tests/test_next_page.py fails when
    a copy and its original differ, so change both together. The second part is written for this page. */
 
 /* ================= Copied from ../app.js ================= */
@@ -15,6 +15,11 @@ const JD_FILE_MAX_BYTES = 5 * 1024 * 1024;
 const JD_PDF_MAX_PAGES = 30;
 const JD_FILE_MIN_CHARS = 50;
 const PDF_BULLET_RE = /^\s*(?:[-•*·–—▪●◦○■□➢➤✓✔]|\d{1,2}[.)])\s/;
+const REVEAL_BASE_CPS = 45; // ~8 words a second: calm, but not sluggish
+const REVEAL_MAX_CPS = 200; // a long analysis never races past this
+const REVEAL_DRAIN_MS = 9000;
+const REVEAL_EASE_MS = 700;
+const REVEAL_FADE_MS = 700; // keep in step with .reveal-fresh in styles.css
 
 function createSessionId() {
   return typeof crypto !== "undefined" && crypto.randomUUID
@@ -342,6 +347,138 @@ function tidyFileText(text) {
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
+}
+
+function createFreshTextFader() {
+  let renderedLen = 0;
+  let stamps = []; // { start: offset in rendered text, at: time revealed }
+
+  return function fadeFresh(host) {
+    if (!host) return;
+    const now = performance.now();
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let total = 0;
+    while (walker.nextNode()) {
+      nodes.push(walker.currentNode);
+      total += walker.currentNode.length;
+    }
+    if (total > renderedLen) stamps.push({ start: renderedLen, at: now });
+    renderedLen = total;
+    stamps = stamps.filter((s) => now - s.at < REVEAL_FADE_MS && s.start < total);
+    if (!stamps.length) return;
+
+    // Wrap each still-fading range [start, next start) in its own span.
+    let offset = 0;
+    for (const node of nodes) {
+      const nodeStart = offset;
+      offset += node.length;
+      let cursor = node;
+      let cursorStart = nodeStart;
+      for (let i = 0; i < stamps.length; i += 1) {
+        const from = Math.max(stamps[i].start, cursorStart);
+        const to = Math.min(i + 1 < stamps.length ? stamps[i + 1].start : total, offset);
+        if (from >= to) continue;
+        if (from > cursorStart) {
+          cursor = cursor.splitText(from - cursorStart);
+          cursorStart = from;
+        }
+        const rest = to < offset ? cursor.splitText(to - cursorStart) : null;
+        const span = document.createElement("span");
+        span.className = "reveal-fresh";
+        span.style.animationDelay = `${-Math.round(now - stamps[i].at)}ms`;
+        cursor.replaceWith(span);
+        span.append(cursor);
+        if (!rest) break;
+        cursor = rest;
+        cursorStart = to;
+      }
+    }
+  };
+}
+
+function createPacedReveal(render, getHost = () => null) {
+  const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const fadeFresh = createFreshTextFader();
+  let target = "";
+  let shown = 0; // characters drawn: always ends on a word boundary
+  let pos = 0; // where the pace has reached, in characters (fractional)
+  let rate = REVEAL_BASE_CPS; // the pace right now
+  let goal = REVEAL_BASE_CPS; // the pace it is easing toward
+  let lastTick = 0;
+  let frame = 0;
+  let settleTimer = 0;
+  let finishing = false;
+  let resolveDone;
+  const done = new Promise((resolve) => {
+    resolveDone = resolve;
+  });
+
+  // Words appear whole: the last word boundary the pace has reached.
+  function lastBoundary(upTo) {
+    if (upTo >= target.length) return target.length;
+    for (let i = Math.floor(upTo); i > shown; i -= 1) {
+      if (/\s/.test(target[i])) return i;
+    }
+    return shown;
+  }
+
+  function tick(now) {
+    frame = 0;
+    const elapsed = lastTick ? Math.min(now - lastTick, 100) : 16;
+    lastTick = now;
+    const backlog = target.length - pos;
+    if (backlog > 0) {
+      const wanted = (backlog * 1000) / REVEAL_DRAIN_MS;
+      goal = Math.min(REVEAL_MAX_CPS, Math.max(goal, wanted));
+      rate += (goal - rate) * (1 - Math.exp(-elapsed / REVEAL_EASE_MS));
+      pos = instant ? target.length : Math.min(target.length, pos + (rate * elapsed) / 1000);
+      const next = lastBoundary(pos);
+      if (next !== shown) {
+        shown = next;
+        render(target.slice(0, shown));
+        if (!instant) fadeFresh(getHost());
+      }
+    }
+    if (shown < target.length) {
+      frame = requestAnimationFrame(tick);
+      return;
+    }
+    // Caught up: the next burst starts again from the calm base pace.
+    lastTick = 0;
+    rate = REVEAL_BASE_CPS;
+    goal = REVEAL_BASE_CPS;
+    if (finishing && !settleTimer) {
+      // Let the last words finish fading before the caller's final render.
+      settleTimer = setTimeout(resolveDone, instant ? 0 : REVEAL_FADE_MS);
+    }
+  }
+
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(tick);
+  }
+
+  return {
+    /** Everything received so far; the reveal catches up at its own pace. */
+    update(text) {
+      target = text;
+      schedule();
+    },
+    /** Resolves once all of `text` has been shown. */
+    finish(text = target) {
+      target = text;
+      finishing = true;
+      schedule();
+      return done;
+    },
+    /** Stop drawing (errors); resolves any waiting finish. */
+    cancel() {
+      if (frame) cancelAnimationFrame(frame);
+      clearTimeout(settleTimer);
+      frame = 0;
+      resolveDone();
+    },
+  };
 }
 
 /* ================= Written for this page ================= */

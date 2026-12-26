@@ -624,6 +624,12 @@ nav.big span,.base{color:var(--mute)}
 #chat[data-full]{height:100svh} /* the dialog's max-height still limits it */
 #log .st{color:var(--mute);margin-top:6px}
 #log .ans{margin-top:10px}
+/* The paced reveal: each newly shown word comes into focus, from soft and clear to sharp and solid
+   (REVEAL_FADE_MS in live.js). What follows the answer settles in under it. */
+.reveal-fresh{animation:revealFresh 700ms cubic-bezier(.25,.1,.25,1) both}
+@keyframes revealFresh{from{opacity:0;filter:blur(5px)}60%{filter:blur(0)}to{opacity:1;filter:none}}
+#log .chips,#log .fb,#log .gl{animation:settleIn 420ms cubic-bezier(.25,.1,.25,1) both}
+@keyframes settleIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #log .ans>:first-child{margin-top:0}
 #log .ans h1,#log .ans h2,#log .ans h3{font:400 23px/1.15 var(--serif);margin-top:20px;scroll-margin-top:0}
 #log .ans ul{padding-left:1.1em;margin-top:6px}

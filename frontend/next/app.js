@@ -260,22 +260,27 @@ const runTurn=async({title,url,body,kind,status,on={},after})=>{
  while(turn){turn.stop();await turn.end}
  newTurn();
  const h=add('h3',title),st=add('p',status,'note st'),ctl=new AbortController(),t0=Date.now();st.setAttribute('role','status');
- let ans=null,got='',fin=null,fail='',raf=0,free;
- const box=()=>ans||(ans=add('div','','ans')),draw=()=>{raf=0;box().innerHTML=parseMarkdown(streamingText(got))};
+ let ans=null,got='',fin=null,fail='',free;
+ const box=()=>ans||(ans=add('div','','ans'));
+ /* However fast the text arrives, it comes into view a word at a time at a calm pace, each word from soft to sharp
+    (createPacedReveal in live.js, .reveal-fresh in styles.css). Stop ends the reveal where it is. */
+ const reveal=createPacedReveal(vis=>{box().innerHTML=parseMarkdown(streamingText(vis))},()=>ans);
+ ctl.signal.addEventListener('abort',()=>reveal.cancel(),{once:true});
  setBusy({stop:()=>ctl.abort(),end:new Promise(r=>{free=r})});h.scrollIntoView({block:'start'});
  try{
   const r=await streamChat(url,body,{
    onStatus:d=>{const s=on.status&&on.status(d);if(s)st.textContent=s},
    onFitMap:d=>on.fitMap&&on.fitMap(d),
    onFitGraph:d=>on.fitGraph&&on.fitGraph(d,h),
-   onDelta:d=>{got+=d.text||'';if(!raf)raf=requestAnimationFrame(draw)},
+   onDelta:d=>{got+=d.text||'';reveal.update(got)},
    onDone:d=>{fin=d},
    onError:d=>{fail=(d&&typeof d.detail==='string'&&d.detail)||SORRY}},{signal:ctl.signal});
   if(!r.ok)fail=await failureDetail(r.res);else if(!fin&&!fail)fail='The answer stopped early. Please try again.';
  }catch(e){if(!ctl.signal.aborted){console.error(e);fail=SORRY}}
- cancelAnimationFrame(raf);
- if(ctl.signal.aborted){if(got)draw();st.textContent='Stopped';reportStop({kind,shown:ans?ans.textContent.length:0,received:got.length,finished:false,startedAt:t0})}
- else if(fail){if(ans)ans.remove();st.remove();add('p',fail,'err').setAttribute('role','alert')}
+ /* a cached answer can arrive whole, in done only */
+ if(!fail&&!ctl.signal.aborted)await reveal.finish(got||String(fin.reply??''));
+ if(ctl.signal.aborted){st.textContent='Stopped';reportStop({kind,shown:ans?ans.textContent.length:0,received:got.length,finished:!!fin,startedAt:t0})}
+ else if(fail){reveal.cancel();if(ans)ans.remove();st.remove();add('p',fail,'err').setAttribute('role','alert')}
  else{box().innerHTML=parseMarkdown(String(fin.reply??''));st.textContent=after(fin,st)||'';if(!st.textContent)st.remove()}
  setBusy(null);free()};
 
