@@ -175,7 +175,7 @@ class TestOriginCheck(McpTestCase):
         with self.build_client(settings) as client:
             self.assertEqual(self._post(client, "https://evil.example").status_code, 403)
             self.assertEqual(self._post(client, "null").status_code, 403)
-            self.assertEqual(self._post(client, "https://www.dakotaradigan.io").status_code, 200)
+            self.assertEqual(self._post(client, "https://www.dakotaradigan.ai").status_code, 200)
             self.assertEqual(self._post(client, None).status_code, 200)
 
     def test_any_origin_passes_outside_production(self) -> None:

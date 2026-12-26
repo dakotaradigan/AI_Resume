@@ -39,7 +39,7 @@ from urllib.parse import urlsplit
 from app.prompt_injection import strip_invisible_text
 
 # Hosts whose links may pass through, compared after lower-casing.
-ALLOWED_HOSTS = frozenset({"dakotaradigan.io", "www.dakotaradigan.io", "dakotaradigan.github.io"})
+ALLOWED_HOSTS = frozenset({"dakotaradigan.ai", "www.dakotaradigan.ai", "dakotaradigan.github.io"})
 # Path prefixes allowed on hosts Dakota does not own.
 ALLOWED_PREFIXES = (
     ("linkedin.com", "/in/dakota-radigan"),

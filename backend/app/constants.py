@@ -1,6 +1,6 @@
 """User-facing messages and shared literals."""
 
-SITE_URL = "https://www.dakotaradigan.io"
+SITE_URL = "https://www.dakotaradigan.ai"
 
 IP_DAILY_LIMIT_MESSAGE = (
     "This network has reached today's question limit. Please come back "

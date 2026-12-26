@@ -87,7 +87,7 @@ class TestProductionCors(ChatStreamTestCase):
         )
 
     def test_only_live_origins_get_credentialed_cors(self) -> None:
-        live = "https://www.dakotaradigan.io"
+        live = "https://www.dakotaradigan.ai"
         with self.build_client(make_production_settings()) as client:
             allowed = self.preflight(client, live).headers
             self.assertEqual(allowed["access-control-allow-origin"], live)
@@ -95,8 +95,8 @@ class TestProductionCors(ChatStreamTestCase):
             # A hostname that only redirects here, or has no service behind it,
             # must not hold any trust, and an unrelated origin never had any.
             for origin in (
-                "https://dakotaradigan.io", "https://www.dakotaradigan.ai",
-                "https://chat.dakotaradigan.io", "https://evil.example",
+                "https://dakotaradigan.ai", "https://dakotaradigan.io",
+                "https://www.dakotaradigan.io", "https://evil.example",
             ):
                 with self.subTest(origin=origin):
                     self.assertNotIn(
