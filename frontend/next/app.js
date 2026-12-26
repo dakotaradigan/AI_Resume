@@ -189,16 +189,26 @@ cards.addEventListener('scroll',cardUI,{passive:true});cardUI();
 $('#cprev').addEventListener('click',()=>cardGo(cardI()-1));$('#cnext').addEventListener('click',()=>cardGo(cardI()+1));
 cards.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();cardGo(cardI()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();cardGo(cardI()-1)}});
 
-/* ================= Fit: a sample role, tied to the work behind it ================= */
+/* ================= Fit: a role, tied to the work behind it =================
+   The chart opens on a sample role. After a job-fit analysis it shows the visitor's own role (showRole, with the job description code). */
 const ASK=['Own the AI platform roadmap','RAG, vector databases, evals','Model risk and AI governance','MCP or agent frameworks','Launches to institutional clients','An MBA or CFA'],
 WORK=['Product AI roadmap','Governance and controls','Benchmark research agent','OfferBirds','This resume','Institutional integration','MBA in finance'],
-LINK=[[0,0],[0,1],[1,2],[1,3],[1,4],[2,1],[2,2],[3,3],[3,4],[4,5],[5,6]];let pickd=0;
-$('#asks').innerHTML=ASK.map((t,i)=>`<li><button type="button" aria-pressed="false" data-a="${i}">${t}</button></li>`).join('');$('#works').innerHTML=WORK.map(t=>`<li><span>${t}</span></li>`).join('');
-const weave=()=>{const s=$('#weave svg'),b=s.getBoundingClientRect();if(!b.width)return;const mid=n=>{const r=n.getBoundingClientRect();return r.top+r.height/2-b.top},L=$$('#asks li').map(mid),Rr=$$('#works li').map(mid),w=7;
+SAMPLE=[[0,0],[0,1],[1,2],[1,3],[1,4],[2,1],[2,2],[3,3],[3,4],[4,5],[5,6]];
+/* LINK: the ties on show, [row of asks, row of works]. own: the visitor's own role, once one is mapped: {map, turn} */
+let LINK=SAMPLE,pickd=0,own=null;
+/* what stands under the chart: one link for the sample; for the visitor's role, the ways to the analysis, the full graph and the sample */
+const mapUI=()=>{const role=LINK!==SAMPLE;$('#mapl').textContent=role?'Your role':'A sample role';$('#jdgo').textContent=own?'Map another role':'Map your own role';
+ $('#mapread').hidden=!role;$('#mapmore').hidden=!own;$('#mapfull').hidden=!role;$('#mapswap').textContent=role?'See the sample':'Back to your role'};
+const sampleMap=()=>{LINK=SAMPLE;pickd=0;$('#asks').classList.remove('lv');$('#asks').innerHTML=ASK.map((t,i)=>`<li><button type="button" aria-pressed="false" data-a="${i}">${t}</button></li>`).join('');$('#works').innerHTML=WORK.map(t=>`<li><span>${t}</span></li>`).join('');mapUI()};sampleMap();
+const weave=()=>{
+ /* the picked row first: on the visitor's own role it shows one more line, which moves the rows under it */
+ $$('#asks button').forEach((n,i)=>{n.classList.toggle('off',pickd>=0&&pickd!==i);n.setAttribute('aria-pressed',pickd===i)});$$('#works span').forEach((n,i)=>n.classList.toggle('off',pickd>=0&&!LINK.some(l=>l[0]===pickd&&l[1]===i)));
+ const s=$('#weave svg'),b=s.getBoundingClientRect();if(!b.width)return;const box=n=>{const r=n.getBoundingClientRect();return[r.top+r.height/2-b.top,r.height]},L=$$('#asks li').map(box),Rr=$$('#works li').map(box);
+ /* the ties of one row leave it 7px apart, or closer when the row is too low for them all */
+ const at=([y,h],k,n)=>y+(k-(n-1)/2)*Math.min(7,(h-14)/Math.max(1,n-1));
  const no=LINK.map(([a,c])=>[LINK.filter(l=>l[0]===a),LINK.filter(l=>l[1]===c)]);
- s.innerHTML=LINK.map(([a,c],i)=>{const y0=L[a]+(no[i][0].findIndex(l=>l[1]===c)-(no[i][0].length-1)/2)*w,y1=Rr[c]+(no[i][1].findIndex(l=>l[0]===a)-(no[i][1].length-1)/2)*w,x=b.width;
-  return`<path class="${pickd<0?'':pickd===a?'on':'off'}" d="M0 ${y0.toFixed(1)}C${x*.5} ${y0.toFixed(1)} ${x*.5} ${y1.toFixed(1)} ${x} ${y1.toFixed(1)}"/>`}).join('');
- $$('#asks button').forEach((n,i)=>{n.classList.toggle('off',pickd>=0&&pickd!==i);n.setAttribute('aria-pressed',pickd===i)});$$('#works span').forEach((n,i)=>n.classList.toggle('off',pickd>=0&&!LINK.some(l=>l[0]===pickd&&l[1]===i)))};
+ s.innerHTML=LINK.map(([a,c],i)=>{const y0=at(L[a],no[i][0].findIndex(l=>l[1]===c),no[i][0].length),y1=at(Rr[c],no[i][1].findIndex(l=>l[0]===a),no[i][1].length),x=b.width;
+  return`<path class="${pickd<0?'':pickd===a?'on':'off'}" d="M0 ${y0.toFixed(1)}C${x*.5} ${y0.toFixed(1)} ${x*.5} ${y1.toFixed(1)} ${x} ${y1.toFixed(1)}"/>`}).join('')};
 $('#asks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.a;pickd=pickd===i?-1:i;weave()});
 $('#bring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.closest('article'),open=!a.classList.contains('open');
  for(const x of $$('#bring article')){x.classList.remove('open');$('button',x).setAttribute('aria-expanded',false)}if(open){a.classList.add('open');b.setAttribute('aria-expanded',true)}});
@@ -254,17 +264,18 @@ const clearChips=()=>{for(const n of $$('.chips,.fb',log))n.remove()};
 const copyChip=(label,text)=>[label,async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{b.textContent='Copy did not work'}setTimeout(()=>{b.textContent=label},2000)}];
 /* while an answer grows, the send button is a stop button, and a screen reader hears the status line, not each redraw */
 let turn=null,rated=false;
-const newTurn=()=>{if(!dlg.open)dlg.showModal();clearChips();for(const n of $$('.turn',log))n.style.minHeight='';
+const newTurn=quiet=>{if(!quiet&&!dlg.open)dlg.showModal();clearChips();for(const n of $$('.turn',log))n.style.minHeight='';
  /* from the second turn on, the chat keeps its full height: the log must not change size while a turn is measured against it */
  if(log.children.length)dlg.setAttribute('data-full','');cur=mk('section','','turn');log.append(cur);
  const cs=getComputedStyle(log);cur.style.minHeight=Math.max(0,log.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))+'px'};
 const setBusy=t=>{turn=t;dlg.toggleAttribute('data-busy',!!t);sayBtn.innerHTML=icon(t?'stop':'up');sayBtn.setAttribute('aria-label',t?'Stop':'Ask');log.setAttribute('aria-live',t?'off':'polite')};
 
 /* Run one request and draw it: the heading, a status line, the growing answer, then what comes after it.
-   kind is what the server counts when a visitor presses Stop: chat, fit_analysis or brief. */
-const runTurn=async({me,title,url,body,kind,status,on={},after})=>{
+   kind is what the server counts when a visitor presses Stop: chat, fit_analysis or brief.
+   quiet: the turn is drawn in the chat without opening it. Resolves to how it ended: {fail, stopped, turn}. */
+const runTurn=async({me,title,url,body,kind,status,on={},after,quiet})=>{
  while(turn){turn.stop();await turn.end}
- newTurn();
+ newTurn(quiet);const el=cur;
  /* a question is the heading of its turn; a job description gets a short name, and the heading is the title of what comes back */
  const h=title?(said(me),put('h3',title)):said(me,'h3'),st=put('p',status,'note st'),ctl=new AbortController(),t0=Date.now();st.setAttribute('role','status');
  let ans=null,got='',fin=null,fail='',free;
@@ -278,7 +289,7 @@ const runTurn=async({me,title,url,body,kind,status,on={},after})=>{
   const r=await streamChat(url,body,{
    onStatus:d=>{const s=on.status&&on.status(d);if(s)st.textContent=s},
    onFitMap:d=>on.fitMap&&on.fitMap(d),
-   onFitGraph:d=>on.fitGraph&&on.fitGraph(d,h),
+   onFitGraph:d=>on.fitGraph&&on.fitGraph(d,h,el),
    onDelta:d=>{got+=d.text||'';reveal.update(got)},
    onDone:d=>{fin=d},
    onError:d=>{fail=(d&&typeof d.detail==='string'&&d.detail)||SORRY}},{signal:ctl.signal});
@@ -289,7 +300,7 @@ const runTurn=async({me,title,url,body,kind,status,on={},after})=>{
  if(ctl.signal.aborted){st.textContent='Stopped';reportStop({kind,shown:ans?ans.textContent.length:0,received:got.length,finished:!!fin,startedAt:t0})}
  else if(fail){reveal.cancel();if(ans)ans.remove();st.remove();put('p',fail,'err').setAttribute('role','alert')}
  else{box().innerHTML=parseMarkdown(String(fin.reply??''));st.textContent=after(fin,st)||'';if(!st.textContent)st.remove()}
- setBusy(null);free()};
+ setBusy(null);free();return{fail,stopped:ctl.signal.aborted,turn:el}};
 
 const chatStatus=d=>d.stage==='cached'?'Answered from cache':d.stage==='blocked'?'Stopped by the safety check'
  :d.stage==='rag_search'&&d.state==='done'?(d.used_rag&&d.sources&&d.sources.length?`Found ${d.sources.length} relevant section${d.sources.length>1?'s':''}`:'Using the full resume')
@@ -319,25 +330,48 @@ const talk=(s,place)=>{s=(s||'').trim();if(!s)return;
    Paste it, or choose a file. A file is read here in the browser; only its text goes to the server. */
 const jd=$('#jd'),jdx=$('#jdx'),jds=$('#jds'),jdFile=$('#jdfile');
 const jdSay=(t,bad)=>{jds.textContent=t;jds.classList.toggle('bad',!!bad)};
-const openJD=text=>{if(dlg.open)dlg.close();if(typeof text==='string')jdx.value=text;jdSay('');if(!jd.open)jd.showModal();jdx.focus()};
+/* asked from the Fit view, the answer is the chart there; asked from the chat or another view, it is the chat */
+let jdQuiet=false;
+const openJD=text=>{jdQuiet=view==='fit'&&!dlg.open;if(dlg.open)dlg.close();if(typeof text==='string')jdx.value=text;jdSay('');if(!jd.open)jd.showModal();jdx.focus()};
 $('#jdgo').addEventListener('click',()=>openJD());
 $('#jdpick').addEventListener('click',()=>jdFile.click());
 jdFile.addEventListener('change',async()=>{const f=jdFile.files&&jdFile.files[0];if(!f)return;jdSay('Reading '+String(f.name||'the file').slice(0,60)+'…');
  try{const r=await readJDFile(f),p=jdProblem(r.text);jdx.value=r.text;jdSay(p||`Loaded ${r.name} (${r.text.length.toLocaleString('en-US')} characters). Review the text, then choose Analyze fit.`,!!p)}
  catch(e){jdSay(e.message,true)}finally{jdFile.value=''}});
-$('#jdf').addEventListener('submit',e=>{e.preventDefault();const t=jdx.value.trim(),p=jdProblem(t);if(p)return jdSay(p,true);jd.close();fit(t)});
+$('#jdf').addEventListener('submit',e=>{e.preventDefault();const t=jdx.value.trim(),p=jdProblem(t);if(p)return jdSay(p,true);jd.close();fit(t,'analysis',jdQuiet)});
 /* a long paste with line breaks goes to the job description box: a one-line input would join its lines, and the analysis scores them one by one */
 for(const i of [q,$('#q2'),more])i.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(t.length>800&&/\n/.test(t)){e.preventDefault();openJD(t.trim())}});
-const fit=(text,mode='analysis')=>{const brief=mode==='brief';let scored=0;
- runTurn({me:brief?'Write a screening brief':'Job description: '+short(text),title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
+/* The visitor's own role on the Fit view's chart, from the graph the server saved (loadRoleMap in live.js).
+   A requirement is the visitor's text, so it is written as text. A ring says how strong the evidence is; the picked row says it in words. */
+const showRole=m=>{LINK=m.links;pickd=0;const A=$('#asks'),w=$('#weave');A.classList.add('lv');
+ A.replaceChildren(...m.asks.map((a,i)=>{const li=mk('li'),b=mk('button'),r=mk('i','','ring');b.type='button';b.dataset.a=i;r.dataset.level=a.level;r.setAttribute('aria-hidden','true');
+  if(!m.links.some(l=>l[0]===i))b.className='gap';b.append(r,mk('span',a.name),mk('small',a.label));li.append(b);return li}));
+ $('#works').replaceChildren(...m.works.map(t=>{const li=mk('li');li.append(mk('span',t));return li}));
+ mapUI();w.classList.remove('drawn');void w.offsetWidth;w.classList.add('drawn');weave()};
+/* to the chart, from wherever the visitor is */
+const toMap=async()=>{if(dlg.open)dlg.close();await show('fit');try{location.hash='fit'}catch{}requestAnimationFrame(()=>{weave();into($('#s-fit .wk'),14)})};
+const toTurn=t=>{if(!dlg.open)dlg.showModal();if(t&&t.isConnected)t.scrollIntoView({block:'start'})};
+const mapSay=(t,bad)=>{const n=$('#maps');n.textContent=t;n.hidden=!t;n.classList.toggle('bad',!!bad)};
+$('#mapread').addEventListener('click',()=>toTurn(own&&own.turn));
+$('#mapswap').addEventListener('click',()=>{if(LINK===SAMPLE)showRole(own.map);else{sampleMap();weave()}});
+/* quiet: the chat stays shut and the Fit view says that the role is being mapped. The written analysis grows in the chat all the same, one tap away. */
+const fit=async(text,mode='analysis',quiet=false)=>{const brief=mode==='brief';let scored=0,drawn=null;
+ if(quiet)mapSay('Mapping your role…');
+ const end=await runTurn({quiet,me:brief?'Write a screening brief':'Job description: '+short(text),title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
   on:{status:d=>d.stage==='context_load'&&d.state==='done'?'Reviewing the job description…':d.stage==='generation'&&d.state==='start'?(brief?'Writing the screening brief…':'Writing the fit analysis…'):'',
    fitMap:d=>{scored=d&&Array.isArray(d.requirements)?d.requirements.length:0},
-   /* the server saves a graph of this analysis and sends its address: a page of its own, which the visitor can share */
-   fitGraph:(d,h)=>{if(!d||!/^\/fit\/[\w-]+$/.test(d.path||''))return;const p=mk('p','','gl'),a=mk('a','Open your fit graph','lnk');a.href=d.path;a.target='_blank';a.rel='noopener';
-    p.append(a,mk('span',d.expires?'A page you can share. The link works until '+d.expires+'.':'A page you can share.','note'));h.after(p)}},
+   /* the server saves a graph of this analysis and sends its address. The chart on the Fit view shows it, and it has a page of its own, which the visitor can share */
+   fitGraph:(d,h,t)=>{if(!d||!/^\/fit\/[\w-]+$/.test(d.path||''))return;const p=mk('p','','gl'),a=mk('a','Open the full graph','lnk');a.href=d.path;a.target='_blank';a.rel='noopener';
+    p.append(a,mk('span','The full graph is a page you can share'+(d.expires?' until '+d.expires:'')+'.','note'));h.after(p);
+    drawn=loadRoleMap(d.path).then(m=>{if(!m)return false;own={map:m,turn:t};$('#mapfull').href=d.path;showRole(m);
+     const see=mk('button','See it on the map','lnk');see.type='button';see.addEventListener('click',toMap);p.prepend(see);
+     if(quiet){mapSay('');toMap()}return true}).catch(e=>{console.error(e);return false})}},
   after:fin=>{const reply=String(fin.reply??'');
    chips(brief?[copyChip('Copy the brief',reply)]:[['Write a screening brief',()=>fit('Generate a screening brief','brief')],copyChip('Copy the analysis',reply)]);
-   return brief?'':scored?`Jev scored ${scored} requirement${scored===1?'':'s'} against the resume.`:''}})};
+   return brief?'':scored?`Jev scored ${scored} requirement${scored===1?'':'s'} against the resume.`:''}});
+ if(!quiet)return;const mapped=drawn?await drawn:false;
+ /* no chart to show: say why, or open the analysis itself */
+ if(end.fail)mapSay(end.fail,true);else if(!mapped){mapSay('');if(!end.stopped)toTurn(end.turn)}};
 
 /* ================= The ask boxes ================= */
 const HINT={home:['Ask my AI anything',"What's Dakota's background?"],career:['Ask about my background',"What's Dakota's background?"],work:['Ask how the agent works','How does the benchmark agent work?'],fit:['Ask if I fit your role','Does Dakota fit an AI platform role?'],agents:['Ask how to connect your AI','How do I connect my own agent?'],contact:['Ask how to reach me','How can I reach Dakota?']};
@@ -391,7 +425,7 @@ const P={
  proj:k=>({v:'work',name:'Work · '+PROJ[k].n,line:['Every candidate gets a hosted AI agent. Live in prelaunch.','Claude answers, and Jev routes. Your own agent can use it over MCP.','Map outlines become small clay-style 3D models. Open source.'][k],
   go(){into($('#p-projects'),6);return cards.children[k]},after(){cardGo(k)},next:()=>k<PROJ.length-1?[PROJ[k+1].n,P.proj(k+1)]:['Check a role fit',P.fit(0)]}),
  fit:k=>({v:'fit',name:'Fit · A sample role',line:'A sample role. Below it, you can map your own job post.',
-  go(){pickd=-1;weave();const w=$('#weave');into(w,70);return w},after(){press($$('#asks button')[k]);pickd=k;weave()},next:()=>['Get in touch',P.mail]}),
+  go(){if(LINK!==SAMPLE)sampleMap();pickd=-1;weave();const w=$('#weave');into(w,70);return w},after(){press($$('#asks button')[k]);pickd=k;weave()},next:()=>['Get in touch',P.mail]}),
  bring:k=>({v:'fit',name:'Fit · What I bring',line:'Four strengths, with the detail behind each.',
   go(){const b=$('#bring');into(b,80);return b},after(){const a=$$('#bring article')[k],b=$('button',a);press(b);if(!a.classList.contains('open'))b.click()},next:()=>['Get in touch',P.mail]}),
  mcp:{v:'agents',name:'Agents · Your own AI',line:'Add this address as a custom connector. Read-only, no sign-in.',

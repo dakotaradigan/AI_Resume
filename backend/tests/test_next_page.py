@@ -20,6 +20,8 @@ FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 HOME = FRONTEND / "index.html"
 APP_JS = FRONTEND / "app.js"
 LIVE_JS = FRONTEND / "next" / "live.js"
+NEXT_APP_JS = FRONTEND / "next" / "app.js"
+FIT_GRAPH_JS = FRONTEND / "fit-graph.js"
 
 # live.js says these are word-for-word copies of app.js.
 COPIED_FUNCTIONS = (
@@ -148,6 +150,49 @@ class TestHomePageIsServed(ChatStreamTestCase):
                     self.assertEqual(response.status_code, 200)
                     self.assertIn(kind, response.headers["content-type"])
             self.assertIn('id="desk"', client.get("/").text)
+
+
+@unittest.skipUnless(shutil.which("node"), "needs node")
+class TestTheFitChartTakesARole(ChatStreamTestCase):
+    """After a job-fit analysis, the chart on the Fit view shows the visitor's
+    own role, from the graph the server saved."""
+
+    def test_the_columns_follow_the_saved_graph(self) -> None:
+        # roleMap uses the graph page's own ties (weave), so the chart and
+        # that page agree. Checked on the saved sample.
+        live = LIVE_JS.read_text(encoding="utf-8")
+        graph = re.sub(r"^export ", "", FIT_GRAPH_JS.read_text(encoding="utf-8"), flags=re.M)
+        with self.build_client(make_settings()) as client:
+            data = client.get("/api/fit/sample").json()
+        script = "\n".join([
+            constant_source(graph, "LEVEL_STRONG"), constant_source(graph, "LEVEL_PARTIAL"),
+            function_source(graph, "shortName"), function_source(graph, "weave"),
+            constant_source(live, "MAP_TIES_MAX"), function_source(live, "roleMap"),
+            f"console.log(JSON.stringify(roleMap({json.dumps(data)}, weave, shortName)));",
+        ])
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, timeout=30)
+        chart = json.loads(result.stdout)
+
+        self.assertEqual(len(chart["asks"]), len(data["needs"]))
+        levels = [ask["level"] for ask in chart["asks"]]
+        self.assertEqual(levels[0], max(levels), "strongest evidence first")
+        self.assertEqual(len(set(chart["works"])), len(chart["works"]))
+        known = {work["name"] for work in data["works"]} | {place["name"] for place in data["places"]}
+        self.assertLessEqual(set(chart["works"]), known)
+        self.assertTrue(chart["links"])
+        for ask in range(len(chart["asks"])):
+            tied = [work for row, work in chart["links"] if row == ask]
+            self.assertLessEqual(len(tied), 2)
+            self.assertTrue(all(0 <= work < len(chart["works"]) for work in tied))
+        # A requirement with partial or strong evidence names its level.
+        self.assertTrue(all(ask["label"] for ask in chart["asks"]))
+
+    def test_a_requirement_is_written_as_text(self) -> None:
+        # The requirements come from the visitor's own job description.
+        source = NEXT_APP_JS.read_text(encoding="utf-8")
+        found = re.search(r"^const showRole=.*?^const toMap=", source, re.M | re.S)
+        self.assertIsNotNone(found)
+        self.assertNotRegex(found.group(), r"innerHTML|insertAdjacentHTML|outerHTML")
 
 
 if __name__ == "__main__":
