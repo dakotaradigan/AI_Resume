@@ -43,6 +43,7 @@ class TestSanitizeReply(unittest.TestCase):
             "[LinkedIn](https://www.linkedin.com/in/dakota-radigan)",
             "linkedin.com/in/dakota-radigan is plain text and stays",
             "[GitHub](https://github.com/dakotaradigan/AI_Resume)",
+            "Try it at https://dakotaradigan.github.io/Nearby3D/.",
             "[Email](mailto:dakota@example.com)",
         ]
         for text in cases:
@@ -56,6 +57,7 @@ class TestSanitizeReply(unittest.TestCase):
             "https://www.linkedin.com/in/dakota-radigan-fake",
             "https://www.linkedin.com/in/someone-else",
             "https://github.com/dakotaradiganx",
+            "https://someone-else.github.io/Nearby3D/",
             "https://user@www.dakotaradigan.io/",
         ]
         for url in cases:
