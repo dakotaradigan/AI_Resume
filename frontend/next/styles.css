@@ -300,7 +300,7 @@ dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:rgba(23,35,63,.34)}
 .dh{display:flex;align-items:center;gap:16px;padding:12px 12px 10px 22px;border-bottom:1px solid var(--line)}
 .dh h2{flex:1;font-size:30px;line-height:1}
-#log{flex:1;overflow-y:auto;padding:6px 22px 14px}
+#log{flex:1;overflow-y:auto;padding:6px 14px 14px}
 #log h3{font:400 26px/1.15 var(--serif);margin-top:18px;scroll-margin-top:10px}
 #log p{margin-top:8px}
 #log .note{font-size:13px}
@@ -624,6 +624,12 @@ nav.big span,.base{color:var(--mute)}
 #chat[data-full]{height:100svh} /* the dialog's max-height still limits it */
 #log .st{color:var(--mute);margin-top:6px}
 #log .ans{margin-top:10px}
+/* Who said what. The visitor's words sit on the right, on a blue tint; the assistant's side is a white card. */
+#log .turn{display:flex;flex-direction:column}
+#log .me{position:relative;align-self:flex-end;max-width:88%;margin-top:16px;padding:9px 16px 10px;border-radius:20px 20px 5px 20px;background:#e3e8f2;font:400 19px/1.28 var(--serif);overflow-wrap:anywhere;scroll-margin-top:10px}
+#log .ai{margin-top:10px;padding:14px 16px 16px;border:1px solid var(--line);border-radius:5px 20px 20px 20px;background:#fff}
+#log .ai>:first-child{margin-top:0}
+#log .ai h3{font-size:24px}
 /* The paced reveal: each newly shown word comes into focus, from soft and clear to sharp and solid
    (REVEAL_FADE_MS in live.js). What follows the answer settles in under it. */
 .reveal-fresh{animation:revealFresh 700ms cubic-bezier(.25,.1,.25,1) both}

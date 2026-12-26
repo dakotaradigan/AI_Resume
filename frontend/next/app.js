@@ -238,9 +238,15 @@ new MutationObserver(()=>{if(cv.open)loadSheet()}).observe(cv,{attributes:true,a
    The reply is drawn by parseMarkdown, which escapes every line before it adds markup. live.js holds the calls. */
 const dlg=$('#chat'),log=$('#log'),more=$('#more'),sayBtn=$('#say button');
 const SORRY='Sorry, something went wrong. Please try again.';
-/* Each question is a turn of its own. The newest turn is as tall as the log, so its heading can sit at the top while the answer grows under it. */
-let cur=log;
+/* Each question is a turn of its own. The newest turn is as tall as the log, so its first line can sit at the top while the answer grows under it. */
+let cur=log,card=null;
 const add=(tag,text,cls)=>{const n=mk(tag,text,cls);cur.append(n);return n};
+/* A turn shows who said what. said: the visitor's own words, or a short name for what they sent, in a bubble on the right;
+   after it comes the card that holds the assistant's side. put adds to that card. */
+const said=(text,tag='p')=>{const n=add(tag,'','me');n.append(mk('span','You: ','vh'),text);card=add('div','','ai');card.setAttribute('role','group');card.setAttribute('aria-label',"Dakota's AI");
+ n.scrollIntoView({block:'start'});return n};
+const put=(tag,text,cls)=>{const n=mk(tag,text,cls);card.append(n);return n};
+const short=s=>{const l=(String(s).split('\n').find(x=>x.trim())||'').trim();return l.length>90?l.slice(0,88).trimEnd()+'…':l};
 /* a chip asks its own text again as a question, or runs a function */
 const chip=(label,act)=>{const b=mk('button',label);b.type='button';if(typeof act==='string')b.dataset.q=act;else b.addEventListener('click',act);return b};
 const chips=list=>{if(!list.length)return;const c=add('div','','chips');c.append(...list.map(([l,a])=>chip(l,a)))};
@@ -256,17 +262,18 @@ const setBusy=t=>{turn=t;dlg.toggleAttribute('data-busy',!!t);sayBtn.innerHTML=i
 
 /* Run one request and draw it: the heading, a status line, the growing answer, then what comes after it.
    kind is what the server counts when a visitor presses Stop: chat, fit_analysis or brief. */
-const runTurn=async({title,url,body,kind,status,on={},after})=>{
+const runTurn=async({me,title,url,body,kind,status,on={},after})=>{
  while(turn){turn.stop();await turn.end}
  newTurn();
- const h=add('h3',title),st=add('p',status,'note st'),ctl=new AbortController(),t0=Date.now();st.setAttribute('role','status');
+ /* a question is the heading of its turn; a job description gets a short name, and the heading is the title of what comes back */
+ const h=title?(said(me),put('h3',title)):said(me,'h3'),st=put('p',status,'note st'),ctl=new AbortController(),t0=Date.now();st.setAttribute('role','status');
  let ans=null,got='',fin=null,fail='',free;
- const box=()=>ans||(ans=add('div','','ans'));
+ const box=()=>ans||(ans=put('div','','ans'));
  /* However fast the text arrives, it comes into view a word at a time at a calm pace, each word from soft to sharp
     (createPacedReveal in live.js, .reveal-fresh in styles.css). Stop ends the reveal where it is. */
  const reveal=createPacedReveal(vis=>{box().innerHTML=parseMarkdown(streamingText(vis))},()=>ans);
  ctl.signal.addEventListener('abort',()=>reveal.cancel(),{once:true});
- setBusy({stop:()=>ctl.abort(),end:new Promise(r=>{free=r})});h.scrollIntoView({block:'start'});
+ setBusy({stop:()=>ctl.abort(),end:new Promise(r=>{free=r})});
  try{
   const r=await streamChat(url,body,{
    onStatus:d=>{const s=on.status&&on.status(d);if(s)st.textContent=s},
@@ -280,7 +287,7 @@ const runTurn=async({title,url,body,kind,status,on={},after})=>{
  /* a cached answer can arrive whole, in done only */
  if(!fail&&!ctl.signal.aborted)await reveal.finish(got||String(fin.reply??''));
  if(ctl.signal.aborted){st.textContent='Stopped';reportStop({kind,shown:ans?ans.textContent.length:0,received:got.length,finished:!!fin,startedAt:t0})}
- else if(fail){reveal.cancel();if(ans)ans.remove();st.remove();add('p',fail,'err').setAttribute('role','alert')}
+ else if(fail){reveal.cancel();if(ans)ans.remove();st.remove();put('p',fail,'err').setAttribute('role','alert')}
  else{box().innerHTML=parseMarkdown(String(fin.reply??''));st.textContent=after(fin,st)||'';if(!st.textContent)st.remove()}
  setBusy(null);free()};
 
@@ -294,7 +301,7 @@ const rate=()=>{const f=add('div','','fb'),thanks=()=>{f.replaceChildren(mk('spa
   chip('No',()=>{const i=mk('input');i.maxLength=200;i.placeholder='What was missing? (optional)';i.setAttribute('aria-label','What was missing?');
    f.replaceChildren(i,chip('Send',()=>{sendFeedback('down',i.value.trim()).catch(()=>{});thanks()}));i.focus()}))};
 /* place: a function that takes the visitor to the part of the site that answers the question, if the guide knows one */
-const ask=(s,place)=>{let cached=false;return runTurn({title:s,url:'/api/chat/stream',body:{message:s,session_id:sessionId},kind:'chat',status:"Searching Dakota's experience…",on:{status:d=>{if(d.stage==='cached')cached=true;return chatStatus(d)}},
+const ask=(s,place)=>{let cached=false;return runTurn({me:s,url:'/api/chat/stream',body:{message:s,session_id:sessionId},kind:'chat',status:"Searching Dakota's experience…",on:{status:d=>{if(d.stage==='cached')cached=true;return chatStatus(d)}},
  after:fin=>{const list=(Array.isArray(fin.followups)?fin.followups:[]).slice(0,3).map(f=>[f,f]);if(place)list.push(['Show me on the site',()=>{dlg.close();place()}]);
   chips(list);if(!rated&&!fin.blocked){rated=true;rate()}
   const by=fin.router==='Jev'?'Jev':/^(Haiku|Sonnet|Opus)$/.test(fin.router||'')&&fin.router!==fin.model?'Claude '+fin.router:'';
@@ -304,8 +311,8 @@ const talk=(s,place)=>{s=(s||'').trim();if(!s)return;
  if(!looksLikeJD(s)&&s.length<=CHAT_MAX_CHARS)return ask(s,place);
  /* a long paste in the ask box is most often a job post */
  newTurn();const long=s.length>CHAT_MAX_CHARS;
- add('h3','That looks like a job description.').scrollIntoView({block:'start'});
- add('p',long?'It is too long for a question. I can check it for fit.':'I can check it for fit, or answer it as a question.');
+ said(short(s));put('h3','That looks like a job description.');
+ put('p',long?'It is too long for a question. I can check it for fit.':'I can check it for fit, or answer it as a question.');
  chips([['Analyze fit',()=>openJD(s)],...(long?[]:[['Just chat',()=>ask(s)]])])};
 
 /* ================= Fit: a visitor's own job description =================
@@ -322,7 +329,7 @@ $('#jdf').addEventListener('submit',e=>{e.preventDefault();const t=jdx.value.tri
 /* a long paste with line breaks goes to the job description box: a one-line input would join its lines, and the analysis scores them one by one */
 for(const i of [q,$('#q2'),more])i.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(t.length>800&&/\n/.test(t)){e.preventDefault();openJD(t.trim())}});
 const fit=(text,mode='analysis')=>{const brief=mode==='brief';let scored=0;
- runTurn({title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
+ runTurn({me:brief?'Write a screening brief':'Job description: '+short(text),title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
   on:{status:d=>d.stage==='context_load'&&d.state==='done'?'Reviewing the job description…':d.stage==='generation'&&d.state==='start'?(brief?'Writing the screening brief…':'Writing the fit analysis…'):'',
    fitMap:d=>{scored=d&&Array.isArray(d.requirements)?d.requirements.length:0},
    /* the server saves a graph of this analysis and sends its address: a page of its own, which the visitor can share */
