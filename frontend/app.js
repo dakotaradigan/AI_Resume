@@ -457,6 +457,14 @@ function setSending(isNowSending) {
   if (jdUploadButton) jdUploadButton.disabled = isNowSending;
   const backButton = document.getElementById("back-to-chat");
   if (backButton) backButton.disabled = isNowSending;
+  // Screen readers: never read out an answer again each time it grows. The
+  // status line (announceStatus) says how the turn ended.
+  chatLog?.setAttribute("aria-live", isNowSending ? "off" : "polite");
+}
+
+function announceStatus(text) {
+  const announcer = document.getElementById("step-announcer");
+  if (announcer) announcer.textContent = text;
 }
 
 function looksLikeJD(text) {
@@ -1805,9 +1813,15 @@ async function sendMessage(message, { isRetry = false } = {}) {
   // owns focus then, and yanking it back would send the password into chat.
   let unlockShown = false;
 
-  // Screen readers: never re-announce the growing answer, only completions.
-  chatLog?.setAttribute("aria-live", "off");
-  const announcer = document.getElementById("step-announcer");
+  function showFailure(detail) {
+    const text = detail || "Sorry, something went wrong. Please try again.";
+    const body = thinkingEl.querySelector(".msg-body");
+    if (body) {
+      thinkingEl.classList.remove("is-thinking");
+      body.textContent = text;
+    }
+    announceStatus(text);
+  }
 
   function streamRenderText(text) {
     // Hold back a marker-length tail so a FOLLOWUPS line split across SSE
@@ -1918,13 +1932,9 @@ async function sendMessage(message, { isRetry = false } = {}) {
       if (result.res.status === 403) {
         unlockShown = true;
         renderUnlockForm(thinkingEl, errorData.detail, message);
+        announceStatus("Password required for more questions.");
       } else {
-        const body = thinkingEl.querySelector(".msg-body");
-        if (body) {
-          thinkingEl.classList.remove("is-thinking");
-          body.textContent =
-            errorData.detail || "Sorry, something went wrong. Please try again.";
-        }
+        showFailure(errorData.detail);
       }
       requestScrollToBottom();
       return;
@@ -1932,13 +1942,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
 
     if (streamError || !finalData) {
       reveal.cancel();
-      const body = thinkingEl.querySelector(".msg-body");
-      if (body) {
-        thinkingEl.classList.remove("is-thinking");
-        body.textContent =
-          streamError?.detail || "Sorry, something went wrong. Please try again.";
-      }
-      if (announcer) announcer.textContent = "Something went wrong.";
+      showFailure(streamError?.detail);
       requestScrollToBottom();
       return;
     }
@@ -1953,7 +1957,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
       // Stopped while the last of the answer was still being revealed.
       reportStopped();
       showStopped(steps, answerDiv, thinkingBody);
-      if (announcer) announcer.textContent = "Answer stopped.";
+      announceStatus("Answer stopped.");
       return;
     }
 
@@ -1989,14 +1993,12 @@ async function sendMessage(message, { isRetry = false } = {}) {
       if (followups) thinkingBody.appendChild(followups);
     }
 
-    if (announcer) {
-      // No lookbehind: take up to the first sentence terminator that
-      // precedes whitespace (older Safari cannot parse lookbehind).
-      const replyText = String(finalData.reply || "");
-      const sentenceMatch = replyText.match(/^[\s\S]*?[.!?](?=\s)/);
-      const firstSentence = sentenceMatch ? sentenceMatch[0] : replyText;
-      announcer.textContent = `Answer ready. ${firstSentence.slice(0, 150)}`;
-    }
+    // No lookbehind: take up to the first sentence terminator that
+    // precedes whitespace (older Safari cannot parse lookbehind).
+    const replyText = String(finalData.reply || "");
+    const sentenceMatch = replyText.match(/^[\s\S]*?[.!?](?=\s)/);
+    const firstSentence = sentenceMatch ? sentenceMatch[0] : replyText;
+    announceStatus(`Answer ready. ${firstSentence.slice(0, 150)}`);
 
     if (!firstResponseFeedbackShown) {
       firstResponseFeedbackShown = true;
@@ -2009,19 +2011,14 @@ async function sendMessage(message, { isRetry = false } = {}) {
     if (request.signal.aborted) {
       reportStopped();
       showStopped(steps, answerDiv, thinkingBody);
-      if (announcer) announcer.textContent = "Answer stopped.";
+      announceStatus("Answer stopped.");
       return;
     }
-    const body = thinkingEl.querySelector(".msg-body");
-    if (body) {
-      thinkingEl.classList.remove("is-thinking");
-      body.textContent = "Sorry, something went wrong. Please try again.";
-    }
+    showFailure();
     requestScrollToBottom();
     console.error(err);
   } finally {
     endStoppableRequest(request);
-    chatLog?.setAttribute("aria-live", "polite");
     thinkingEl?.classList?.remove("is-thinking");
     setSending(false);
     if (!unlockShown) chatInput.focus({ preventScroll: true });
@@ -2396,11 +2393,6 @@ let jdBusy = false;
 let jdAnalysisMarkdown = ""; // raw markdown of the last completed analysis
 let jdLastText = ""; // first line of the last analyzed JD feeds the email subject
 
-function announceJD(text) {
-  const announcer = document.getElementById("step-announcer");
-  if (announcer) announcer.textContent = text;
-}
-
 function copyToClipboard(text) {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text);
   return new Promise((resolve, reject) => {
@@ -2427,7 +2419,7 @@ function makeCopyButton(label, getText, announceText) {
       const original = label;
       btn.textContent = "✓ Copied";
       btn.classList.add("is-copied");
-      announceJD(announceText);
+      announceStatus(announceText);
       setTimeout(() => {
         btn.textContent = original;
         btn.classList.remove("is-copied");
@@ -2624,6 +2616,12 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   let finalData = null;
   let streamError = null;
 
+  function showFailure(detail) {
+    const text = detail || "Something went wrong. Please try again.";
+    streamHost.append(el("p", { class: "jd-error", text }));
+    announceStatus(text);
+  }
+
   function ensureAnswerDiv() {
     if (answerDiv) return;
     steps.flush();
@@ -2675,7 +2673,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         onFitGraph(data) {
           graphPath = data.path;
           graphCard?.ready(graphPath);
-          announceJD("Your fit graph link is ready.");
+          announceStatus("Your fit graph link is ready.");
         },
         onDelta(data) {
           ensureAnswerDiv();
@@ -2707,13 +2705,10 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         streamHost.append(host);
         unlockShown = true;
         renderUnlockForm(host, detail, null, () => sendJDMatch(jdText, { mode }));
-        announceJD("Password required for another analysis.");
+        announceStatus("Password required for another analysis.");
         return;
       }
-      streamHost.append(
-        el("p", { class: "jd-error", text: detail || "Something went wrong. Please try again." })
-      );
-      announceJD("The analysis could not be completed.");
+      showFailure(detail);
       return;
     }
 
@@ -2723,7 +2718,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     if (request.signal.aborted) {
       reportStopped();
       showStopped(steps, answerDiv, streamHost);
-      announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
+      announceStatus(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
       return;
     }
     answerDiv.innerHTML = parseMarkdown(finalData.reply ?? "");
@@ -2737,7 +2732,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       const fitMap = fitMapData ? renderFitMap(fitMapData, graphPath) : null;
       if (fitMap) msgBody.append(fitMap.section);
       renderJDActions(msgBody, fitMap || {});
-      announceJD(fitMap ? "Fit analysis and requirement map ready." : "Fit analysis ready.");
+      announceStatus(fitMap ? "Fit analysis and requirement map ready." : "Fit analysis ready.");
     } else {
       const briefMarkdown = String(finalData.reply || "");
       streamHost.append(
@@ -2745,7 +2740,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
           makeCopyButton("Copy brief", () => briefMarkdown, "Screening brief copied"),
         ])
       );
-      announceJD("Screening brief ready.");
+      announceStatus("Screening brief ready.");
     }
     requestScrollToBottom();
   } catch (err) {
@@ -2753,14 +2748,12 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     if (request.signal.aborted) {
       reportStopped();
       showStopped(steps, answerDiv, streamHost);
-      announceJD(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
+      announceStatus(mode === "brief" ? "Screening brief stopped." : "Fit analysis stopped.");
       return;
     }
     console.error(err);
     steps.flush();
-    streamHost.append(
-      el("p", { class: "jd-error", text: "Something went wrong. Please try again." })
-    );
+    showFailure();
   } finally {
     graphCard?.settle();
     endStoppableRequest(request);
