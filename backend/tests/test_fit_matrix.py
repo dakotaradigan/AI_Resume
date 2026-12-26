@@ -173,6 +173,14 @@ class TestMatrixJoinsTheMap(unittest.TestCase):
             self.assertNotIn("columns", result)
             self.assertNotIn("sources", result["requirements"][0])
 
+    def test_odd_usage_data_does_not_break_the_map(self) -> None:
+        answer = jev_handler()
+
+        def handler(request):
+            return httpx.Response(200, json={**answer(request).json(), "usage": ["odd"]})
+
+        self.assertIn("columns", self.build(handler))
+
     def test_setting_switches_the_matrix_off(self) -> None:
         calls: list = []
         settings = dataclasses.replace(typesafe_settings(), fit_matrix_enabled=False)

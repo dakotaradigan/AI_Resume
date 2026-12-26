@@ -414,6 +414,24 @@ class TestStarterCache(ChatStreamTestCase):
             chat_service.FOLLOWUPS_MARKER, chat_service._starter_cache[cache_key]
         )
 
+    def test_a_blank_reply_is_never_shown_saved_or_cached(self) -> None:
+        # Claude refuses a history that holds an empty message, so one blank
+        # reply used to fail every later question in the conversation.
+        for path in ("/api/chat", "/api/chat/stream"):
+            for blank in ("FOLLOWUPS: a | b", "  \n "):
+                with self.subTest(path=path, reply=blank):
+                    FakeAnthropic.messages_api = FakeStreamingMessages([blank])
+                    with self.build_client(make_settings()) as client:
+                        body = {"message": self.STARTER, "session_id": "blank"}
+                        first = client.post(path, json=body)
+                        client.post(path, json={**body, "message": "And his AI work?"})
+                    self.assertIn(chat_service.EMPTY_REPLY_FALLBACK, first.text)
+                    self.assertEqual(chat_service._starter_cache, {})
+                    sent = FakeAnthropic.messages_api.stream_calls[-1]["messages"]
+                    self.assertEqual(len(sent), 3)
+                    for message in sent:
+                        self.assertTrue(message["content"][0]["text"].strip())
+
     def test_cached_starter_hit_does_not_consume_daily_budget(self) -> None:
         # A cache hit makes no model call, so it must return the daily unit
         # reserved in the guardrails — otherwise free responses could drain the
