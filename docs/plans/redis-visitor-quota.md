@@ -3,6 +3,8 @@
 > **Status: implemented.** This file preserves the original design rationale;
 > it is not an active implementation plan. Use `AGENTS.md`,
 > `docs/redis-integration.md`, and current source for shipped behavior.
+> The per-visitor quota and the chat password were removed in December 2026;
+> daily limits now follow the client address.
 
 ## Goal
 

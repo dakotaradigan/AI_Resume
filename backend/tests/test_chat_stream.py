@@ -19,10 +19,10 @@ from fastapi.testclient import TestClient
 os.environ["USE_RAG"] = "false"
 
 from anthropic import AnthropicError, AsyncAnthropic
-from app import chat_service, config, content, identity, llm, session_store
+from app import chat_service, config, content, llm, session_store
 from app import main as app_main
 from app.config import Settings
-from app.constants import GENERIC_CHAT_ERROR
+from app.constants import GENERIC_CHAT_ERROR, IP_DAILY_LIMIT_MESSAGE
 from app.routes import health as health_route
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -35,7 +35,7 @@ COMPLEX_MESSAGE = (
 )
 
 
-def make_settings(*, free_chat_limit: int = 20, use_rag: bool = False) -> Settings:
+def make_settings(*, use_rag: bool = False) -> Settings:
     return Settings(
         anthropic_api_key="test-anthropic-key",
         anthropic_model="test-opus",
@@ -50,8 +50,6 @@ def make_settings(*, free_chat_limit: int = 20, use_rag: bool = False) -> Settin
         max_user_message_chars=2000,
         admin_token="test-admin-token",
         redis_url="",
-        chat_password="test-chat-password",
-        free_chat_limit=free_chat_limit,
         openai_api_key="",
         qdrant_url=None,
         qdrant_api_key="",
@@ -282,7 +280,6 @@ class TestEventOrdering(ChatStreamTestCase):
         self.assertTrue(deltas.startswith(done["reply"]))
         self.assertEqual(done["followups"], ["q1", "q2", "q3"])
         self.assertNotIn(chat_service.FOLLOWUPS_MARKER, done["reply"])
-        self.assertIsInstance(done["quota_remaining"], int)
 
     def test_fast_path_routes_to_simple_model_without_classifier(self) -> None:
         FakeAnthropic.messages_api = FakeStreamingMessages(["Yes."])
@@ -319,61 +316,28 @@ class TestEventOrdering(ChatStreamTestCase):
 
 
 class TestGuardrailsBeforeStream(ChatStreamTestCase):
-    def test_free_limit_is_plain_http_403_not_sse(self) -> None:
+    def test_the_daily_limit_is_plain_http_not_sse(self) -> None:
         FakeAnthropic.messages_api = FakeStreamingMessages(["Hi."])
-        with self.build_client(make_settings(free_chat_limit=1)) as client:
-            first = self.stream_events(client, SIMPLE_MESSAGE, session_id="quota-session")
-            self.assertEqual(first[-1][0], "done")
-
-            response = client.post(
-                "/api/chat/stream",
-                json={"message": SIMPLE_MESSAGE, "session_id": "quota-session"},
-            )
-            self.assertEqual(response.status_code, 403)
-            self.assertIn("detail", response.json())
-
-    def test_last_free_exchange_reports_zero_quota_remaining(self) -> None:
-        FakeAnthropic.messages_api = FakeStreamingMessages(["Hi."])
-        with self.build_client(make_settings(free_chat_limit=1)) as client:
-            events = self.stream_events(client, SIMPLE_MESSAGE, session_id="quota-session")
-        self.assertEqual(events[-1][1]["quota_remaining"], 0)
-
-    def test_upstream_failure_refunds_chat_quota(self) -> None:
-        # With one free exchange, a failed generation must refund the turn so an
-        # upstream 5xx doesn't push a legitimate visitor to the password wall.
-        FakeAnthropic.messages_api = FakeStreamingMessages(
-            ["never"], error_kind="anthropic", error_at=0
+        settings = dataclasses.replace(
+            make_settings(), trust_proxy_headers=True, per_ip_daily_limit=1
         )
-        with self.build_client(make_settings(free_chat_limit=1)) as client:
-            first = client.post(
-                "/api/chat/stream",
-                json={"message": COMPLEX_MESSAGE, "session_id": "s1"},
+        with self.build_client(settings) as client:
+            first = self.stream_events(client, SIMPLE_MESSAGE, session_id="s1")
+            self.assertEqual(first[-1][0], "done")
+            response = client.post(
+                "/api/chat/stream", json={"message": SIMPLE_MESSAGE, "session_id": "s1"},
             )
-            self.assertEqual(first.status_code, 200)
-            self.assertIn("event: error", first.text)
-
-            # Quota was refunded, so the retry is allowed (not the 403 wall).
-            FakeAnthropic.messages_api = FakeStreamingMessages(["Recovered."])
-            retry = client.post(
-                "/api/chat/stream",
-                json={"message": COMPLEX_MESSAGE, "session_id": "s1"},
-            )
-            self.assertEqual(retry.status_code, 200)
-            self.assertIn("event: done", retry.text)
+        self.assertEqual(response.status_code, 429)
+        self.assertEqual(response.json()["detail"], IP_DAILY_LIMIT_MESSAGE)
 
 
 class TestPerIpDailyCap(ChatStreamTestCase):
-    """The per-IP daily cap: no single IP can burn tokens past the cap; the
-    password moves a visitor to a higher cap with its own counter.
-    free_chat_limit is set high so the cap, not the chat quota, is what
-    rejects."""
+    """The per-IP daily cap: no single IP can burn tokens past the cap."""
 
     def _settings(self, **over) -> Settings:
-        import dataclasses
-
         fields = {"trust_proxy_headers": True, "per_ip_daily_limit": 2}
         fields.update(over)
-        return dataclasses.replace(make_settings(free_chat_limit=100), **fields)
+        return dataclasses.replace(make_settings(), **fields)
 
     def _post(self, client: TestClient, session_id: str, ip: str):
         return client.post(
@@ -391,40 +355,17 @@ class TestPerIpDailyCap(ChatStreamTestCase):
             self.assertEqual(self._post(client, "b", ip).status_code, 200)
             client.cookies.clear()  # ...again: fresh identity, same IP
             blocked = self._post(client, "c", ip)
-            self.assertEqual(blocked.status_code, 403)
-            self.assertIn("password", blocked.json()["detail"].lower())
+            self.assertEqual(blocked.status_code, 429)
+            self.assertEqual(blocked.json()["detail"], IP_DAILY_LIMIT_MESSAGE)
 
     def test_cap_is_scoped_per_ip(self) -> None:
         FakeAnthropic.messages_api = FakeStreamingMessages(["ok"])
         with self.build_client(self._settings()) as client:
             for i in range(2):
                 self.assertEqual(self._post(client, f"a{i}", "198.51.100.1").status_code, 200)
-            self.assertEqual(self._post(client, "a2", "198.51.100.1").status_code, 403)
+            self.assertEqual(self._post(client, "a2", "198.51.100.1").status_code, 429)
             # A different client IP has its own budget.
             self.assertEqual(self._post(client, "b0", "198.51.100.2").status_code, 200)
-
-    def test_unlocked_visitor_has_a_higher_cap_of_its_own(self) -> None:
-        FakeAnthropic.messages_api = FakeStreamingMessages(["ok"])
-        settings = self._settings(per_ip_unlocked_daily_limit=5)
-        with self.build_client(settings) as client:
-            visitor_id = "11111111-2222-4333-8444-555555555555"
-            client.cookies.set(
-                "resume_assistant_visitor_id", identity.visitor_cookie_value(visitor_id, settings)
-            )
-            store = session_store.get_session_store()
-            asyncio.run(store.update_metadata(visitor_id))
-            asyncio.run(store.set_unlimited(visitor_id, True))
-            ip = "203.0.113.50"
-            for i in range(5):  # well past per_ip_daily_limit=2
-                self.assertEqual(self._post(client, f"s{i}", ip).status_code, 200)
-            # Past the cap: 429, because a 403 would show the password form to
-            # someone who already has the password.
-            blocked = self._post(client, "s5", ip)
-            self.assertEqual(blocked.status_code, 429)
-            self.assertIn("tomorrow", blocked.json()["detail"])
-            # Free visitors on the same network keep their own share.
-            client.cookies.clear()
-            self.assertEqual(self._post(client, "free", ip).status_code, 200)
 
     def test_cap_inactive_without_proxy_trust(self) -> None:
         # Without trusted client IPs every visitor shares the proxy IP, so the

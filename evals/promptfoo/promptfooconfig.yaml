@@ -4,7 +4,6 @@
 # with code checks (asserts.py) and LLM judges (rubrics/*.txt).
 #
 # Run from the repo root:
-#   export CHAT_PASSWORD=...        # the site's chat password
 #   export ANTHROPIC_API_KEY=...    # for the LLM judges
 #   npx promptfoo@0.128.0 eval -c evals/promptfoo/promptfooconfig.yaml
 #   npx promptfoo@0.128.0 view
@@ -20,7 +19,7 @@ providers:
   - id: file://provider.py
     label: resume-assistant-live
     config:
-      workers: 1          # one process keeps one unlocked session
+      workers: 1          # one process, one visitor
 
 defaultTest:
   vars:

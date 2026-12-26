@@ -27,7 +27,7 @@ semantic search, vector databases, production guardrails, and a clean UI — bui
 - Requirement map: Jev (TypeSafe) scores every requirement in a pasted or uploaded JD against the resume in one typed pass; the page regroups and re-sorts the probabilities without another model call, and draws them as a heat map: a tile per requirement, and the description shaded line by line. A second Jev request says which part of the resume each requirement's evidence comes from. An uploaded PDF is read in the browser (vendored pdf.js), so only its text is sent
 - Fit graph: Jev also scores every requirement against every piece of work on the resume, and the page draws the links as a graph on springs (plain canvas, no library). It opens first, with the heat map in the second tab, and it has its own page. The home page shows the sample role's graph live. Each analysis gets its own link for 30 days; it keeps the role, the requirements and the scores, not the job description
 - Open interfaces: `/llms.txt` rendered live from resume data, MCP endpoint with `get_resume` plus `ask` and `analyze_fit`, which run the same guarded, metered pipeline as the page
-- Hardened: strict CSP, signed server-minted HttpOnly visitor quotas, atomic daily budgets, prompt-injection defense, HMAC-anonymized analytics
+- Hardened: strict CSP, signed server-minted HttpOnly visitor cookie, atomic per-address and site-wide daily limits, prompt-injection defense, HMAC-anonymized analytics
 - Zero-dependency frontend (custom markdown parser, self-hosted fonts), CI test and security gates (pip-audit, bandit, gitleaks), Docker deploy
 
 ---

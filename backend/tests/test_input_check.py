@@ -13,8 +13,8 @@ import httpx
 
 os.environ["USE_RAG"] = "false"
 
-from app import chat_service, identity, llm, session_store
-from app.constants import BLOCKED_REPLY
+from app import chat_service, llm, session_store
+from app.constants import BLOCKED_LIMIT_MESSAGE, BLOCKED_REPLY
 from app.input_check import BLOCK_THRESHOLD, FLAG_THRESHOLD, INPUT_QUESTIONS
 
 from tests.test_chat_stream import (
@@ -158,8 +158,6 @@ class TestBlockedTurn(ChatStreamTestCase):
             key = chat_service.visitor_session_key(visitor_id, "s")
             store = session_store.get_session_store()
             self.assertEqual(asyncio.run(store.get_history(key)), [])
-            # The visitor's own free turn stays spent.
-            self.assertEqual(asyncio.run(store.get_remaining_quota(visitor_id, 20)), 19)
         # Kept in the analytics log, so a false alarm can be found later.
         self.assertEqual(chat_service.log_query.call_args.args[1:],
                          (SIMPLE_MESSAGE, BLOCKED_REPLY, "", llm.BLOCKED_ROUTE))
@@ -171,24 +169,9 @@ class TestBlockedTurn(ChatStreamTestCase):
                 client.cookies.clear()  # a new identity does not help
             self.scores = {}
             paused = self.post(client)
-            self.assertEqual(paused.status_code, 403)
-            self.assertIn("password", paused.json()["detail"])
+            self.assertEqual(paused.status_code, 429)
+            self.assertEqual(paused.json()["detail"], BLOCKED_LIMIT_MESSAGE)
             self.IP = "203.0.113.10"
-            self.assertEqual(self.post(client).status_code, 200)
-
-    def test_a_password_visitor_is_not_paused_and_does_not_pause_the_network(self) -> None:
-        settings = self.settings()
-        visitor_id = "11111111-2222-4333-8444-555555555555"
-        with self.build_client(settings) as client:
-            client.cookies.set(
-                "resume_assistant_visitor_id", identity.visitor_cookie_value(visitor_id, settings)
-            )
-            store = session_store.get_session_store()
-            asyncio.run(store.update_metadata(visitor_id))
-            asyncio.run(store.set_unlimited(visitor_id, True))
-            for _ in range(4):
-                self.assertEqual(self.post(client).status_code, 200)
-            client.cookies.clear()
             self.assertEqual(self.post(client).status_code, 200)
 
 

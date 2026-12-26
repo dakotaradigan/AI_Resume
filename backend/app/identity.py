@@ -1,16 +1,15 @@
 """Visitor identity and client-IP resolution.
 
-Quotas and unlock are keyed to a server-minted HttpOnly cookie (the visitor
-id), never the client-supplied session id — clearing localStorage must not
-reset limits, and session ids must not act as bearer tokens for entitlements
-(SEC-01 in the security assessment). Conversation history is stored under
-the visitor id as well (chat_service.visitor_session_key), so a session id
-is not a bearer token for someone else's conversation either.
+Conversation history is stored under a server-minted HttpOnly cookie (the
+visitor id) plus the client-supplied session id (chat_service.
+visitor_session_key), so a session id alone is not a bearer token for someone
+else's conversation (SEC-01 in the security assessment). Daily limits are
+keyed to the client IP, never the cookie: a caller can drop a cookie.
 
 The cookie value is ``<uuid>.<hmac>``, signed with SESSION_HASH_SECRET, so
 only an id this server minted counts as a returning visitor. An unsigned
 UUID-shaped value used to be accepted as-is, which let a client invent a new
-identity (and a new quota row in the store) on every request.
+identity on every request.
 """
 
 from __future__ import annotations

@@ -82,8 +82,8 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
     """SSE chat: real pipeline events (retrieval, routing) then token deltas.
 
     All guardrails raise plain HTTPExceptions BEFORE the stream starts, so
-    the frontend's 403-unlock and error handling work exactly as for
-    /api/chat. Only failures after headers are sent become `error` events.
+    the frontend's error handling works exactly as for /api/chat. Only failures
+    after headers are sent become `error` events.
     """
     settings = app_settings(request)
     store = get_session_store()
@@ -94,17 +94,13 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
     cache_key = starter_cache_key(message)
     history = await store.get_history(ctx.conversation_key)
     cached_reply = chat_service.get_cached_starter(cache_key) if not history else None
-    quota_remaining = await store.get_remaining_quota(
-        ctx.visitor_id, settings.free_chat_limit
-    )
     pipeline = rag_pipeline(request)
 
     async def _refund_on_error() -> None:
-        # Streamed an error, not an answer: return the reserved daily budget
-        # unit AND the chat-quota unit consumed in the guardrails. (Client
-        # disconnects keep the turn — they may have received partial content.)
+        # Streamed an error, not an answer: return the daily budget unit
+        # reserved in the guardrails. (Client disconnects keep the turn — they
+        # may have received partial content.)
         await store.release_daily_conversation(today)
-        await store.release_chat_limit(ctx.visitor_id)
 
     async def event_gen() -> AsyncIterator[str]:
         yield sse("session", {"session_id": session_id})
@@ -123,7 +119,6 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
             yield sse("done", {
                 "reply": cached_reply, "used_rag": False, "sources": [],
                 "session_id": session_id, "model": "", "followups": [],
-                "quota_remaining": quota_remaining,
             })
             return
 
@@ -146,7 +141,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
             yield sse("done", {
                 "reply": BLOCKED_REPLY, "used_rag": False, "sources": [],
                 "session_id": session_id, "model": "", "followups": [],
-                "blocked": True, "quota_remaining": quota_remaining,
+                "blocked": True,
             })
             return
         # The first system block is the instruction prompt (system_blocks).
@@ -254,7 +249,7 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                 "reply": reply_text, "used_rag": used_rag, "sources": sources,
                 "session_id": session_id, "model": model_short_label(used_model),
                 "router": router_short_label(route_reason, settings),
-                "followups": followups, "quota_remaining": quota_remaining,
+                "followups": followups,
             })
         except asyncio.CancelledError:
             # The visitor hung up, or a shutdown outlasted its grace period:

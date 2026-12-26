@@ -1,7 +1,7 @@
-"""Async-safe session, quota, and rate-limit storage.
+"""Async-safe session, daily-limit, and rate-limit storage.
 
 In-memory by default (single process); Redis-backed when ``REDIS_URL`` is set,
-which shares sessions, quotas, and budgets across instances.
+which shares sessions, limits, and budgets across instances.
 """
 
 from __future__ import annotations
@@ -17,7 +17,6 @@ from datetime import date
 from analytics.analytics import anonymize_session_id
 
 from app.config import get_settings
-from app.constants import CHAT_LIMIT_MESSAGE
 
 try:
     from redis import asyncio as redis_asyncio
@@ -139,8 +138,6 @@ class SessionStore:
             now = str(time.time())
             async with self._redis.pipeline(transaction=True) as pipe:
                 pipe.hsetnx(self._meta_key(session_id), "created_at", now)
-                pipe.hsetnx(self._meta_key(session_id), "unlimited", "0")
-                pipe.hsetnx(self._meta_key(session_id), "user_message_count", "0")
                 pipe.hset(self._meta_key(session_id), mapping={"last_access": now})
                 pipe.expire(self._meta_key(session_id), self._session_ttl)
                 await pipe.execute()
@@ -152,8 +149,6 @@ class SessionStore:
                 self._metadata[session_id] = {
                     "created_at": now,
                     "last_access": now,
-                    "unlimited": False,
-                    "user_message_count": 0
                 }
             else:
                 self._metadata[session_id]["last_access"] = now
@@ -185,133 +180,10 @@ class SessionStore:
             timestamps.append(now)
             return True
 
-    async def check_and_increment_limit(self, session_id: str, limit: int) -> tuple[bool, str]:
-        """
-        Atomically check chat limit and increment count if allowed.
-        Returns (allowed, reason) - allowed=True if under limit.
-        """
-        if self._redis is not None:
-            script = """
-            local key = KEYS[1]
-            local limit = tonumber(ARGV[1])
-            local now = ARGV[2]
-            local ttl = tonumber(ARGV[3])
-            local blocked_message = ARGV[4]
-
-            redis.call('HSETNX', key, 'created_at', now)
-            redis.call('HSETNX', key, 'unlimited', '0')
-            redis.call('HSETNX', key, 'user_message_count', '0')
-
-            if redis.call('HGET', key, 'unlimited') == '1' then
-                redis.call('HINCRBY', key, 'user_message_count', 1)
-                redis.call('HSET', key, 'last_access', now)
-                redis.call('EXPIRE', key, ttl)
-                return {1, ''}
-            end
-
-            local current_count = tonumber(redis.call('HGET', key, 'user_message_count') or '0')
-            if current_count >= limit then
-                redis.call('HSET', key, 'last_access', now)
-                redis.call('EXPIRE', key, ttl)
-                return {0, blocked_message}
-            end
-
-            redis.call('HINCRBY', key, 'user_message_count', 1)
-            redis.call('HSET', key, 'last_access', now)
-            redis.call('EXPIRE', key, ttl)
-            return {1, ''}
-            """
-            allowed, reason = await self._redis.eval(
-                script,
-                1,
-                self._meta_key(session_id),
-                limit,
-                str(time.time()),
-                self._session_ttl,
-                CHAT_LIMIT_MESSAGE,
-            )
-            return bool(int(allowed)), str(reason)
-
-        async with self._lock:
-            meta = self._metadata.get(session_id, {})
-
-            if meta.get("unlimited", False):
-                meta["user_message_count"] = meta.get("user_message_count", 0) + 1
-                self._metadata[session_id] = meta
-                return True, ""
-
-            current_count = meta.get("user_message_count", 0)
-            if current_count >= limit:
-                return False, CHAT_LIMIT_MESSAGE
-
-            meta["user_message_count"] = current_count + 1
-            self._metadata[session_id] = meta
-            return True, ""
-
-    async def release_chat_limit(self, session_id: str) -> None:
-        """Return a chat-quota unit taken by check_and_increment_limit (floor 0).
-
-        Called when generation fails server-side so a visitor never loses one of
-        their few free exchanges to an upstream 5xx — mirrors the daily-budget
-        and JD-unit release paths ("nobody loses a turn to a 529").
-        """
-        if self._redis is not None:
-            script = """
-            local current = tonumber(redis.call('HGET', KEYS[1], 'user_message_count') or '0')
-            if current > 0 then
-                redis.call('HINCRBY', KEYS[1], 'user_message_count', -1)
-            end
-            return 0
-            """
-            await self._redis.eval(script, 1, self._meta_key(session_id))
-            return
-
-        async with self._lock:
-            meta = self._metadata.get(session_id)
-            if meta:
-                count = meta.get("user_message_count", 0)
-                if count > 0:
-                    meta["user_message_count"] = count - 1
-
-    async def set_unlimited(self, session_id: str, value: bool) -> None:
-        """Set unlimited access for a session."""
-        if self._redis is not None:
-            now = str(time.time())
-            async with self._redis.pipeline(transaction=True) as pipe:
-                pipe.hsetnx(self._meta_key(session_id), "created_at", now)
-                pipe.hset(self._meta_key(session_id), mapping={
-                    "unlimited": "1" if value else "0",
-                    "last_access": now,
-                })
-                pipe.expire(self._meta_key(session_id), self._session_ttl)
-                await pipe.execute()
-            return
-
-        async with self._lock:
-            if session_id in self._metadata:
-                self._metadata[session_id]["unlimited"] = value
-
-    async def get_remaining_quota(self, session_id: str, limit: int) -> int | None:
-        """Remaining free exchanges for this identity, or None when unlimited."""
-        if self._redis is not None:
-            values = await self._redis.hmget(
-                self._meta_key(session_id), "unlimited", "user_message_count"
-            )
-            unlimited = (values[0] or "0") == "1"
-            count = int(values[1] or 0)
-        else:
-            async with self._lock:
-                meta = self._metadata.get(session_id, {})
-                unlimited = bool(meta.get("unlimited", False))
-                count = int(meta.get("user_message_count", 0))
-        if unlimited:
-            return None
-        return max(0, limit - count)
-
     async def mark_jd_analysis(self, session_id: str) -> None:
         """Record that a real JD fit analysis completed for this session.
 
-        Server-owned so brief mode cannot be unlocked by a visitor typing a
+        Server-owned so brief mode cannot be opened by a visitor typing a
         sentinel string into ordinary chat history.
         """
         if self._redis is not None:
@@ -337,9 +209,9 @@ class SessionStore:
     async def check_and_increment_scoped_limit(
         self, key: str, scope: str, limit: int, day_key: str
     ) -> bool:
-        """Atomic daily counter for a named scope (e.g. JD analyses per identity),
-        independent of the chat quota. Returns True while under the limit
-        (incrementing), False once the limit is reached."""
+        """Atomic daily counter for a named scope (e.g. JD analyses per client
+        IP). Returns True while under the limit (incrementing), False once the
+        limit is reached."""
         if self._redis is not None:
             script = """
             local key = KEYS[1]

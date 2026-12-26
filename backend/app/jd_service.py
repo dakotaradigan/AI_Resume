@@ -2,9 +2,9 @@
 
 The pasted JD is untrusted: delimiter tags are stripped and it rides in the
 user turn only, inside a <job_description> block, and only a neutral marker
-is ever persisted. Analyses draw from their own daily budget
-(jd_daily_limit) so they never consume the chat quota; password unlock
-bypasses it. Briefs are quota-free but need a prior analysis in the session.
+is ever persisted. Analyses and briefs have daily caps of their own, per
+client IP and for the whole site, on top of the chat's. A brief needs a prior
+analysis in the session.
 
 ``prepare_jd_turn`` runs every guardrail and reserves the budgets,
 ``build_jd_prompt`` assembles the prompt, ``finish_jd_turn`` persists and
@@ -104,8 +104,8 @@ class JDTurn:
     sanitized: str
     history: list[dict]
     today: str
-    # The daily JD counters this turn took a unit of: the visitor's (not for a
-    # brief), their address's and the site's.
+    # The daily JD counters this turn took a unit of: the address's and the
+    # site's.
     jd_units: tuple[str, ...] = ()
     # Prompt-injection rules the raw posting matched (log-only, never blocks).
     injection_rules: tuple[str, ...] = ()
@@ -113,7 +113,7 @@ class JDTurn:
     async def release_budgets(self) -> None:
         # A generation that failed on our side must return every budget unit:
         # the global daily reservation and the JD units that were taken.
-        # Nobody loses their free analysis to a 529.
+        # Nobody loses an analysis to a 529.
         #
         # A client that disconnects is not a failure, and no caller releases
         # for it. The model call is already billed, and a refund there let a
@@ -148,7 +148,7 @@ async def prepare_jd_turn(
     guard_payload = ChatRequest(message=payload.jd_text, session_id=payload.session_id)
     ctx = await run_chat_guardrails(
         guard_payload, request, store, settings,
-        max_chars=settings.max_jd_chars, consume_quota=False, visitor_id=visitor_id,
+        max_chars=settings.max_jd_chars, visitor_id=visitor_id,
     )
     today = date.today().isoformat()
 
@@ -170,30 +170,24 @@ async def prepare_jd_turn(
 
     if payload.mode == "brief":
         # Server-owned flag, not a history substring: a visitor must not be
-        # able to unlock the quota-free brief by typing a sentinel into an
-        # ordinary chat message that shares this session's history.
+        # able to open the brief by typing a sentinel into an ordinary chat
+        # message that shares this session's history.
         if not await store.has_jd_analysis(ctx.conversation_key):
             await _reject(
                 "brief_without_analysis",
                 HTTPException(status_code=409, detail="Run a fit analysis first."),
             )
     # Every daily counter this turn draws from: (key, limit, refusal reason,
-    # status, message). A brief is free for the visitor, but it costs the same
-    # kind of model call, so it counts for the address and the site.
+    # status, message). A brief costs the same kind of model call as an
+    # analysis, so it counts too.
     caps: list[tuple[str, int, str, int, str]] = []
-    # Unlimited (password-unlocked) identities bypass the free budgets.
-    if await store.get_remaining_quota(ctx.visitor_id, settings.free_chat_limit) is not None:
-        if payload.mode != "brief":
-            caps.append(
-                (ctx.visitor_id, settings.jd_daily_limit, "jd_daily_limit", 403, JD_LIMIT_MESSAGE)
-            )
-        if settings.trust_proxy_headers and settings.jd_per_ip_daily_limit > 0:
-            caps.append((
-                f"ip:{client_ip}", settings.jd_per_ip_daily_limit,
-                "jd_ip_daily_limit", 403, JD_LIMIT_MESSAGE,
-            ))
-    # Site-wide ceiling, password or not: a leaked password or many cookies
-    # must still not turn the costliest call into an open tap.
+    if settings.trust_proxy_headers and settings.jd_per_ip_daily_limit > 0:
+        caps.append((
+            f"ip:{client_ip}", settings.jd_per_ip_daily_limit,
+            "jd_ip_daily_limit", 429, JD_LIMIT_MESSAGE,
+        ))
+    # Site-wide ceiling: many addresses together must still not turn the
+    # costliest call into an open tap.
     if settings.jd_global_daily_limit > 0:
         caps.append((
             JD_GLOBAL_KEY, settings.jd_global_daily_limit,

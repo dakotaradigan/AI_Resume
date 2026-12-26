@@ -12,29 +12,17 @@ class ChatRequest(BaseModel):
     session_id: str | None = Field(default=None, max_length=100)
 
 
-class UnlockRequest(BaseModel):
-    password: str
-    # Accepted for backward compatibility but ignored: unlock is keyed to the
-    # server-minted visitor cookie, not the client-supplied session id.
-    session_id: str | None = Field(default=None, max_length=100)
-
-
 class JDMatchRequest(BaseModel):
     jd_text: str = Field(..., min_length=1)
     mode: Literal["analysis", "brief"] = "analysis"
     session_id: str | None = Field(default=None, max_length=100)
 
 
-class UnlockResponse(BaseModel):
-    success: bool
-    message: str
-
-
 class FeedbackRequest(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=100)
     rating: Literal["up", "down"]
     comment: str = Field(default="", max_length=500)
-    trigger: Literal["first_response", "password_unlock", ""] = ""
+    trigger: Literal["first_response", ""] = ""
 
 
 class StopEventRequest(BaseModel):

@@ -184,7 +184,7 @@
         "Real token streaming over SSE with a live status timeline, plus a model router: TypeSafe Jev answers one typed question per message; Sonnet 5 is the default and Opus 4.8 handles questions Jev is confident are complex, with fail-safe fallback",
         "Built search that finds relevant resume and project details by matching both keywords and the meaning of a recruiter’s question.",
         "Recruiter tools: paste-a-job-description fit analysis with honest gaps, screening-brief generator, and a one-tap PDF resume download",
-        "Production hardening: server-minted HttpOnly visitor identity for quotas, atomic daily budgets, prompt-injection firewall, strict CSP, HMAC-anonymized analytics, CI test gate, Docker deploy",
+        "Production hardening: server-minted HttpOnly visitor identity, atomic per-address and site-wide daily limits, prompt-injection firewall, strict CSP, HMAC-anonymized analytics, CI test gate, Docker deploy",
         "Open interfaces: /llms.txt rendered live from resume data and an MCP endpoint with get_resume, ask, and analyze_fit tools",
         "Tool calling: a deterministic calculate_experience tool lets Claude do date math over the resume data instead of guessing years of experience",
         "Observability and evals: OpenTelemetry traces every chat turn (retrieval, model routing, tool calls, model calls) into Datadog LLM Observability; error analysis on hand-labeled conversations drives LLM-as-judge evals and prompt fixes",
@@ -207,7 +207,7 @@
           "Hybrid Search - vector + keyword retrieval over resume and project docs, evaluated against a golden dataset",
           "Real Streaming - SSE token stream with honest pipeline status (searching, routing, generating)",
           "Grounding - answers restricted to retrieved resume data with an instruction firewall; no fabricated credentials",
-          "Security Guardrails - prompt injection protection, rate limiting, visitor-cookie quotas, input validation",
+          "Security Guardrails - prompt injection protection, rate limiting, per-address daily limits, input validation",
           "Interactive Discovery - conversational interface replacing static document parsing",
           "Production Engineering - scalable architecture with pluggable state, environment-aware config"
         ]

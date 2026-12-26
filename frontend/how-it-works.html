@@ -91,7 +91,7 @@
 
     <section class="hiw-section">
       <h2 class="hiw-section-title">Architecture</h2>
-      <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, quotas, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE.</p>
+      <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE.</p>
       <svg class="hiw-diagram" viewBox="0 0 360 560" role="img" aria-labelledby="diag-title diag-desc">
         <title id="diag-title">Architecture diagram</title>
         <desc id="diag-desc">The browser connects to the application, which searches for exact words and related ideas while choosing the right Claude model, then streams the answer back.</desc>
@@ -108,7 +108,7 @@
 
         <rect x="60" y="114" width="240" height="72" rx="12" class="hiw-box"/>
         <text x="180" y="142" text-anchor="middle" class="hiw-label">FastAPI gateway</text>
-        <text x="180" y="160" text-anchor="middle" class="hiw-sublabel">guardrails · quotas · model router</text>
+        <text x="180" y="160" text-anchor="middle" class="hiw-sublabel">guardrails · limits · model router</text>
         <text x="180" y="176" text-anchor="middle" class="hiw-sublabel">Jev (TypeSafe) picks the model</text>
 
         <line x1="120" y1="186" x2="95" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
@@ -208,7 +208,7 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         <li><strong>No hidden text.</strong> Characters a person cannot see but a model can read (zero-width marks, direction overrides, hidden "tag" letters) are removed before Claude sees the message.</li>
         <li><strong>No uploads to the model.</strong> The chat takes text only. A job description file (PDF or TXT) is read in your browser, and only its text is sent. Images are never accepted, and replies on this page never show images or clickable links from the model.</li>
         <li><strong>Clean replies over MCP.</strong> Other apps may draw Markdown, so replies sent through MCP have images and HTML disarmed and keep links only to my own site, LinkedIn, GitHub, and email.</li>
-        <li><strong>Limits on everything.</strong> Rate limits, a free-turn quota, a per-address daily cap, and a site-wide daily budget apply to every question, on the page and over MCP alike. The MCP server also refuses requests from other websites' pages.</li>
+        <li><strong>Limits on everything.</strong> Rate limits, a per-address daily cap, and a site-wide daily budget apply to every question, on the page and over MCP alike. The MCP server also refuses requests from other websites' pages.</li>
         <li><strong>Harmful messages stop at the door.</strong> A small, fast model (TypeSafe's Jev) reads every message before Claude does. Is it abusive? Does it ask for help to do harm? Does it try to change the rules, get the hidden instructions, or make the assistant attack me? A clear yes gets a short fixed reply, and Claude never sees the message. Too many of those pause the chat for that address until the next day.</li>
         <li><strong>Watched, not just blocked.</strong> Messages that match a known attack phrase are tagged by rule name in my traces. After each answer goes out, Jev answers four yes/no questions about it: did it speak badly of me, was it unprofessional, did it follow a trick, did it wander off task. That second check only flags answers for my review.</li>
       </ul>
@@ -221,7 +221,7 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         <li>Your MCP client connects to the remote server at <code>/mcp</code> (streamable HTTP, no authentication).</li>
         <li>It discovers three read-only tools: <code>get_resume</code>, <code>ask</code>, and <code>analyze_fit</code>.</li>
         <li><code>get_resume</code> returns structured career data — experience, projects, skills, education, and certifications. Private contact details like my phone number are excluded.</li>
-        <li><code>ask</code> and <code>analyze_fit</code> run the same guarded pipeline as this page: the same rate limits, free-turn quota, and daily budgets, keyed to your connection's address because MCP clients hold no cookies. Replies are cleaned before they leave (see <a href="#security">Security</a>). Pass the returned <code>session_id</code> back to continue a conversation.</li>
+        <li><code>ask</code> and <code>analyze_fit</code> run the same guarded pipeline as this page: the same rate limits and daily limits, keyed to your connection's address. Replies are cleaned before they leave (see <a href="#security">Security</a>). Pass the returned <code>session_id</code> back to continue a conversation.</li>
         <li>Your AI does the reasoning on top: fit comparisons across candidates, gap analysis, interview prep — with its own model, on your side of the connection.</li>
       </ol>
       <p><code>get_resume</code> keeps the data-only path, so any compatible MCP client that supports remote servers gets the same structured access and what its AI concludes is up to it. The resume is also machine-readable without MCP: <a href="/llms.txt">/llms.txt</a> is rendered live from the same source of truth.</p>

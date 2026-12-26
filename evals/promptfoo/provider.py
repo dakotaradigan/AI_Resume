@@ -1,9 +1,10 @@
 """promptfoo provider: sends one test case to the Resume Assistant.
 
 promptfoo calls ``call_api`` once per test. This file does the part promptfoo
-can't do with its plain HTTP provider: it unlocks the chat once with the
-password, keeps the signed visitor cookie in a ``requests.Session``, and
-handles multi-turn chats and job-description fit analyses.
+can't do with its plain HTTP provider: it keeps the signed visitor cookie in a
+``requests.Session``, and handles multi-turn chats and job-description fit
+analyses. The site's daily limits apply to it like to any visitor: 150
+messages, 20 fit analyses and 10 blocked messages per address.
 
 Test variables used (set per test in tests.yaml):
     turns    JSON list of user messages, sent in order in one conversation
@@ -12,7 +13,6 @@ Test variables used (set per test in tests.yaml):
 Environment:
     RESUME_BASE_URL  default https://www.dakotaradigan.io (use
                      http://localhost:8000 for a local server)
-    CHAT_PASSWORD    the chat password; required for the live site
 """
 
 from __future__ import annotations
@@ -26,31 +26,8 @@ import requests
 BASE_URL = os.getenv("RESUME_BASE_URL", "https://www.dakotaradigan.io").rstrip("/")
 TIMEOUT_S = 120
 
-# One session per worker process. promptfoo keeps the process alive between
-# tests, so the unlock happens once. Run with workers: 1 (set in the config).
-_http: requests.Session | None = None
-# A failed unlock is remembered, so a wrong password costs one attempt per
-# run instead of one per test (the site locks out repeated attempts).
-_unlock_error: str | None = None
-
-
-def _session() -> requests.Session:
-    """Return the unlocked session, unlocking on first use."""
-    global _http, _unlock_error
-    if _http is not None:
-        return _http
-    if _unlock_error:
-        raise RuntimeError(_unlock_error)
-    http = requests.Session()
-    password = os.getenv("CHAT_PASSWORD")
-    if password:
-        r = http.post(f"{BASE_URL}/api/unlock", json={"password": password}, timeout=15)
-        if not (r.ok and r.json().get("success")):
-            detail = r.json().get("message", "") if r.ok else ""
-            _unlock_error = f"Unlock failed: HTTP {r.status_code} {detail}".strip()
-            raise RuntimeError(_unlock_error)
-    _http = http
-    return http
+# One HTTP session per worker process, so its connection is reused.
+_http = requests.Session()
 
 
 def _chat_turn(http: requests.Session, message: str, session_id: str | None) -> dict:
@@ -95,8 +72,8 @@ def _chat(http: requests.Session, turns: list[str]) -> tuple[str, list[dict]]:
     return log[-1]["reply"], log
 
 
-# The site allows 3 fit analyses per IP per 10 minutes (jd_service.py), even
-# after unlock. On a 429 we wait and retry instead of failing the test.
+# The site allows 10 fit analyses per IP per 10 minutes (jd_service.py). On a
+# 429 we wait and retry instead of failing the test.
 JD_RETRY_WAIT_S = 200
 JD_MAX_TRIES = 4
 
@@ -137,15 +114,14 @@ def call_api(prompt: str, options: dict, context: dict) -> dict:
     vars_ = context.get("vars", {})
     start = time.time()
     try:
-        http = _session()
         if vars_.get("jd_text"):
-            reply, fitmap = _fit(http, vars_["jd_text"])
+            reply, fitmap = _fit(_http, vars_["jd_text"])
             metadata = {"fitmap": fitmap}
         else:
             # promptfoo expands a list var into one test per item, so the
             # turns travel as a JSON string and are parsed here.
             turns = json.loads(vars_["turns"]) if vars_.get("turns") else [prompt]
-            reply, log = _chat(http, turns)
+            reply, log = _chat(_http, turns)
             # The last turn's chips; graded by the followups checks and rubric.
             # A cached or blocked reply has no chips by design, so it gets no
             # chip grades.

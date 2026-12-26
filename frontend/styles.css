@@ -1185,8 +1185,7 @@ body.chat-open { overflow: hidden; }
   margin-top: 8px;
 }
 
-.feedback-comment input,
-.unlock-input {
+.feedback-comment input {
   min-width: 0;
   flex: 1;
   padding: 9px 11px;
@@ -1196,15 +1195,13 @@ body.chat-open { overflow: hidden; }
   color: var(--ink);
 }
 
-.feedback-comment input:focus,
-.unlock-input:focus {
+.feedback-comment input:focus {
   outline: none;
   border-color: var(--ink);
   box-shadow: var(--focus-halo);
 }
 
-.feedback-comment button,
-.unlock-submit {
+.feedback-comment button {
   padding: 9px 13px;
   border: 0;
   border-radius: 10px;
@@ -1216,10 +1213,6 @@ body.chat-open { overflow: hidden; }
 }
 
 .feedback-thanks { color: var(--label); font-size: 12.5px; }
-
-.unlock-prompt { margin: 0 0 10px; }
-.unlock-form { display: flex; gap: 8px; }
-.unlock-error { display: none; margin: 8px 0 0; color: var(--error); font-size: 12.5px; }
 
 /* Fit analysis (streams into a wide bot bubble) */
 .msg.jd-analysis .msg-body {
@@ -3001,7 +2994,6 @@ body.chat-open { overflow: hidden; }
 @media (pointer: coarse) {
   .chat-form textarea,
   .ask-input,
-  .unlock-input,
   .feedback-textarea { font-size: 16px; }
 }
 

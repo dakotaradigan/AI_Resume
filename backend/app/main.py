@@ -22,7 +22,7 @@ from app.mcp_telemetry import McpTelemetryMiddleware
 from app.middleware import install_middleware
 from app.request_context import RequestContextMiddleware
 from app.retrieval import initialize_rag
-from app.routes import admin, chat, feedback, fit_graph, health, jd_match, resume, unlock
+from app.routes import admin, chat, feedback, fit_graph, health, jd_match, resume
 from app.session_store import get_session_store
 from app.telemetry import FASTAPI_TELEMETRY, configure_tracing, flush_tracing
 
@@ -91,8 +91,8 @@ def _log_startup_warnings(settings: Settings) -> None:
     if settings.session_hash_secret_generated and settings.environment == "production":
         logger.warning(
             "SESSION_HASH_SECRET is unset: visitor cookies are signed with a "
-            "per-process secret, so every restart or second instance resets "
-            "quotas and unlocks and breaks analytics-id correlation. Set a "
+            "per-process secret, so every restart or second instance ends "
+            "open conversations and breaks analytics-id correlation. Set a "
             "stable value."
         )
 
@@ -197,7 +197,6 @@ def build_app() -> FastAPI:
     app.include_router(jd_match.router)
     app.include_router(fit_graph.router)
     app.include_router(resume.router)
-    app.include_router(unlock.router)
     app.include_router(feedback.router)
 
     # MCP endpoint (streamable HTTP), registered before the "/" static

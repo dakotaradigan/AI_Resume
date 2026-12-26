@@ -1196,8 +1196,8 @@ function extractQueryTopic(message) {
 
 /**
  * POST to an SSE endpoint and dispatch parsed events to handlers.
- * Returns {ok:false, res} for non-2xx responses (callers reuse the existing
- * 403/unlock and error branches); {ok:true} after the stream ends.
+ * Returns {ok:false, res} for non-2xx responses (callers show the error's
+ * detail); {ok:true} after the stream ends.
  * Aborting `signal` (the Stop button) rejects with an AbortError and closes
  * the connection, which cancels the answer on the server.
  */
@@ -1235,8 +1235,8 @@ async function postWithRestartRetry(url, body, signal) {
       signal,
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // Explicit for clarity (it's the default): quota/unlock ride the HttpOnly
-      // visitor cookie; session_id in the body is history-only.
+      // Explicit for clarity (it's the default): the HttpOnly visitor cookie
+      // must ride along, or the conversation has no memory.
       credentials: "same-origin",
       body: JSON.stringify(body),
     });
@@ -1451,7 +1451,7 @@ function createPacedReveal(render, getHost = () => null) {
       schedule();
       return done;
     },
-    /** Stop drawing (errors, the unlock wall); resolves any waiting finish. */
+    /** Stop drawing (errors); resolves any waiting finish. */
     cancel() {
       if (frame) cancelAnimationFrame(frame);
       clearTimeout(settleTimer);
@@ -1656,141 +1656,36 @@ function getContactEmail() {
   return contactEmail;
 }
 
-/**
- * Build the follow-up chip row for a completed answer. When the reply consumed
- * the last free exchange, question chips would only lead to the unlock wall,
- * so conversion chips are shown instead.
- */
+/** Build the follow-up chip row for a completed answer. */
 function renderFollowups(data) {
-  const quotaExhausted = data.quota_remaining === 0;
-  let chips;
-  if (quotaExhausted) {
-    chips = [
-      {
-        label: "Run a fit analysis for your role",
-        action: () => {
-          // JD analyses draw from their own budget, so this works even
-          // when the chat quota is exhausted — paste the JD right here.
-          setComposerMode("fit");
-          chatInput.focus({ preventScroll: true });
-        },
-      },
-      {
-        label: "Email Dakota",
-        action: () => {
-          const subject = encodeURIComponent("Reaching out from your resume site");
-          window.location.href = `mailto:${getContactEmail()}?subject=${subject}`;
-        },
-      },
-      {
-        label: "See full resume",
-        action: () => openResumeDrawer(),
-      },
-    ];
-  } else {
-    const questions = safeArray(data.followups)
-      .map((q) => String(q || "").trim())
-      .filter(Boolean)
-      .slice(0, 3);
-    if (!questions.length) return null;
-    chips = questions.map((q) => ({
-      label: q.length > 60 ? `${q.slice(0, 59)}…` : q,
-      action: () => sendMessage(q),
-    }));
-  }
+  const questions = safeArray(data.followups)
+    .map((q) => String(q || "").trim())
+    .filter(Boolean)
+    .slice(0, 3);
+  if (!questions.length) return null;
 
   const chipsRow = el(
     "div",
     { class: "chips" },
-    chips.map((chip) => {
-      const btn = el("button", { class: "chip", type: "button", text: chip.label });
-      btn.addEventListener("click", chip.action);
+    questions.map((q) => {
+      const label = q.length > 60 ? `${q.slice(0, 59)}…` : q;
+      const btn = el("button", { class: "chip", type: "button", text: label });
+      btn.addEventListener("click", () => sendMessage(q));
       return btn;
     })
   );
   return el("div", { class: "msg-followups" }, [
-    el("span", {
-      class: "answer-citations-label",
-      text: quotaExhausted ? "Continue" : "Keep exploring",
-    }),
+    el("span", { class: "answer-citations-label", text: "Keep exploring" }),
     chipsRow,
   ]);
 }
 
-/** Free-limit wall: password unlock plus retry of the blocked message. */
-function renderUnlockForm(thinkingEl, detail, message, onUnlocked) {
-  const body = thinkingEl.querySelector(".msg-body");
-  if (!body) return;
-  thinkingEl.classList.remove("is-thinking");
-  body.replaceChildren();
-
-  const prompt = el("p", { class: "unlock-prompt", text: detail || "You've hit the free chat limit." });
-  const passwordInput = el("input", {
-    type: "text",
-    class: "unlock-input",
-    placeholder: "Enter password",
-    autocomplete: "off",
-    "aria-label": "Chat unlock password",
-  });
-  const submitBtn = el("button", { type: "submit", class: "unlock-submit", text: "Unlock" });
-  const unlockForm = el("form", { class: "unlock-form" }, [passwordInput, submitBtn]);
-  const errorEl = el("p", { class: "unlock-error" });
-
-  body.append(prompt, unlockForm, errorEl);
-  passwordInput.focus();
-
-  unlockForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const password = passwordInput.value.trim();
-
-    if (!password) {
-      errorEl.textContent = "Please enter a password.";
-      errorEl.style.display = "block";
-      return;
-    }
-
-    try {
-      submitBtn.disabled = true;
-      const unlockRes = await fetch("/api/unlock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
-        body: JSON.stringify({ password, session_id: sessionId }),
-      });
-
-      const unlockData = await unlockRes.json();
-
-      if (unlockData.success) {
-        thinkingEl.remove();
-        if (onUnlocked) {
-          onUnlocked();
-          return;
-        }
-        autoScrollEnabled = true;
-        requestScrollToBottom();
-        setTimeout(() => sendMessage(message, { isRetry: true }), 0);
-        return;
-      }
-      errorEl.textContent = unlockData.message || "Incorrect password.";
-      errorEl.style.display = "block";
-      passwordInput.focus();
-    } catch (unlockErr) {
-      errorEl.textContent = "Failed to unlock. Please try again.";
-      errorEl.style.display = "block";
-      console.error(unlockErr);
-      passwordInput.focus();
-    } finally {
-      submitBtn.disabled = false;
-    }
-  });
-}
-
-async function sendMessage(message, { isRetry = false } = {}) {
+async function sendMessage(message) {
   if (isSending()) return;
   setComposerMode("chat");
   removeSuggestions();
   removePreviousFollowups();
-  const questionEl = isRetry ? null : addMessage(message, "user");
+  const questionEl = addMessage(message, "user");
   const thinkingEl = addMessage("Thinking...", "bot");
   const thinkingBody = thinkingEl.querySelector(".msg-body");
   thinkingEl.classList.add("is-thinking");
@@ -1809,9 +1704,6 @@ async function sendMessage(message, { isRetry = false } = {}) {
   let maxAnswerHeight = 0;
   let finalData = null;
   let streamError = null;
-  // Set when the free-limit unlock form takes over this bubble: the form
-  // owns focus then, and yanking it back would send the password into chat.
-  let unlockShown = false;
 
   function showFailure(detail) {
     const text = detail || "Sorry, something went wrong. Please try again.";
@@ -1929,13 +1821,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
     if (!result.ok) {
       reveal.cancel();
       const errorData = await result.res.json().catch(() => ({}));
-      if (result.res.status === 403) {
-        unlockShown = true;
-        renderUnlockForm(thinkingEl, errorData.detail, message);
-        announceStatus("Password required for more questions.");
-      } else {
-        showFailure(errorData.detail);
-      }
+      showFailure(errorData.detail);
       requestScrollToBottom();
       return;
     }
@@ -2021,7 +1907,7 @@ async function sendMessage(message, { isRetry = false } = {}) {
     endStoppableRequest(request);
     thinkingEl?.classList?.remove("is-thinking");
     setSending(false);
-    if (!unlockShown) chatInput.focus({ preventScroll: true });
+    chatInput.focus({ preventScroll: true });
   }
 }
 
@@ -2577,7 +2463,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   removePreviousFollowups();
   setFileStatus("");
   if (mode === "analysis") jdLastText = jdText;
-  let unlockShown = false;
   let analysisDone = false;
 
   // The analysis streams into a regular bot message so the whole flow
@@ -2618,6 +2503,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
 
   function showFailure(detail) {
     const text = detail || "Something went wrong. Please try again.";
+    steps.collapse("Not finished", null);  // or the orb keeps spinning
     streamHost.append(el("p", { class: "jd-error", text }));
     announceStatus(text);
   }
@@ -2697,17 +2583,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
         const errorData = await result.res.json().catch(() => ({}));
         detail = errorData.detail;
       }
-      steps.flush();
-      // Free-limit wall: show the actual password form right here instead
-      // of a dead-end message, and retry this analysis once unlocked.
-      if (result.res && result.res.status === 403) {
-        const host = el("div", { class: "jd-unlock" }, [el("div", { class: "msg-body" })]);
-        streamHost.append(host);
-        unlockShown = true;
-        renderUnlockForm(host, detail, null, () => sendJDMatch(jdText, { mode }));
-        announceStatus("Password required for another analysis.");
-        return;
-      }
       showFailure(detail);
       return;
     }
@@ -2752,7 +2627,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       return;
     }
     console.error(err);
-    steps.flush();
     showFailure();
   } finally {
     graphCard?.settle();
@@ -2766,7 +2640,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       if (chatInput.value.trim() === jdText) chatInput.value = "";
       setComposerMode("chat");
     }
-    if (!unlockShown) chatInput.focus({ preventScroll: true });
+    chatInput.focus({ preventScroll: true });
   }
 }
 
@@ -2809,7 +2683,7 @@ function renderJDInterstitial(text) {
       })
     );
   }
-  // The interstitial consumes no quota and sends nothing until a choice is made.
+  // The interstitial sends nothing until a choice is made.
   requestScrollToBottom();
 }
 

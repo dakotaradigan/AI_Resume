@@ -22,8 +22,8 @@ from compare_labels import SKIP_MARKERS, check_name, load_rows  # noqa: E402
 
 def _short_error(error: object) -> str:
     """First line of a provider error, cut short. Provider errors come from
-    the HTTP client or the unlock step (status codes, URLs), never from a
-    reply, so they are safe to show."""
+    the HTTP client (status codes, URLs), never from a reply, so they are safe
+    to show."""
     text = str(error or "unknown error").strip().splitlines()[0]
     return text[:160] + ("..." if len(text) > 160 else "")
 

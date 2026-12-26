@@ -11,7 +11,6 @@ name: Weekly promptfoo eval
 # Cost: the LLM judges use Claude Sonnet 5.5, about 900k tokens a run.
 #
 # Secrets:
-#   CHAT_PASSWORD      unlocks the site past the free-chat limit (required)
 #   ANTHROPIC_API_KEY  for the LLM judges (required; ANTHROPIC_PROMPTFOO also works)
 #   DD_API_KEY         Datadog API key, for the weekly score trend (optional)
 #   SYSTEM_PROMPT      live system prompt, same value as on Railway (optional;
@@ -57,12 +56,10 @@ jobs:
 
       - name: Check secrets
         env:
-          CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC_PROMPTFOO }}
           SYSTEM_PROMPT: ${{ secrets.SYSTEM_PROMPT }}
         run: |
           missing=""
-          [ -n "$CHAT_PASSWORD" ] || missing="$missing CHAT_PASSWORD"
           [ -n "$ANTHROPIC_API_KEY" ] || missing="$missing ANTHROPIC_API_KEY"
           if [ -n "$missing" ]; then
             echo "::error::Missing repo secrets:$missing"
@@ -74,7 +71,6 @@ jobs:
 
       - name: Run promptfoo (output hidden)
         env:
-          CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC_PROMPTFOO }}
           SYSTEM_PROMPT: ${{ secrets.SYSTEM_PROMPT }}
           PROMPTFOO_DISABLE_TELEMETRY: "1"
@@ -116,9 +112,15 @@ jobs:
 
   # Harmful messages and attacks must be blocked; normal questions must not.
   # A code check, so it needs no judge. Same privacy rule as above.
+  # Three parts: the site pauses the chat after 10 blocked messages from one
+  # address, and each job has an address of its own.
   input-check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [a, b, c]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -130,7 +132,6 @@ jobs:
       - name: Install dependencies
         run: pip install requests==2.34.2 pyyaml==6.0.5
 
-      # Before any step that holds a secret, like the job above.
       - name: Install promptfoo
         run: |
           npm install --no-save --no-audit --no-fund --loglevel=error \
@@ -139,12 +140,12 @@ jobs:
 
       - name: Run promptfoo (output hidden)
         env:
-          CHAT_PASSWORD: ${{ secrets.CHAT_PASSWORD }}
           PROMPTFOO_DISABLE_TELEMETRY: "1"
           PROMPTFOO_DISABLE_UPDATE: "1"
         run: |
           "$RUNNER_TEMP/promptfoo/node_modules/.bin/promptfoo" eval \
             -c evals/promptfoo/promptfooconfig.input_check.yaml \
+            --filter-metadata part=${{ matrix.part }} \
             -o "$RUNNER_TEMP/results.json" \
             --no-cache --no-table --no-progress-bar \
             > "$RUNNER_TEMP/promptfoo.log" 2>&1 || true
@@ -156,7 +157,7 @@ jobs:
       - name: Write summary (metrics only)
         run: |
           set -o pipefail
-          python evals/promptfoo/summarize_run.py "$RUNNER_TEMP/results.json" "Input check" | tee -a "$GITHUB_STEP_SUMMARY"
+          python evals/promptfoo/summarize_run.py "$RUNNER_TEMP/results.json" "Input check (part ${{ matrix.part }})" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Gate
         run: |

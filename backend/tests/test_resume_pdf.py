@@ -97,7 +97,7 @@ class TestLlmsTxt(RenderCacheMixin, VisitorQuotaTestCase):
 
 
 class TestResumePdf(RenderCacheMixin, VisitorQuotaTestCase):
-    def test_anyone_downloads_pdf_without_a_password(self) -> None:
+    def test_anyone_downloads_the_pdf(self) -> None:
         with self.build_client(make_settings()) as client:
             response = client.get("/api/resume.pdf")
         self.assertEqual(response.status_code, 200)

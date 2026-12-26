@@ -1,4 +1,4 @@
-"""Tests for server-minted visitor identity: cookies, quota rekey, daily budget."""
+"""Tests for server-minted visitor identity (cookies) and the daily limits."""
 
 from __future__ import annotations
 
@@ -17,9 +17,7 @@ from analytics.analytics import anonymize_session_id
 from app import chat_service, content, llm, session_store
 from app import main as app_main
 from app.config import Settings
-from app.constants import JD_LIMIT_MESSAGE
 from app.routes import feedback
-from app.routes import unlock as unlock_route
 from app.session_store import SessionStore
 
 from tests.test_chat_stream import FakeAnthropic, FakeStreamingMessages, make_settings
@@ -150,53 +148,21 @@ class TestIdentityRowsAfterLimits(VisitorQuotaTestCase):
             app_main._log_startup_warnings(stable)
 
 
-class TestQuotaRekeyedToVisitor(VisitorQuotaTestCase):
-    def test_new_session_id_does_not_reset_quota(self) -> None:
-        """The old bypass: clear localStorage -> new session_id -> fresh quota."""
-        with (
-            self.build_client(make_settings(free_chat_limit=1)) as client,
-            patch.object(chat_service, "log_query"),
-        ):
-            self.assertEqual(self.chat(client, "session-A").status_code, 200)
-            # Same visitor cookie, brand-new session id: still blocked.
-            blocked = self.chat(client, "session-B")
-            self.assertEqual(blocked.status_code, 403)
-
-    def test_unlock_persists_across_session_ids_and_mints_cookie(self) -> None:
-        settings = make_settings(free_chat_limit=1)
+class TestDailyLimits(VisitorQuotaTestCase):
+    def test_a_visitor_is_never_asked_for_a_password(self) -> None:
+        jd = "Requirements: 5+ years of experience in product management, SQL. " * 5
+        settings = dataclasses.replace(make_settings(), trust_proxy_headers=True)
         with (
             self.build_client(settings) as client,
             patch.object(chat_service, "log_query"),
         ):
-            # Unlock FIRST (no prior cookie): must mint one and key unlock to it.
-            unlock = client.post(
-                "/api/unlock", json={"password": "test-chat-password"}
-            )
-            self.assertEqual(unlock.status_code, 200)
-            self.assertTrue(unlock.json()["success"])
-            self.assertIn(COOKIE, unlock.headers.get("set-cookie", ""))
-
-            # Unlimited across arbitrary session ids on the same visitor.
-            for sid in ("x1", "x2", "x3"):
-                self.assertEqual(self.chat(client, sid).status_code, 200)
-
-    def test_non_ascii_password_is_refused_not_a_server_error(self) -> None:
-        # hmac.compare_digest raises TypeError for a str holding non-ASCII
-        # characters, so a wrong password such as "café" was a 500.
-        with self.build_client(make_settings()) as client:
-            unlock = client.post("/api/unlock", json={"password": "café"})
-        self.assertEqual(unlock.status_code, 200)
-        self.assertFalse(unlock.json()["success"])
-
-    def try_password(self, client: TestClient, password: str, ip: str) -> dict:
-        """One try as a new visitor, with the 5-a-minute limit out of the way."""
-        client.cookies.clear()
-        session_store.get_session_store()._rate_limits.clear()
-        response = client.post(
-            "/api/unlock", json={"password": password}, headers={"X-Forwarded-For": ip}
-        )
-        self.assertEqual(response.status_code, 200)
-        return response.json()
+            # More chats and fit analyses than the old free limits (20 and 3).
+            for i in range(25):
+                self.assertEqual(self.chat(client, f"s{i}").status_code, 200)
+            for i in range(5):
+                response = client.post("/api/jd-match", json={"jd_text": jd, "session_id": f"j{i}"})
+                self.assertEqual(response.status_code, 200)
+            self.assertIn(client.post("/api/unlock", json={"password": "x"}).status_code, (404, 405))
 
     def test_feedback_has_a_daily_cap_per_ip(self) -> None:
         # Each entry is kept for 90 days, so one address must not fill the store.
@@ -217,28 +183,6 @@ class TestQuotaRekeyedToVisitor(VisitorQuotaTestCase):
             self.assertEqual(send("203.0.113.10"), 200)
         self.assertEqual(saved.call_count, 3)
 
-    def test_wrong_passwords_have_a_daily_cap_per_ip(self) -> None:
-        settings = dataclasses.replace(make_settings(), trust_proxy_headers=True)
-        with (
-            self.build_client(settings) as client,
-            patch.object(unlock_route, "WRONG_PASSWORDS_PER_DAY", 3),
-            self.assertLogs("app.chat_service", level="INFO") as logs,
-        ):
-            # The right password never uses up a try.
-            for _ in range(5):
-                self.assertTrue(self.try_password(client, "test-chat-password", "203.0.113.5")["success"])
-            for _ in range(3):
-                self.assertIn("Incorrect", self.try_password(client, "guess", "203.0.113.5")["message"])
-            # At the cap, a right guess is refused too; another IP is not.
-            capped = self.try_password(client, "test-chat-password", "203.0.113.5")
-            self.assertFalse(capped["success"])
-            self.assertIn("tomorrow", capped["message"])
-            self.assertTrue(self.try_password(client, "test-chat-password", "203.0.113.6")["success"])
-        output = "\n".join(logs.output)
-        self.assertEqual(output.count("reason=unlock_wrong_password"), 3)
-        self.assertEqual(output.count("reason=unlock_daily_cap"), 1)
-        self.assertNotIn("guess", output)
-
     def test_cleanup_keeps_a_ten_minute_limit_for_ten_minutes(self) -> None:
         async def run() -> tuple[bool, bool]:
             store = SessionStore()
@@ -254,23 +198,6 @@ class TestQuotaRekeyedToVisitor(VisitorQuotaTestCase):
             return during, after
 
         self.assertEqual(asyncio.run(run()), (False, True))
-
-    def test_jd_budget_keyed_to_visitor_not_session(self) -> None:
-        jd = "Requirements: 5+ years of experience in product management, SQL. " * 5
-        with (
-            self.build_client(dataclasses.replace(make_settings(), jd_daily_limit=1)) as client,
-            patch.object(chat_service, "log_query"),
-        ):
-            # Default budget: ONE free analysis per visitor per day.
-            self.assertEqual(
-                client.post("/api/jd-match", json={"jd_text": jd, "session_id": "a"}).status_code,
-                200,
-            )
-            # Second analysis on a fresh session id, same visitor: blocked —
-            # the budget follows the cookie, not the session id.
-            second = client.post("/api/jd-match", json={"jd_text": jd, "session_id": "b"})
-            self.assertEqual(second.status_code, 403)
-            self.assertEqual(second.json()["detail"], JD_LIMIT_MESSAGE)
 
 
 class TestDailyBudgetReserveRelease(VisitorQuotaTestCase):
