@@ -114,8 +114,9 @@ function glance([column, row], milliseconds) {
 
 // ===== The ask box =====
 // The box offers one question after another. A press on Ask with nothing typed
-// sends the one on show (data-example; see the ask boxes in ../app.js). They
-// are the saved starter questions, so the answer comes at once.
+// sends the one on show (data-example; see the ask boxes in ../app.js). These,
+// and the one each other page offers (data-ask-example in ../index.html), are in
+// STARTER_QUESTIONS in backend/app/chat_service.py, so a saved answer comes at once.
 const EXAMPLES = [
   "What's Dakota's background?",
   "Tell me about Dakota's AI projects",

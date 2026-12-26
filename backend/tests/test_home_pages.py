@@ -9,6 +9,8 @@ import re
 import unittest
 from pathlib import Path
 
+from app.chat_service import STARTER_QUESTIONS, starter_cache_key
+
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
 STRONG = 3
@@ -63,6 +65,16 @@ class TestFitLines(unittest.TestCase):
                 need = next((n for n in sample if phrase.lower() in n["text"].lower()), None)
                 self.assertIsNotNone(need, "no such requirement in sample-fitmap.json")
                 self.assertIn(STRONG, need["links"].values())
+
+
+class TestAskBoxes(unittest.TestCase):
+    def test_every_example_has_a_saved_answer(self) -> None:
+        on_landing = re.findall(r'"([^"]+)"', block(read("home/landing.js"), "EXAMPLES"))
+        on_pages = re.findall(r'data-ask-example="([^"]+)"', read("index.html"))
+        self.assertTrue(on_landing and on_pages)
+        for question in on_landing + on_pages:
+            with self.subTest(question=question):
+                self.assertIn(starter_cache_key(question), STARTER_QUESTIONS)
 
 
 class TestHeadline(unittest.TestCase):
