@@ -1,0 +1,421 @@
+/* Resume guide prototype: the poster site, with a navigation agent. Plain script, no build step. */
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),touchy=matchMedia('(hover: none)'),fine=matchMedia('(hover: hover) and (pointer: fine)');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ---- icons ---- */
+const IC={right:'M5 12h14M13 6l6 6-6 6',left:'M19 12H5M11 6l-6 6 6 6',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',x:'M5 5l14 14M19 5L5 19',play:'M8 5l11 7-11 7z',pause:'M9 5v14M15 5v14'};
+const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
+for(const n of $$('[data-ic]'))n.innerHTML=icon(n.dataset.ic);
+
+/* ---- content: the same facts as the live resume ---- */
+const YEARS=[
+ {y:'2026',w:'Applied AI strategy',r:'Vice President, Senior Product Manager, Applied AI Strategy',d:'Sep 2026 to present',big:'2 agents',l:'in production: one for benchmark research, one for RFPs.',a:'Owns the Product AI roadmap.'},
+ {y:'2025',w:'Senior product manager',r:'Vice President, Senior Product Manager',d:'Jan 2025 to Sep 2026',big:'$2B+',l:'pipeline from one integration. $56M in AUM at launch, $110M now.',a:'Took a new solution from 0 to about $100M AUM in 12 months.'},
+ {y:'2023',w:'Product manager',r:'Vice President, Product Manager',d:'Jan 2023 to Jan 2025',big:'2,500+',l:'operational hours saved a year. Won the firm-wide Commitment to Excellence award.',a:'Technical expert on $200M+ in enterprise deals.'},
+ {y:'2020',w:'The move into product',r:'Product Management Associate',d:'Dec 2020 to Jan 2023',big:'$100M+',l:'in new AUM, from 18 benchmark strategies launched in 9 months.',a:'The turning point. Built a first product end to end during the MBA.'},
+ {y:'2019',w:'Account onboarding manager',r:'Manager, Account Onboarding',d:'Jul 2019 to Dec 2020',big:'$493M',l:'in assets onboarded across 1,200 accounts, leading a team of 11.',a:'Helped design and test two internal workflow tools.'},
+ {y:'2018',w:'First role at Parametric',r:'Associate, Oversight Management, then Account Onboarding',d:'Jan 2018 to Jul 2019',big:'',l:'The first role at Parametric: oversight management, then account onboarding.',a:''},
+ {y:'2016',w:'Merrill Lynch',r:'Summer intern, then Client Associate',d:'Jun 2016 to Jun 2017',c:'Merrill Lynch',big:'',l:'Client service at Merrill Lynch, while finishing a finance degree at Seattle University.',a:''}];
+const PROJ=[
+ {n:'OfferBirds',d:'Gives every candidate a hosted AI agent that recruiters, and their own AI tools, can question.',f:[['Status','Live in prelaunch'],['Tests','500+ automated'],['Isolation','Proven by cross-tenant leak tests']],q:'What is OfferBirds?',l:['offerbirds.com','https://offerbirds.com']},
+ {n:'This resume',d:'A resume that answers questions, checks a role for fit, and serves the same data to your own agent.',f:[['Models','Claude, routed by Jev'],['Search','Keywords and meaning together'],['For agents','An MCP server with three tools']],q:'How was this site built?',l:['How it works','/how-it-works.html']},
+ {n:'Nearby3D',d:'Turns map outlines into small clay-style 3D models that you can spin and download.',f:[['Licence','MIT, open source'],['Runtime dependencies','None'],['Exports','GLB files']],q:'What is Nearby3D?',l:['GitHub','https://github.com/dakotaradigan/Nearby3D']}];
+const LAY=[['Question','A team asks which benchmark fits a client.'],['Plan','The agent plans its own research.'],['Tools','It calls its own tools to do that research.'],['RAG','It retrieves what it needs before it answers.'],['Evals','Evals check the quality of its answers.'],['Answer','An answer in seconds, not hours or days.']];
+const CV=[
+ ['Vice President, Senior Product Manager, Applied AI Strategy','Sep 2026 to present',['Owns the Product AI roadmap and presents it to governance committees.','Built the benchmark research agent and the RFP agent. Both are in production.','Leads evaluation-driven development with human-graded, calibrated LLM-as-judge evals.']],
+ ['Vice President, Senior Product Manager','Jan 2025 to Sep 2026',['Led an integration with a major financial institution: $56M in initial AUM, since grown to $110M, and a $2B+ pipeline.','Launched a new investment solution from 0 to 1, to about $100M AUM within 12 months.','Appointed firm-wide AI Champion. Led an 8-person Product task force.']],
+ ['Vice President, Product Manager','Jan 2023 to Jan 2025',['Won the firm-wide Commitment to Excellence award for work that saved 2,500+ operational hours a year.','Technical expert on $200M+ in enterprise deals.','Built SQL product analytics that raised feature use by 20%.']],
+ ['Product Management Associate','Dec 2020 to Jan 2023',['Launched 18 benchmark strategies in 9 months, driving $100M+ in new AUM.']],
+ ['Manager, Account Onboarding','Jul 2019 to Dec 2020',['Led a team of 11 that onboarded $493M in assets across 1,200 accounts.']]];
+/* prewritten replies, all from data/resume.json */
+const A=[
+[/bring|strength/i,"Four things. Applied AI strategy: Dakota owns the Product AI roadmap. Product leadership: find the problem, define the product, align people, and ship. Technical building: Python, RAG, agents, MCP and production AI systems. Financial services: deep experience across investing, technology and complex enterprise environments."],
+[/map my|own role|upload|\bjd\b|job description/i,"On the live site, you upload or paste a job description. You get a fit graph you can share, a heat map, and a written analysis with strengths, honest gaps and interview questions. This prototype has no upload."],
+[/reach|contact|email|hire/i,"Email is the fastest way. The address is on the Contact page, next to LinkedIn and GitHub. Dakota is based in Seattle, Washington."],
+[/background|\bwho\b|experience|career|senior/i,"Dakota started on the client service side of finance, then built a product end to end for the first time during an MBA. That led to SQL reporting, then Python, then production AI systems. Today: Vice President, Senior Product Manager, Applied AI Strategy at Parametric, part of Morgan Stanley Investment Management, in Seattle."],
+[/this agent|the agent|benchmark agent|benchmark research|how does the bench/i,"It finds the right benchmark for a new client. The agent has its own tools and plans its calls across a vector database, business rules and internal data. It replaced about 2,500 client emails a year, each taking hours or days, with answers in seconds."],
+[/rfp|questionnaire/i,"An orchestrator that completes RFPs and due diligence questionnaires. It coordinates tools, memory, reusable skills and a context layer. It retrieves from approved content, runs quality checks, and sends the result to an expert for review. It is in production."],
+[/offerbirds/i,"OfferBirds gives every candidate a hosted AI agent at their own handle. Recruiters, and their own AI tools, can question it directly, run a job description against it, or connect over MCP. It is live in prelaunch at offerbirds.com."],
+[/nearby/i,"Nearby3D is an open-source JavaScript package. It turns mapped buildings, parks and water into small clay-style 3D models. You can spin them in the browser and download them as GLB files."],
+[/built|this site|stack/i,"FastAPI and Python on the back end, Claude for the answers, Jev for routing, and Qdrant for hybrid search. Replies stream live. An MCP server lets your own agent read the same resume."],
+[/connect|mcp|own agent/i,"Add https://www.dakotaradigan.io/mcp as a custom connector in your AI app. It is read-only and needs no sign-in. Your agent can then read the resume, ask questions, or check a role."],
+[/fit|role|platform/i,"For the sample AI platform role, the strongest evidence is the Product AI roadmap, governance work, and hands-on RAG and evals. One partial match: the post asks for a manager of five or more product managers. Dakota led a task force of 8 and an onboarding team of 11 instead."],
+[/best|next|want|looking/i,"On problems where AI changes how the product or workflow should work, not only one feature: AI-native products, building beside forward-deployed and sales teams, and AI in financial services."],
+[/project|ai|morgan|do at/i,"At work: a benchmark research agent and an RFP agent, both in production at Parametric. After hours: OfferBirds, Nearby3D and this resume. Dakota also owns the Product AI roadmap and presents it to governance committees."]];
+const MORE=['Tell me about the AI projects','What is OfferBirds?','Does Dakota fit an AI role?'];
+
+/* ================= Landing: the poster ================= */
+const poster=$('#poster'),words=$('#words'),desk=$('#desk'),probe=$('#probe'),q=$('#q'),hero=$('#hero'),mid=$('#hero .mid'),hdr=$('#top');
+/* The headline is one line of the serif. LH is its line height and DROP the gap down to the chat box (a negative drop is a gap); the stylesheet uses the same numbers. */
+const W0=62,W1=125,AX=[62,74.6,87.2,99.8,112.4,125],LH=1.2,DROP=-.2,SP=.17;
+/* each line becomes a row of letters, one box each */
+let li=0;
+const LINES=$$('.ln',words).map(el=>{const L=[];let gap=0;
+ for(const ch of el.dataset.t){if(ch===' '){const s=document.createElement('i');s.className='sp';el.append(s);gap=SP;continue}
+  const b=document.createElement('b');b.textContent=ch;b.style.setProperty('--i',li);el.append(b);L.push({el:b,ch,n:li++,a:[],w:0,cur:0,want:0,gap});gap=0}
+ return{el,L,sum:0,total:0}});
+const ALL=LINES.flatMap(l=>l.L);
+/* how wide a letter is (in em) at a point on the width axis: measured at six points, straight lines between them */
+const adv=(L,w)=>{let k=1;while(k<AX.length-1&&w>AX[k])k++;return L.a[k-1]+(L.a[k]-L.a[k-1])*(w-AX[k-1])/(AX[k]-AX[k-1])};
+const measure=()=>{AX.forEach((w,k)=>{probe.style.fontVariationSettings=`"wdth" ${w}`;for(const L of ALL){probe.textContent=L.ch;L.a[k]=probe.getBoundingClientRect().width/100}});probe.textContent=''};
+const setW=(L,w)=>{L.w=adv(L,w);if(w!==L.cur){L.cur=w;L.el.style.fontVariationSettings=`"wdth" ${w}`}};
+
+/* three ways for the words to move. This switch is for the prototype only. */
+const REST={depth:62,wave:72,roll:62,still:62};let mode='depth',F=100,scene=null,sceneWait=null;
+try{const m=localStorage.getItem('guide-motion');if(REST[m])mode=m}catch{}
+if(calm.matches){mode='still';for(const b of $$('#wsw [data-w],#wsw .sep'))b.hidden=true}
+/* 3D: the scene is a module of its own, loaded only when it is wanted. If this browser cannot draw it, the page goes back to the flat words. */
+const tok=(n,d)=>getComputedStyle(root).getPropertyValue(n).trim()||d;
+const wallEl=$('#wall'),want3d=()=>mode==='depth'&&view==='home'&&!calm.matches;
+const sizeWall=()=>{wallEl.style.height=hdr.offsetHeight+hero.offsetHeight+'px'};
+/* each key you type sends a small ring out from the ask box */
+q.addEventListener('input',()=>{if(!scene||!root.hasAttribute('data-3d'))return;const r=wallEl.getBoundingClientRect(),b=desk.getBoundingClientRect(),x=b.left+Math.min(b.width-70,34+q.value.length*9);
+ scene.drop(x-r.left-r.width/2,r.height/2-(b.top+b.height/2-r.top),4,22)});
+const sync3d=()=>{const on=want3d()&&!!scene;root.toggleAttribute('data-3d',on);if(scene){if(on){sizeWall();scene.layout()}scene.setActive(on)}
+ if(want3d()&&!scene&&!sceneWait){if(!canGL())no3d();else sceneWait=Promise.all([lib3d(),import('./scene.js')]).then(([T,m])=>{scene=m.start(T,{canvas:wallEl,letters:ALL.map(L=>L.el),lines:LINES.map(l=>l.el),paper:tok('--paper','#f2f0eb'),ink:tok('--ink','#17233f'),accent:tok('--blue','#0c3a9e')});sync3d();fitPoster();scene.hello()}).catch(no3d)}};
+/* the three.js library, version 0.170.0 (MIT licence), from a public CDN. If one address does not answer, the next one is tried. */
+
+const lib3d=()=>import('/vendor/three/three.module.min.js');
+/* ask the browser first, so that one without 3D never fetches the big file */
+const canGL=()=>{try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch{return false}};
+const no3d=e=>{if(e)console.warn('3D is not available here',e);scene=null;sceneWait=Promise.resolve();root.removeAttribute('data-3d');$('#wsw [data-w=depth]').hidden=true;if(mode==='depth'){mode='wave';fitPoster()}};
+/* which blue. Also for the prototype only. */
+const INK=()=>getComputedStyle(root).getPropertyValue('--blue').trim()||'#0c3a9e';
+const setInk=(c,save)=>{root.style.setProperty('--blue',c);if(save)try{localStorage.setItem('guide-ink',c)}catch{}for(const b of $$('#wsw [data-ink]'))b.setAttribute('aria-pressed',b.dataset.ink===c)};
+{let c='';try{c=localStorage.getItem('guide-ink')||''}catch{}setInk(/^#[0-9a-f]{6}$/i.test(c)?c:'#0c3a9e',false)}
+const fitPoster=()=>{const cw=poster.clientWidth;if(!cw)return;
+ root.style.setProperty('--hh',hdr.offsetHeight+'px');measure();
+ const rw=REST[mode],phone=cw<600,deskH=phone?52:58;
+ for(const ln of LINES){ln.sum=ln.L.reduce((s,L)=>s+adv(L,rw),0);ln.total=ln.sum+ln.L.reduce((s,L)=>s+L.gap,0)}
+ const wide=Math.max(...LINES.map(l=>l.total));
+ /* the height left for the words: the first screen, less the lines above and below */
+ const cs=getComputedStyle(hero),ms=getComputedStyle(mid),rest=[...hero.children].reduce((s,n)=>s+(n===mid?0:n.offsetHeight+parseFloat(getComputedStyle(n).marginTop)),0);
+ const free=parseFloat(cs.minHeight)-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-rest-parseFloat(ms.paddingTop)-parseFloat(ms.paddingBottom);
+ F=clamp(Math.min(cw*(phone?.97:.62)/wide,(free-deskH)/(LINES.length*LH-DROP)),36,150);
+ poster.style.setProperty('--f',F.toFixed(2)+'px');desk.style.setProperty('--h',deskH+'px');
+ desk.style.width=clamp(wide*F*.72,Math.min(cw,330),Math.min(cw,620)).toFixed(1)+'px';
+ for(const L of ALL)setW(L,rw);
+ for(const b of $$('#wsw [data-w]'))b.setAttribute('aria-pressed',b.dataset.w===mode);
+ if(scene&&root.hasAttribute('data-3d')){sizeWall();scene.layout()}};
+
+/* Wave: a slow wave runs through the letters, and the letters near your pointer or finger get wider.
+   One shift for the whole line keeps its length the same, so wide letters take their room from the others. */
+let ptx=0,pty=0,sx=0,sy=0,pull=0,pullTo=0,until=Infinity,ph=0,lastT=0;
+const stepWords=t=>{const dt=Math.min(.05,(t-lastT)/1000||0);lastT=t;
+ if(mode!=='wave'||calm.matches||document.hidden||$('dialog[open]'))return;
+ const r=words.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;
+ ph+=dt*1.15;if(t>until)pullTo=0;pull+=(pullTo-pull)*Math.min(1,dt*6);sx+=(ptx-sx)*Math.min(1,dt*13);sy+=(pty-sy)*Math.min(1,dt*13);
+ LINES.forEach((ln,k)=>{const cy=r.top+(k+.5)*LH*F;let x=r.left+(r.width-ln.total*F)/2;
+  for(const L of ln.L){x+=L.gap*F;const cx=x+L.w*F/2,dx=(cx-sx)/(F*.95),dy=(cy-sy)/(F*.9);
+   L.want=REST.wave+9*Math.sin(ph-(cx-r.left)/(F*1.5))+54*pull*Math.exp(-dx*dx-dy*dy);x+=L.w*F}
+  let lo=-70,hi=70;for(let i=0;i<16;i++){const m=(lo+hi)/2;let s=0;for(const L of ln.L)s+=adv(L,clamp(L.want+m,W0,W1));s<ln.sum?lo=m:hi=m}
+  const m=(lo+hi)/2;for(const L of ln.L)setW(L,Math.round(clamp(L.want+m,W0,W1)*4)/4)})};
+const feel=(x,y,ms)=>{if(!pull&&!pullTo){sx=x;sy=y}ptx=x;pty=y;pullTo=1;until=ms?performance.now()+ms:Infinity};
+addEventListener('pointermove',e=>{if(view!=='home'||mode!=='wave')return;const mouse=e.pointerType==='mouse';if(mouse&&!fine.matches)return;feel(e.clientX,e.clientY,mouse?0:900)},{passive:true});
+addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')until=performance.now()+700},{passive:true});
+root.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')pullTo=0});
+
+/* Roll: the letters flip over one after the other, like the cards of the Rolodex. It starts at the letter you touch. */
+const roll=(from=0)=>{if(calm.matches)return;words.classList.add('done');for(const L of ALL){L.el.classList.remove('flip');L.el.style.animationDelay=Math.abs(L.n-from)*55+'ms'}void words.offsetWidth;for(const L of ALL)L.el.classList.add('flip')};
+const calmWords=()=>{for(const L of ALL){L.el.classList.remove('flip');L.el.style.animationDelay=''}};
+setTimeout(()=>words.classList.add('done'),1600);
+setInterval(()=>{if(mode==='roll'&&view==='home'&&!document.hidden&&!$('dialog[open]')&&!root.hasAttribute('data-past'))roll(0)},5200);
+words.addEventListener('pointerover',e=>{const b=e.target.closest('b');if(mode==='roll'&&b&&e.pointerType==='mouse'&&!b.classList.contains('flip'))roll(ALL.find(L=>L.el===b).n)});
+addEventListener('pointerdown',e=>{if(view!=='home')return;const b=e.target.closest&&e.target.closest('#words b');
+ if(mode==='roll'&&b)roll(ALL.find(L=>L.el===b).n);else if(mode==='wave'&&e.pointerType!=='mouse')feel(e.clientX,e.clientY,900)},{passive:true});
+words.addEventListener('animationend',e=>{if(e.animationName==='flip')e.target.classList.remove('flip')});
+$('#wsw').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ink){setInk(b.dataset.ink,true);return}
+ mode=b.dataset.w;try{localStorage.setItem('guide-motion',mode)}catch{}
+ calmWords();pull=pullTo=0;fitPoster();sync3d();if(mode==='roll')roll(0)});
+
+/* The portrait is a small picture in the corner. It has nine poses in a 3 x 3 sheet (rows: up, level, down. columns: left, centre, right).
+   It does not follow the pointer and it never looks down at the chat box. Now and then it looks up or to the side, as a person does when they think. */
+const faceEl=$('#av i');let prow=1,pcol=1,glT=0;
+const pose=(r,c)=>{if(r===prow&&c===pcol)return;prow=r;pcol=c;faceEl.style.backgroundPosition=`${c*50}% ${r*50}%`};
+const glance=(p,ms)=>{pose(p[0],p[1]);clearTimeout(glT);glT=setTimeout(()=>pose(1,1),ms)};
+const GL=[[1,2],[0,1],[0,2],[1,0]];let gl=0;
+setInterval(()=>{if(view!=='home'||calm.matches||document.hidden||$('dialog[open]')||root.hasAttribute('data-past'))return;glance(GL[gl++%GL.length],1200)},6400);
+$('.brand').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!calm.matches)glance([0,2],900)});
+$('.brand').addEventListener('click',()=>{if(view==='home'&&!calm.matches)glance([0,1],800)});
+
+const EX=['Ask my AI anything',"What is Dakota's background?",'How does the agent work?','Is Dakota a fit for my role?'];let ex=0;
+setInterval(()=>{if(calm.matches||view!=='home'||document.activeElement===q||q.value||$('dialog[open]'))return;ex=(ex+1)%EX.length;q.placeholder=EX[ex]},3400);
+
+/* the chat box follows you down the landing page once the poster is out of view */
+if('IntersectionObserver' in self)new IntersectionObserver(([e])=>root.toggleAttribute('data-past',!e.isIntersecting&&e.boundingClientRect.top<0)).observe(desk);
+$('#cue').addEventListener('click',()=>scrollTo({top:$('#explore').getBoundingClientRect().top+scrollY,behavior:calm.matches?'auto':'smooth'}));
+
+/* ================= Career: the Rolodex ================= */
+const N=YEARS.length,TH=38,car=$('#s-career'),pin=$('#pin'),drum=$('#drum'),cyl=$('#cyl');
+let sel=0,dpos=0,dshown=NaN,pinned=false,stepPx=300,R=200,topH=60,DOCK=86;
+$('#yrs').innerHTML=YEARS.map((p,i)=>`<button type="button" data-y="${i}">${p.y}</button>`).join('');
+$('#tys').innerHTML=YEARS.map(p=>`<b>${p.y}</b>`).join('');
+const two=n=>String(n).padStart(2,'0');
+cyl.innerHTML=[-2,-1,...YEARS.keys(),N,N+1].map(k=>{const p=YEARS[k];
+ return p?`<div class="face" data-k="${k}" style="--fb:var(${k%2?'--card':'--card2'})"><b>${p.y}</b><span><i>${two(k+1)} / ${two(N)}</i><em>${p.w}</em></span></div>`:`<div class="face blank" data-k="${k}"></div>`}).join('');
+const faces=$$('.face',cyl);
+let cnt=0,quiet=0;
+const count=(n,s)=>{cancelAnimationFrame(cnt);const m=/[\d,]+/.exec(s||'');if(!m||quiet||calm.matches)return;const to=+m[0].replace(/,/g,''),t0=performance.now(),
+ step=t=>{const k=Math.min(1,(t-t0)/520),v=Math.round(to*(1-(1-k)**3));n.textContent=s.replace(m[0],m[0].includes(',')?v.toLocaleString('en-US'):v);if(k<1)cnt=requestAnimationFrame(step)};step(t0)};
+const fill=i=>{const p=YEARS[i],put=(id,v)=>{const n=$(id);n.textContent=v;n.hidden=!v};
+ put('#pk',p.d);put('#pn',p.r);put('#pc',p.c||'Parametric (Morgan Stanley)');put('#pb',p.big);count($('#pb'),p.big);put('#pd',p.l);put('#pa',p.a);
+ $$('#yrs button').forEach((b,k)=>b.setAttribute('aria-current',k===i));$('#pup').disabled=i===0;$('#pdn').disabled=i===N-1};
+const stacked=matchMedia('(max-width:900px)');
+const buildDrum=()=>{topH=$('#top').offsetHeight;car.classList.add('pinned');car.style.height='';drum.style.height='';
+ const cd=$('#card');cd.style.minHeight='';let mxh=0;quiet=1;for(let i=0;i<N;i++){fill(i);mxh=Math.max(mxh,cd.offsetHeight)}cd.style.minHeight=mxh+'px';fill(sel);quiet=0;
+ /* hold the section still only when all of it fits on the screen and motion is welcome */
+ const pinH=pin.offsetHeight,room=pin.getBoundingClientRect().bottom-(DOCK-4)-cd.getBoundingClientRect().bottom;pinned=!calm.matches&&pinH>=430;
+ if(pinned&&room<0){const h=drum.offsetHeight+room;if(stacked.matches&&h>=120)drum.style.height=h+'px';else pinned=false}
+ car.classList.toggle('pinned',pinned);stepPx=clamp(pinH*.42,220,360);car.style.height=pinned?pinH+(N-1)*stepPx+'px':'';
+ const DH=drum.clientHeight,DW=drum.clientWidth;if(!DH)return;R=Math.min(DH/2.12,DW*.62);const Hb=2*R*Math.tan(TH/2*Math.PI/180);
+ drum.style.setProperty('--hb',Hb.toFixed(1)+'px');for(const f of faces)f.style.transform=`rotateX(${-f.dataset.k*TH}deg) translateZ(${R.toFixed(1)}px)`;
+ dshown=NaN;stepDrum()};
+const stepDrum=()=>{let to=sel;
+ if(pinned){to=clamp((topH-car.getBoundingClientRect().top)/stepPx,0,N-1);const k=Math.round(to);if(k!==sel){sel=k;fill(k)}}
+ dpos=Math.abs(to-dpos)<.002||calm.matches?to:dpos+(to-dpos)*(pinned?.3:.14);if(dpos===dshown)return;dshown=dpos;
+ cyl.style.transform=`translateZ(${(-R).toFixed(1)}px) rotateX(${(dpos*TH).toFixed(2)}deg)`;
+ for(const f of faces){const a=(dpos-f.dataset.k)*TH*Math.PI/180;f.style.setProperty('--s',Math.min(.72,(1-Math.cos(a))*1.2).toFixed(3));f.style.visibility=Math.abs(a)>1.66?'hidden':''}};
+const goYear=k=>{k=clamp(k,0,N-1);if(pinned)scrollTo({top:scrollY+car.getBoundingClientRect().top-topH+k*stepPx+1,behavior:calm.matches?'auto':'smooth'});else{sel=k;fill(k)}};
+$('#yrs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)goYear(+b.dataset.y)});
+cyl.addEventListener('click',e=>{const f=e.target.closest('.face:not(.blank)');if(f)goYear(+f.dataset.k)});
+$('#pup').addEventListener('click',()=>goYear(sel-1));$('#pdn').addEventListener('click',()=>goYear(sel+1));
+
+/* ================= Work ================= */
+$('#flow').innerHTML=LAY.map((l,k)=>`<button type="button" aria-pressed="${!k}" data-k="${k}">${two(k+1)} ${l[0]}</button>`).join('');
+const flow=k=>{$$('#flow button').forEach((b,i)=>b.setAttribute('aria-pressed',i===k));$('#flowp').textContent=LAY[k][1]};flow(0);
+$('#flow').addEventListener('click',e=>{const b=e.target.closest('button');if(b)flow(+b.dataset.k)});
+for(const b of $$('.rm'))b.addEventListener('click',()=>{const r=$('.rest',b.closest('article')),open=r.hidden;r.hidden=!open;b.textContent=open?'Read less':'Read more';b.setAttribute('aria-expanded',open)});
+/* line diagrams for the three project cards */
+const iso=(x,y,z,S=23,X=150,Y=196)=>[X+(x-y)*S,Y+(x+y)*S/2-z*S],pts=p=>p.map(a=>a.map(n=>n.toFixed(1)).join(' ')).join('L');
+const pill=(x,y,w,t,solid)=>`<rect x="${x-w/2}" y="${y-19}" width="${w}" height="38" rx="19" ${solid?'fill="currentColor" stroke="none"':'fill="var(--paper)"'}/><text x="${x}" y="${y+5.5}" fill="var(--${solid?'cbg':'ink'})">${t}</text>`;
+const G0='<g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" font-weight="500" text-anchor="middle" font-size="';
+const DIAGRAM=[
+ /* a resume goes in, an agent comes out, three ways to question it */
+ ['0 0 380 300',G0+'17"><path d="M34 98h52l22 22v86H34z" fill="var(--paper)"/><path d="M86 98v22h22"/><path d="M48 142h46M48 158h46M48 174h46M48 190h26" stroke="var(--ink)"/><text x="71" y="238" fill="currentColor" stroke="none">Resume</text><path d="M120 152h38m-12-10 12 10-12 10"/><circle cx="206" cy="152" r="40" fill="currentColor" stroke="none"/><text x="206" y="158" fill="var(--cbg)" stroke="none">Agent</text><path d="M238 128C258 104 262 64 286 64M246 152h40M238 176c20 24 24 64 48 64"/>'+pill(329,64,86,'Chat')+pill(329,152,86,'Job fit')+pill(329,240,86,'MCP')+'</g>'],
+ /* a question is routed to one of two models, then streamed back */
+ ['0 0 300 296',G0+'16"><path d="M150 55v30M150 124v18M80 162v-20h140v20M80 200v22h140v-22M150 222v18m-10-10 10 10 10-10"/>'+pill(150,36,124,'Question')+pill(150,105,136,'Jev router',1)+pill(80,181,108,'Sonnet')+pill(220,181,108,'Opus')+pill(150,261,178,'Answer, streamed')+'</g>'],
+ /* a flat map outline below, the model lifted out of it above */
+ ['0 0 300 296',(()=>{const S=20,Y=186,P=[[0,0],[4,0],[4,2],[2,2],[2,4],[0,4]],at=(p,z)=>iso(p[0],p[1],z,S,150,Y),face=(a,b,z0,z1)=>`<path d="M${pts([at(a,z0),at(b,z0),at(b,z1),at(a,z1)])}Z" fill="var(--cbg)"/>`,z0=2.3,z1=5.3;
+  return G0+'16"><path d="M'+pts(P.map(p=>at(p,0)))+'Z" stroke-dasharray="2 8"/>'+[P[1],P[2],P[3],P[4],P[5]].map(p=>`<path d="M${pts([at(p,0),at(p,z0)])}" stroke-dasharray="2 8"/>`).join('')
+   +face(P[1],P[2],z0,z1)+face(P[2],P[3],z0,z1)+face(P[3],P[4],z0,z1)+face(P[4],P[5],z0,z1)
+   +'<path d="M'+pts(P.map(p=>at(p,z1)))+'Z" fill="var(--paper)"/><text x="150" y="40" fill="currentColor" stroke="none">3D model</text><text x="150" y="290" fill="currentColor" stroke="none">Map outline</text></g>'})()]];
+$('#tpl').innerHTML=PROJ.map(p=>`<li><b>${p.n}</b></li>`).join('');
+const cards=$('#cards');
+cards.innerHTML=PROJ.map((p,i)=>`<article class="proj"><svg viewBox="${DIAGRAM[i][0]}" aria-hidden="true">${DIAGRAM[i][1]}</svg><h3>${p.n}</h3><p>${p.d}</p><dl>${p.f.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><div class="after"><button class="lnk" type="button" data-q="${p.q}">Ask about it</button><a class="lnk" href="${p.l[1]}">${p.l[0]}</a></div></article>`).join('');
+const cardW=()=>cards.children[0].offsetWidth+16,cardI=()=>clamp(Math.round(cards.scrollLeft/cardW()),0,PROJ.length-1);
+const cardGo=i=>cards.scrollTo({left:clamp(i,0,PROJ.length-1)*cardW(),behavior:calm.matches?'auto':'smooth'});
+const cardUI=()=>{const i=cardI();$('#cnum').textContent=`${i+1} / ${PROJ.length}`;$('#cprev').disabled=i===0;$('#cnext').disabled=i===PROJ.length-1};
+cards.addEventListener('scroll',cardUI,{passive:true});cardUI();
+$('#cprev').addEventListener('click',()=>cardGo(cardI()-1));$('#cnext').addEventListener('click',()=>cardGo(cardI()+1));
+cards.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();cardGo(cardI()+1)}else if(e.key==='ArrowLeft'){e.preventDefault();cardGo(cardI()-1)}});
+
+/* ================= Fit: a sample role, tied to the work behind it ================= */
+const ASK=['Own the AI platform roadmap','RAG, vector databases, evals','Model risk and AI governance','MCP or agent frameworks','Launches to institutional clients','An MBA or CFA'],
+WORK=['Product AI roadmap','Governance and controls','Benchmark research agent','OfferBirds','This resume','Institutional integration','MBA in finance'],
+LINK=[[0,0],[0,1],[1,2],[1,3],[1,4],[2,1],[2,2],[3,3],[3,4],[4,5],[5,6]];let pickd=0;
+$('#asks').innerHTML=ASK.map((t,i)=>`<li><button type="button" aria-pressed="false" data-a="${i}">${t}</button></li>`).join('');$('#works').innerHTML=WORK.map(t=>`<li><span>${t}</span></li>`).join('');
+const weave=()=>{const s=$('#weave svg'),b=s.getBoundingClientRect();if(!b.width)return;const mid=n=>{const r=n.getBoundingClientRect();return r.top+r.height/2-b.top},L=$$('#asks li').map(mid),Rr=$$('#works li').map(mid),w=7;
+ const no=LINK.map(([a,c])=>[LINK.filter(l=>l[0]===a),LINK.filter(l=>l[1]===c)]);
+ s.innerHTML=LINK.map(([a,c],i)=>{const y0=L[a]+(no[i][0].findIndex(l=>l[1]===c)-(no[i][0].length-1)/2)*w,y1=Rr[c]+(no[i][1].findIndex(l=>l[0]===a)-(no[i][1].length-1)/2)*w,x=b.width;
+  return`<path class="${pickd<0?'':pickd===a?'on':'off'}" d="M0 ${y0.toFixed(1)}C${x*.5} ${y0.toFixed(1)} ${x*.5} ${y1.toFixed(1)} ${x} ${y1.toFixed(1)}"/>`}).join('');
+ $$('#asks button').forEach((n,i)=>{n.classList.toggle('off',pickd>=0&&pickd!==i);n.setAttribute('aria-pressed',pickd===i)});$$('#works span').forEach((n,i)=>n.classList.toggle('off',pickd>=0&&!LINK.some(l=>l[0]===pickd&&l[1]===i)))};
+$('#asks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.a;pickd=pickd===i?-1:i;weave()});
+$('#bring').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.closest('article'),open=!a.classList.contains('open');
+ for(const x of $$('#bring article')){x.classList.remove('open');$('button',x).setAttribute('aria-expanded',false)}if(open){a.classList.add('open');b.setAttribute('aria-expanded',true)}});
+
+/* the small picture of the fit map on its landing card */
+{const L=[13,35,57],Rr=[8,26,44,62];$('#tfit').innerHTML=[[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]].map(([a,b])=>`<path d="M44 ${L[a]}C150 ${L[a]} 150 ${Rr[b]} 256 ${Rr[b]}"/>`).join('')+L.map(y=>`<rect x="1" y="${y-6}" width="43" height="12" rx="2"/>`).join('')+Rr.map(y=>`<rect class="r" x="256" y="${y-5}" width="44" height="10" rx="2"/>`).join('')}
+
+/* ================= Agents, contact ================= */
+$('#copyurl').addEventListener('click',async e=>{try{await navigator.clipboard.writeText('https://www.dakotaradigan.io/mcp');e.target.textContent='Copied'}catch{e.target.textContent='Select it'}setTimeout(()=>e.target.textContent='Copy',2000)});
+const fitTalk=()=>{};
+
+/* ================= Resume sheet, from data/resume.json ================= */
+$('#sheet').innerHTML=`<h3>Dakota Radigan</h3><p class="meta">Applied AI Strategy, Senior Product Manager. Seattle, WA.</p>
+<p class="sum">Applied AI product manager who owns the Product AI roadmap and builds agentic applications hands-on, from discovery to adoption. Works daily alongside forward-deployed engineers and the sales and distribution teams to understand client needs, and with engineering, compliance, risk, and governance committees to ship AI in a regulated industry.</p>
+<h4>Experience</h4><p class="meta">Parametric (Morgan Stanley Investment Management), Seattle</p>`
+ +CV.map(([r,d,b])=>`<h5>${r}</h5><p class="meta">${d}</p><ul>${b.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')
+ +`<h5>Earlier roles</h5><p class="meta">2016 to 2019</p><ul><li>Associate roles in account onboarding and oversight at Parametric.</li><li>Client Associate at Merrill Lynch.</li></ul>
+<h4>Education</h4><ul><li>M.S. Computer Science, University of Colorado Boulder. In progress.</li><li>MBA (Finance), Washington State University, 2021.</li><li>BA, Business Administration (Finance), Seattle University, 2017.</li></ul>
+<h4>Skills</h4><ul><li><strong>AI product:</strong> LLMs, RAG, agents, tool calling, MCP servers, AI evals, model routing, prompt caching.</li><li><strong>Technical:</strong> Python, SQL, FastAPI, Snowflake, AWS, Qdrant, Docker, GitHub Actions.</li><li><strong>Product:</strong> launches, roadmaps, GTM strategy, user research, OKRs.</li><li><strong>Leadership:</strong> cross-functional teams, stakeholder management, executive communication.</li></ul>`;
+
+/* ================= Chat: prewritten replies ================= */
+const dlg=$('#chat'),log=$('#log');
+const add=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;log.append(n);return n};
+const talk=s=>{if(!s)return;if(!dlg.open)dlg.showModal();for(const n of $$('.chips,.note',log))n.remove();const h=add('h3',s),hit=A.find(a=>a[0].test(s));
+ add('p',hit?hit[1]:'On the live site, the AI answers this from the full resume. This prototype has only a few prewritten replies. Try one of these:');
+ const c=document.createElement('div');c.className='chips';for(const m of MORE.filter(m=>m!==s)){const b=document.createElement('button');b.type='button';b.textContent=m;b.dataset.q=m;c.append(b)}log.append(c);
+ add('p','Prototype: replies are prewritten from the resume.','note');h.scrollIntoView({block:'start'})};
+const HINT={home:['Ask my AI anything',"What is Dakota's background?"],career:['Ask about my background',"What is Dakota's background?"],work:['Ask how the agent works','How does the benchmark agent work?'],fit:['Ask if I fit your role','Does Dakota fit an AI platform role?'],agents:['Ask how to connect your AI','How do I connect my own agent?'],contact:['Ask how to reach me','How can I reach Dakota?']};
+desk.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();q.value='';q.blur();steer(v||(ex?EX[ex]:"What is Dakota's background?"))});
+$('#ask form').addEventListener('submit',e=>{e.preventDefault();const i=$('#q2'),v=i.value.trim();i.value='';i.blur();steer(v||HINT[view][1])});
+$('#say').addEventListener('submit',e=>{e.preventDefault();const i=$('#more'),v=i.value.trim();i.value='';talk(v)});
+for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.x'))d.close()});
+
+/* ================= Guide: a navigation agent =================
+   It does not describe the site. It moves the site, then it says one line.
+   It acts only on what the visitor asks or taps. It never reads where they point or how they scroll.
+   Prototype: the router is a list of keyword rules, and every line is prewritten from the resume.
+   On the live site, the model router would return the same two things: a place, and one line. */
+const gEl=$('#guide'),gK=$('#gk'),gS=$('#gs'),gC=$('#gchips'),gSeg=$('#gseg'),gHold=$('#ghold'),gNext=$('#gnext'),gAsk=$('#gask'),halo=$('#halo'),tapEl=$('#tap');
+const wait=ms=>new Promise(r=>setTimeout(r,calm.matches?0:ms)),list=x=>[].concat(x).filter(Boolean);
+const centre=n=>{const r=n.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}},seen=n=>{const r=n.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight};
+
+/* The tap: two rings where the agent presses something. On the 3D landing page, the paper takes the tap as well. */
+const tapAt=(x,y)=>{tapEl.style.transform=`translate(${x}px,${y}px)`;tapEl.classList.remove('go');void tapEl.offsetWidth;tapEl.classList.add('go');
+ if(scene&&root.hasAttribute('data-3d')&&!root.hasAttribute('data-past')){const r=wallEl.getBoundingClientRect(),k=clamp(F/170,.5,1);scene.drop(x-r.left-r.width/2,r.height/2-(y-r.top),-34*k,14+26*k)}};
+const press=n=>{if(n&&seen(n)){const c=centre(n);tapAt(c.x,c.y)}};
+
+/* The halo: a frame round the thing the agent points at. It is placed again each frame, so it stays on its target while the page scrolls. */
+let haloOn=[],hb=null,haloEase=0;
+const point=els=>{const was=haloOn.length;haloOn=list(els);if(!haloOn.length||!was)hb=null;haloEase=performance.now()+700;halo.classList.toggle('on',haloOn.length>0)};
+const haloStep=()=>{if(!haloOn.length)return;let l=1e9,t=1e9,r=-1e9,b=-1e9;
+ for(const n of haloOn){const q=n.getBoundingClientRect();l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);b=Math.max(b,q.bottom)}
+ const to=[Math.max(5,l-10),t-10,Math.min(root.clientWidth-5,r+10),b+10],k=hb&&!calm.matches&&performance.now()<haloEase?.2:1;hb=hb?hb.map((v,i)=>v+(to[i]-v)*k):to;
+ halo.style.transform=`translate(${hb[0].toFixed(1)}px,${hb[1].toFixed(1)}px)`;halo.style.width=(hb[2]-hb[0]).toFixed(1)+'px';halo.style.height=(hb[3]-hb[1]).toFixed(1)+'px'};
+
+/* ---- places: where the agent can take you. Each one knows its page, how to bring itself into view, and one line about itself. ---- */
+const into=(n,pad=18)=>{const r=list(n)[0].getBoundingClientRect();scrollTo({top:Math.max(0,r.top+scrollY-hdr.offsetHeight-pad),behavior:calm.matches?'auto':'smooth'})};
+/* show all of a thing in the room between the header and the dock, and keep as much of the page above it as fits */
+const above=n=>{const r=n.getBoundingClientRect(),room=gEl.hidden?innerHeight-90:gEl.getBoundingClientRect().top;scrollTo({top:Math.max(0,scrollY+Math.min(r.top-hdr.offsetHeight-12,r.bottom-room+18)),behavior:calm.matches?'auto':'smooth'})};
+let walkT=0,hold=false;
+/* the agent presses the parts of the work agent one after the other */
+const walk=()=>{clearInterval(walkT);let k=0;const b=()=>$$('#flow button')[k];flow(0);press(b());walkT=setInterval(()=>{if(hold||document.hidden||$('dialog[open]'))return;if(++k>=LAY.length){clearInterval(walkT);return}flow(k);press(b())},1250)};
+const feat=k=>$$('#feat .cardx')[k];
+/* one line for each step of the career. It gives the role and the dates, and leaves the big number to the card. */
+const YL=['Senior Product Manager, Applied AI Strategy. Owns the Product AI roadmap.','Senior Product Manager. One integration brought a $2B+ pipeline.','Product Manager. Won the firm-wide Commitment to Excellence award.',
+ 'The move into product. 18 benchmark strategies launched in 9 months.','Led the account onboarding team of 11.','The first role at Parametric: oversight, then onboarding.','Merrill Lynch: summer intern, then Client Associate.'];
+const P={
+ year:k=>({v:'career',name:'Career · '+YEARS[k].y,line:YL[k],go(){press($$('#yrs button')[k]);goYear(k);if(!pinned)above($('#card'));return $('#card')},
+  next:()=>k<N-1?['Roll back to '+YEARS[k+1].y,P.year(k+1)]:['See the work',P.agent]}),
+ agent:{v:'work',name:'Work · Benchmark agent',line:'The benchmark research agent, in production.',
+  go(){const a=feat(0);into(a,10);return[$('h3',a),$('.num',a)]},next:()=>['How it works',P.flow]},
+ flow:{v:'work',name:'Work · How the agent works',line:'It plans, calls its tools, retrieves, and evals check the answer.',
+  go(){const f=$('#flow');into(f,120);return[f,$('#flowp')]},after:walk,next:()=>['Side projects',P.proj(0)]},
+ rfp:{v:'work',name:'Work · RFP agent',line:'It completes RFPs and due diligence questionnaires. An expert reviews the result.',
+  go(){const a=feat(1);into(a,10);return a},next:()=>['Side projects',P.proj(0)]},
+ proj:k=>({v:'work',name:'Work · '+PROJ[k].n,line:['Every candidate gets a hosted AI agent. Live in prelaunch.','Claude answers, and Jev routes. Your own agent can use it over MCP.','Map outlines become small clay-style 3D models. Open source.'][k],
+  go(){into($('#p-projects'),6);return cards.children[k]},after(){cardGo(k)},next:()=>k<PROJ.length-1?[PROJ[k+1].n,P.proj(k+1)]:['Check a role fit',P.fit(0)]}),
+ fit:k=>({v:'fit',name:'Fit · A sample role',line:'A sample role. The live site maps your own job post.',
+  go(){pickd=-1;weave();const w=$('#weave');into(w,70);return w},after(){press($$('#asks button')[k]);pickd=k;weave()},next:()=>['Get in touch',P.mail]}),
+ bring:k=>({v:'fit',name:'Fit · What I bring',line:'Four strengths, with the detail behind each.',
+  go(){const b=$('#bring');into(b,80);return b},after(){const a=$$('#bring article')[k],b=$('button',a);press(b);if(!a.classList.contains('open'))b.click()},next:()=>['Get in touch',P.mail]}),
+ mcp:{v:'agents',name:'Agents · Your own AI',line:'Add this address as a custom connector. Read-only, no sign-in.',
+  go(){const m=$('#mcp');into(m,20);return $('.row',m)},next:()=>['Get in touch',P.mail]},
+ mail:{v:'contact',name:'Contact',line:'Email is the fastest way. LinkedIn and GitHub are below it.',go(){const a=$('nav.big a');into(a,150);return a}}};
+
+/* ---- travel: the agent presses the same link a visitor would, and the page opens from that point ---- */
+let run=0,T=null;
+const control=v=>{const c=v==='home'?$('.brand'):view==='home'?$(`#doors a[data-tab=${v}]`):$(`#tabs a[data-tab=${v}]`);return c&&seen(c)?c:null};
+const arrive=async(p,my)=>{
+ if(p.v!==view){point(null);const c=control(p.v),at=c?centre(c):{x:innerWidth/2,y:innerHeight/2};
+  if(c){tapAt(at.x,at.y);await wait(430);if(my!==run)return false}
+  lastPt=at;await show(p.v);try{location.hash=p.v}catch{}
+  await wait(560);if(my!==run)return false}
+ point(p.go());await wait(620);if(my!==run)return false;if(p.after)p.after();return true};
+
+/* ---- the dock: where the guide speaks ---- */
+let gLabel='';
+const setHold=v=>{hold=v;gHold.innerHTML=icon(v?'play':'pause');gHold.classList.toggle('fill',v);gHold.setAttribute('aria-label',v?'Play the tour':'Pause the tour');gK.textContent=gLabel+(v?' · Paused':'')};
+/* the pinned Rolodex must know how much of the screen the dock takes */
+const dockFit=()=>{const want=gEl.hidden?86:gEl.offsetHeight+34;if(Math.abs(want-DOCK)<4)return;DOCK=want;root.style.setProperty('--dockpad',want+'px');
+ if(view==='career'){const k=sel;buildDrum();if(pinned)scrollTo({top:scrollY+car.getBoundingClientRect().top-topH+k*stepPx+1,behavior:'instant'});else if(sel!==k){sel=k;fill(k)}}};
+const say=(k,s,chips)=>{gEl.hidden=false;gEl.setAttribute('aria-label',T?`Guide: stop ${T.i+1} of ${T.stops.length}`:'Guide');root.setAttribute('data-guide','');gLabel=k;gK.textContent=k;gS.textContent=s;gC.textContent='';gC.hidden=!(chips&&chips.length);
+ for(const[t,fn]of chips||[]){const b=document.createElement('button');b.type='button';b.textContent=t;b.addEventListener('click',fn);gC.append(b)}
+ const last=T&&T.i===T.stops.length-1;gSeg.hidden=!T;gHold.hidden=!T||last||calm.matches;gNext.hidden=!T||last;gAsk.hidden=!!T&&!last;dockFit()};
+const hush=()=>{run++;T=null;clearInterval(walkT);setHold(false)};
+const shut=()=>{hush();point(null);gEl.hidden=true;root.removeAttribute('data-guide');dockFit()};
+
+/* ---- the 60-second tour: six stops, picked for the role, played like an audio guide ---- */
+const DUR=8500,END='That is the minute. Email is the fastest way to reach Dakota.',NOW='Start with today.';
+const TOURS={
+ any:[[P.year(0),NOW],
+  [P.year(1),'A year earlier: the growth numbers.'],
+  [P.year(2),'Before that: the award year.'],
+  [P.agent,'The AI work, in production.'],
+  [P.fit(0),'A sample role, matched to that work.'],
+  [P.mail,END]],
+ ai:[[P.year(0),NOW],
+  [P.agent,'The first agent in production.'],
+  [P.flow,'Watch it work, step by step.',10500],
+  [P.proj(1),'The same skills after hours: this site.'],
+  [P.fit(1),'A sample AI role. The RAG line leads to three pieces of work.'],
+  [P.mail,END]],
+ fin:[[P.year(1),'For a finance role, start with the largest number.'],
+  [P.year(3),'Go back to where product started.'],
+  [P.year(4),'Before product: leading an onboarding team.'],
+  [P.agent,'Now AI, in production.'],
+  [P.fit(2),'AI in a regulated industry: follow the governance line.'],
+  [P.mail,END]]};
+const segStep=()=>{if(T)[...gSeg.children].forEach((n,k)=>{n.firstChild.style.width=(k<T.i?100:k>T.i?0:100*(1-T.left/T.dur)).toFixed(1)+'%'})};
+const stopAt=async i=>{const t=T,my=++run;clearInterval(walkT);t.i=i;const[p,line,ms]=t.stops[i],last=i===t.stops.length-1;t.dur=t.left=ms||DUR;t.live=false;setHold(false);
+ say(p.name,line,last?[['See it again',()=>tour(t.key)],['Open the resume',()=>$('#cv').showModal()]]:null);segStep();
+ const ok=await arrive(p,my);if(!ok||T!==t)return;if(last){t.left=0;segStep()}else t.live=!calm.matches};
+const tour=key=>{hush();T={key,stops:TOURS[key],i:0,live:false,dur:DUR,left:DUR};gSeg.textContent='';for(const _ of T.stops)gSeg.insertAdjacentHTML('beforeend','<i><b></b></i>');stopAt(0)};
+const chooser=()=>{hush();point(null);say('60-second tour','What role are you hiring for?',[['AI product',()=>tour('ai')],['Finance',()=>tour('fin')],['Any role',()=>tour('any')]])};
+/* the clock of a stop runs only while the page is in front and nothing covers it */
+let gT=0;
+const guideStep=t=>{const dt=Math.min(500,t-gT||0);gT=t;haloStep();if(!T||!T.live||hold||document.hidden||$('dialog[open]'))return;T.left-=dt;segStep();if(T.left<=0)stopAt(T.i+1)};
+
+/* ---- ask, and the site moves ---- */
+const lead=(p,line,q)=>{hush();const my=run,nx=p.next&&p.next(),chips=[];if(nx)chips.push([nx[0],()=>lead(nx[1])]);if(q&&A.some(a=>a[0].test(q)))chips.push(['Full answer',()=>talk(q)]);
+ say(p.name,line||p.line,chips);return arrive(p,my)};
+/* The first rule that fits wins. A rule gives a place and, sometimes, its own line. A rule can also ask a question back in place of a move. */
+const RULES=[
+ [/\btour\b|show me around|guide me|one minute|\b60\b/i,()=>chooser()],
+ [/\b(20(?:26|25|23|20|19|18|16))\b/,m=>[P.year(YEARS.findIndex(y=>y.y===m[1]))]],
+ [/award|hours|excellence/i,()=>[P.year(2)]],
+ [/pipeline|\baum\b|integration|impact|results?|numbers?|revenue/i,()=>[P.year(1)]],
+ [/rfp|questionnaire|due diligence/i,()=>[P.rfp]],
+ [/benchmark|how does (it|the agent|this agent)|agent work|in production|tool call/i,()=>[P.flow]],
+ [/offerbirds/i,()=>[P.proj(0)]],
+ [/nearby|3d model|open.?source|clay/i,()=>[P.proj(2)]],
+ [/this (site|resume|page)|how (was|is) (this|it) built|\bstack\b|router|\bjev\b|fastapi|qdrant/i,()=>[P.proj(1)]],
+ [/\bmcp\b|connect|my (own )?(ai|agent|assistant|claude)/i,()=>[P.mcp]],
+ [/\brag\b|\bevals?\b|vector|retriev/i,()=>[P.fit(1),'The RAG and evals line ties to three pieces of real work.']],
+ [/governance|\brisk\b|compliance|regulat/i,()=>[P.fit(2),'The governance line ties to the controls work and to the agent.']],
+ [/\bmba\b|degree|education|school|universit|\bcfa\b|stud(y|ied)/i,()=>[P.fit(5),'An MBA in finance, 2021. An M.S. in Computer Science is in progress.']],
+ [/\bteam\b|direct reports|\bled\b|leadership|manage people|people manager/i,()=>[P.year(4),'Led a team of 11. Later, as firm-wide AI Champion, an 8-person task force.']],
+ [/strength|\bbring\b|good at|skills?|best at/i,()=>[P.bring(0)]],
+ [/job description|\bjd\b|my role|own role|upload|\bfit\b|match|qualif|platform role/i,()=>[P.fit(0)]],
+ [/reach|contact|e-?mail|\bhire\b|interview|linkedin|github|talk to/i,()=>[P.mail]],
+ [/resume|\bcv\b|\bpdf\b/i,()=>{shut();$('#cv').showModal()}],
+ [/background|career|experience|who is|about (dakota|you|him|her|them)|story|history|timeline|senior/i,()=>[P.year(3),'The turning point: a first product, built end to end during the MBA.']],
+ /* not sure enough to move: ask, and let the visitor decide */
+ [/projects?|\bwork\b|\bai\b|\bbuil[dt]\b|agents?/i,()=>{hush();point(null);say('Guide','That could be two places. Which one?',[['AI at work',()=>lead(P.agent)],['Side projects',()=>lead(P.proj(0))]])}]];
+const lost=()=>{hush();point(null);say('Guide','I am not sure where that is. Try one of these.',[['Career',()=>lead(P.year(0))],['Work',()=>lead(P.agent)],['60-second tour',chooser]])};
+const steer=q=>{const hit=RULES.find(a=>a[0].test(q));if(!hit)return lost();const r=hit[1](q.match(hit[0]));if(r)lead(r[0],r[1],q)};
+
+$('#tourgo').addEventListener('click',chooser);$('#gx').addEventListener('click',shut);
+gHold.addEventListener('click',()=>setHold(!hold));
+gNext.addEventListener('click',()=>{if(T&&T.i<T.stops.length-1)stopAt(T.i+1)});
+gAsk.addEventListener('click',()=>{const top=view==='home'&&!root.hasAttribute('data-past');shut();(top?q:$('#q2')).focus()});
+/* when the visitor takes the wheel, the tour waits */
+const mine=e=>{if(T&&T.live&&!hold&&!gEl.contains(e.target))setHold(true)};
+for(const ev of['wheel','touchmove','pointerdown'])addEventListener(ev,mine,{passive:true});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!gEl.hidden&&!$('dialog[open]'))shut();else if(/^(Arrow|Page|Home|End)| /.test(e.key)&&!e.target.closest('input,button'))mine(e)});
+setHold(false);
+
+/* ================= Pages ================= */
+const VIEWS=['home','career','work','fit','agents','contact'];let view='',lastPt=null;
+const layout=()=>{if(view==='home')fitPoster();else if(view==='career')buildDrum();else if(view==='fit')weave();else if(view==='contact')fitTalk();else if(view==='work')cardUI()};
+const apply=(v,to)=>{view=v;root.dataset.view=v;for(const s of $$('[data-v]'))s.hidden=s.dataset.v!==v;
+ for(const a of $$('#tabs a'))a.dataset.tab===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+ if(HINT[v])$('#q2').placeholder=HINT[v][0];scrollTo(0,0);if(v==='career'){sel=0;dpos=0}layout();if(v==='career')count($('#pb'),YEARS[sel].big);
+ sync3d();
+ const n=to&&$('#'+to);if(n)scrollTo(0,n.getBoundingClientRect().top+scrollY-$('#top').offsetHeight-14)};
+const show=(v,to)=>{if(!VIEWS.includes(v))v='home';if(v===view)return Promise.resolve();let done=Promise.resolve();
+ /* a page opens as a circle from the place you tapped */
+ if(view&&lastPt&&document.startViewTransition&&!calm.matches){root.style.setProperty('--vx',lastPt.x+'px');root.style.setProperty('--vy',lastPt.y+'px');done=document.startViewTransition(()=>apply(v,to)).updateCallbackDone.catch(()=>{})}else apply(v,to);lastPt=null;return done};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-open],[data-tab]');if(!b||b.closest('form'))return;
+ if(b.dataset.tab){e.preventDefault();if(!gEl.hidden)shut();lastPt={x:e.clientX,y:e.clientY};show(b.dataset.tab,b.dataset.to);try{location.hash=b.dataset.tab}catch{}}
+ else if(b.dataset.open){e.preventDefault();$('#'+b.dataset.open).showModal()}
+ else talk(b.dataset.q)});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view&&!gEl.hidden)shut();show(v)});
+let rz=0;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(layout)});
+const tick=t=>{requestAnimationFrame(tick);guideStep(t);if(view==='career')stepDrum();else if(view==='home'){if(root.hasAttribute('data-3d')){if(!root.hasAttribute('data-past')&&!$('dialog[open]'))scene.frame(t)}else stepWords(t)}};
+let start='';try{start=location.hash.slice(1)}catch{}
+apply(VIEWS.includes(start)?start:'home');requestAnimationFrame(tick);
+/* lay out again when the typefaces arrive, because the poster is sized from the real letter widths */
+if(document.fonts){document.fonts.ready.then(layout);for(const f of['900 100px Archivo','400 30px "Instrument Serif"'])document.fonts.load(f).then(layout,()=>{})}

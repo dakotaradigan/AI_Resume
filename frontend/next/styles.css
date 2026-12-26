@@ -1,0 +1,621 @@
+/* The faces of this design, served by this site (see ../fonts/LICENSES.md): Instrument Serif for headings and text,
+   Archivo for small labels. Latin and latin-ext subsets. */
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(../fonts/archivo-100-900-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Archivo";
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(../fonts/archivo-100-900-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/instrument-serif-400-italic-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/instrument-serif-400-italic-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/instrument-serif-400-latin-ext.woff2) format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Instrument Serif";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(../fonts/instrument-serif-400-latin.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Quiet resume prototype.
+   Deep navy ink on light paper, with cobalt as a small accent. Two type styles, and no more:
+   the serif (Instrument Serif) for every heading and all text, and a small sans label (Archivo).
+   The block named "quiet" at the end of this file holds the sizes and the surfaces. */
+*,*::before,*::after{box-sizing:border-box}
+:root{--blue:#0c3a9e;--ink:#17233f;--paper:#f2f0eb;--bg:var(--paper);--fg:var(--ink);--acc:var(--blue);--on:#fbfaf7;--card:#f8f7f3;--card2:#fff;--mute:#5b6478;
+ --line:color-mix(in srgb,var(--ink) 15%,transparent);--line2:color-mix(in srgb,var(--ink) 36%,transparent);
+ --g:clamp(16px,3vw,40px);--top:60px;
+ --sans:"Archivo","Arial Narrow",system-ui,sans-serif;--serif:"Instrument Serif",Georgia,"Times New Roman",serif}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;font:400 19px/1.32 var(--serif);background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+.ser{font-weight:400}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---- the three type styles ---- */
+/* display */
+.hd,.cardx h3,.proj h3,.tile h3,.num b,#pb,.face b,.ys,.dh h2,#sheet h3,#sheet h4,#words{font-family:var(--serif);font-weight:400;font-style:normal;line-height:1.04;letter-spacing:-.012em;color:var(--fg)}
+/* label */
+.lab,#top,#doors span,#cue,#wsw,.btn,.pg b,#yrs button,.face span,#flow button,.proj dt,#asks button,#mcp code,.tile code,nav.big span,.base,#log .note,.chips button,#sheet .meta,.pl span,strong{font-family:var(--sans);font-weight:450;font-stretch:90%;font-style:normal;letter-spacing:.008em}
+.lab{font-size:13.5px;line-height:1.3}
+strong{font-size:.76em}
+/* text is the serif on the body; these are its larger sizes */
+.hd{font-size:clamp(52px,10.4vw,160px);letter-spacing:-.012em;text-wrap:balance}
+.hd.sm{font-size:clamp(42px,6.4vw,92px)}
+.lede{font-size:clamp(21px,2.1vw,28px);line-height:1.24;max-width:33em;margin-top:.55em}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:var(--fg);font:400 21px/1.2 var(--serif);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+@media(hover:hover){.lnk:hover{font-style:italic}}
+.after{display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;margin-top:10px}
+.rnd{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;border:1.5px solid currentColor;background:none;color:var(--fg);padding:0}
+.rnd svg{width:18px;height:18px}
+@media(hover:hover){button.rnd:hover:not(:disabled),.role:hover .rnd{background:var(--fg);color:var(--bg)}}
+.rnd:disabled{opacity:.32;cursor:default}
+.pg{display:inline-flex;align-items:center;gap:8px;margin-left:auto}
+.pg b{font-size:14px;min-width:3.2em;text-align:center}
+.btn{height:44px;padding:0 20px;border-radius:22px;border:0;background:var(--acc);color:var(--on);font-size:15px}
+
+/* ---- header ---- */
+#top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;height:var(--top);padding:0 var(--g);background:var(--bg);font-size:14.5px;line-height:1.25}
+html:not([data-view=home]) #top{box-shadow:0 1px 0 var(--line)}
+/* on the landing page the header is part of the poster: the portrait sits in its corner */
+html[data-view=home] #top{position:static;height:auto;padding-top:clamp(14px,1.8vw,22px)}
+.brand{display:flex;align-items:center;gap:12px;min-height:44px;color:var(--fg);text-decoration:none;white-space:nowrap}
+.av{position:relative;display:block;flex:none;width:34px;height:34px;border-radius:50%;overflow:hidden;background:#fff}
+.av i{position:absolute;left:-6%;top:4%;width:112%;height:112%;background:url(portrait-cut.webp) 50% 50%/300% 300% no-repeat}
+html[data-view=home] .av{width:clamp(70px,6.6vw,92px);height:clamp(70px,6.6vw,92px)}
+.who{display:flex;flex-direction:column;gap:2px}
+.who b{font-weight:500;font-size:15px}
+.who small{font-size:12.5px}
+html:not([data-view=home]) .who small{display:none}
+#tabs{display:flex;gap:clamp(0px,.8vw,8px)}
+#tabs a{display:flex;align-items:center;min-height:44px;color:var(--fg);text-decoration:none;font-size:15px}
+#tabs a span{padding:8px 13px;border-radius:99px}
+@media(hover:hover){#tabs a:hover span{background:var(--card)}}
+#tabs a[aria-current=page] span{background:var(--acc);color:var(--on)}
+html[data-view=home] #tabs,html:not([data-view=home]) .role{display:none}
+.role{display:flex;align-items:center;gap:10px;min-height:44px;padding:0;border:0;background:none;color:var(--fg);text-align:right}
+.role .short{display:none}
+.role .rnd{width:36px;height:36px}
+
+/* ---- the chat box ---- */
+.ask{--h:60px;display:flex;align-items:center;height:var(--h);border-radius:calc(var(--h)/2);background:#fff;color:var(--blue);padding:0 6px 0 calc(var(--h)*.44);box-shadow:0 22px 44px -24px rgba(8,30,120,.5),0 0 0 1px color-mix(in srgb,var(--blue) 12%,transparent)}
+.ask input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font:400 21px/1 var(--serif);color:inherit}
+.ask input::placeholder{color:var(--blue);opacity:.72}
+.ask button{display:grid;place-items:center;flex:none;width:calc(var(--h) - 12px);height:calc(var(--h) - 12px);border-radius:50%;border:0;background:var(--blue);color:#fff;padding:0}
+.ask button svg{width:20px;height:20px}
+.ask:focus-within{outline:3px solid var(--blue);outline-offset:3px}
+html[data-view=contact] #ask .ask:focus-within{outline-color:#fff}
+#ask{position:fixed;left:50%;bottom:14px;z-index:15;translate:-50% 0;width:min(100% - 28px,520px)}
+#ask .ask{--h:56px}
+html[data-view=home]:not([data-past]) #ask{display:none}
+
+/* ---- landing: the poster ---- */
+#hero{display:flex;flex-direction:column;min-height:calc(100svh - var(--hh,92px));padding:0 var(--g) clamp(8px,1.4vw,18px)}
+#hero .mid{flex:1;display:flex;align-items:center;min-width:0;padding:18px 0 30px}
+#poster{position:relative;width:100%;display:flex;flex-direction:column;align-items:center}
+/* the headline: each letter is its own box, so a letter can change its width */
+#words{font-size:var(--f,100px);line-height:.84;white-space:nowrap;-webkit-user-select:none;user-select:none;touch-action:pan-y}
+#words .ln{display:flex;justify-content:center;overflow:hidden}
+#words b{display:block;font-weight:900;font-variation-settings:"wdth" 62;animation:up .7s cubic-bezier(.2,.9,.25,1) both;animation-delay:calc(var(--i)*45ms)}
+#words .sp{display:block;width:.2em}
+@keyframes up{from{transform:translateY(104%)}}
+#words b.flip{animation:flip .74s cubic-bezier(.45,0,.25,1) both}
+@keyframes flip{0%{transform:perspective(700px) rotateX(0)}49.99%{transform:perspective(700px) rotateX(-90deg)}50%{transform:perspective(700px) rotateX(90deg)}100%{transform:perspective(700px) rotateX(0)}}
+#probe{position:absolute;left:0;top:0;font-size:100px;visibility:hidden;pointer-events:none}
+/* the chat box is the desk: the letters stand on it */
+#desk{position:relative;z-index:3;width:100%;margin-top:calc(var(--f,100px)*-.086)}
+#doors{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+#doors ul{list-style:none;padding:0}
+#doors a{display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:5px 0;color:var(--fg);text-decoration:none}
+#doors b{font:400 clamp(26px,2.5vw,34px)/1.05 var(--serif)}
+#doors span{font-size:12px;line-height:1.3;margin-top:2px}
+#doors ul+ul a{align-items:flex-end;text-align:right}
+@media(hover:hover){#doors a:hover b{font-style:italic;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}}
+#doors a:focus-visible b{font-style:italic;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.16em}
+#foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px}
+#cue{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0;border:0;background:none;color:var(--fg);font-size:13.5px}
+#cue svg{width:14px;height:14px;animation:nod 1.8s ease-in-out infinite}
+@keyframes nod{50%{translate:0 4px}}
+/* a control for this prototype only: how the words move */
+#wsw{display:inline-flex;align-items:center;min-height:44px;padding:0 6px 0 8px;background:var(--bg);border:1px dashed var(--line);border-radius:99px;font-size:12.5px}
+#wsw button{min-height:44px;padding:0 8px;border:0;background:none;color:var(--fg);font:inherit}
+#wsw button[aria-pressed=true]{text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.4em}
+#wsw .sep{width:1px;height:18px;margin:0 6px 0 4px;background:var(--line)}
+#wsw .ink{display:grid;place-items:center;width:36px;padding:0}
+#wsw .ink::before{content:"";width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--bg)}
+#wsw .ink[aria-pressed=true]::before{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--c)}
+
+/* ---- landing: one card for each deeper page ---- */
+#explore{padding-top:clamp(34px,6vw,90px)}
+#tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:clamp(24px,3vw,40px)}
+.tile{position:relative;display:flex;flex-direction:column;min-height:320px;padding:22px 22px 20px;background:var(--card);border-radius:4px;color:var(--fg);text-decoration:none;min-width:0;container-type:inline-size}
+.tile .lab{padding-right:48px}
+.tile h3{font-size:clamp(34px,3.4vw,50px);line-height:.9;margin-top:12px;padding-right:40px;text-wrap:balance}
+.tile .ser{font-size:20px;line-height:1.25;margin-top:10px;max-width:21em}
+.tile .viz{margin-top:auto;padding-top:22px}
+.tile>.rnd{position:absolute;right:16px;top:14px;width:38px;height:38px}
+.tile>.rnd svg{width:16px;height:16px}
+@media(hover:hover){a.tile:hover>.rnd{background:var(--fg);color:var(--bg)}a.tile.blue:hover>.rnd{background:var(--on);color:var(--acc)}}
+.tile.blue{background:var(--acc);color:var(--on)}
+.tile.blue h3,.tile.blue .lab,.tile.blue>.rnd{color:var(--on)}
+.tile.wide{grid-column:1/-1;min-height:0}
+.tile.wide .ser{max-width:30em}
+.tile .after{margin-top:auto;padding-top:14px}
+.tile .num{margin-top:auto}
+.tile .num b{font-size:clamp(60px,6.4vw,92px)}
+.tile .num span{font-size:18px}
+.ys{display:flex;justify-content:space-between;font-size:24px;font-size:clamp(18px,6.8cqw,34px);line-height:1}
+.ys b{font-weight:900}
+.ys b:nth-child(2){opacity:.62}.ys b:nth-child(3){opacity:.48}.ys b:nth-child(4){opacity:.37}.ys b:nth-child(5){opacity:.29}.ys b:nth-child(6){opacity:.23}.ys b:nth-child(7){opacity:.18}
+.pl{list-style:none;padding-left:0;padding-right:0;padding-bottom:0}
+.pl li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.pl b{font:400 21px/1.1 var(--serif)}
+.pl span{font-size:12.5px;line-height:1.2;text-align:right}
+#tfit{display:block;width:100%;height:auto;max-height:96px}
+#tfit path{fill:none;stroke:var(--acc);stroke-width:1.8}
+#tfit rect{fill:none;stroke:var(--acc);stroke-width:1.8}
+#tfit rect.r{fill:var(--fg);opacity:.16;stroke:none}
+.tile code{display:inline-block;padding:9px 16px;border-radius:99px;background:var(--card2);font-size:14.5px;line-height:1.3}
+
+/* ---- inner pages ---- */
+.in{max-width:1280px;margin:0 auto;padding:clamp(14px,2.6vw,34px) var(--g) 120px}
+.headrow{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:6px 20px}
+.headrow.second{margin-top:clamp(40px,6vw,84px)}
+.cardx{background:var(--card);border-radius:4px;padding:clamp(18px,2.4vw,30px);min-width:0}
+.cardx h3,.proj h3{font-size:clamp(31px,3.5vw,48px);line-height:.9;margin-top:8px}
+.body{margin-top:14px;max-width:40em}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:clamp(44px,6vw,84px)}
+.two.top{margin-top:clamp(8px,2vw,24px);align-items:start}
+ul.plain{list-style:none;padding:0;margin-top:18px}
+ul.plain li{padding:12px 0;border-top:1px solid var(--line);font-size:22px;line-height:1.2}
+
+/* career: the Rolodex */
+#s-career .hd{font-size:clamp(46px,min(10.4vw,17svh),160px)}
+#s-career.pinned #pin{position:sticky;top:var(--top);height:calc(100svh - var(--top));overflow:hidden}
+#s-career.pinned #pin .in{height:100%;display:flex;flex-direction:column;padding-bottom:var(--dockpad,86px)}
+.yw{display:flex;flex-direction:column;align-items:flex-end}
+#yrs{display:flex;flex-wrap:wrap}
+/* the year you are on is a filled pill, like the tab you are on */
+#yrs button{min-width:50px;height:44px;padding:7px 2px;border:0;border-radius:99px;background:none;background-clip:content-box;color:var(--fg);font-size:15px;text-align:center}
+#yrs button[aria-current=true]{background-color:var(--acc);color:var(--on)}
+#rolo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(22px,4.5vw,72px);align-items:center;margin-top:clamp(8px,1.6vw,20px)}
+#s-career.pinned #rolo{flex:1;min-height:0}
+#drum{position:relative;height:clamp(240px,52svh,460px);margin:0 18px;perspective:1100px}
+#s-career.pinned #drum{height:100%;max-height:520px;align-self:center}
+#axle{position:absolute;left:-18px;right:-18px;top:50%;height:12px;margin-top:-6px;border-radius:6px;background:var(--fg)}
+#cyl{position:absolute;inset:0;transform-style:preserve-3d}
+.face{position:absolute;left:0;right:0;top:50%;height:var(--hb,120px);margin-top:calc(var(--hb,120px)/-2);display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 4% calc(var(--hb,120px)*.085) 4.5%;overflow:hidden;background:var(--fb,#cfcbc4);color:var(--ff);backface-visibility:hidden;-webkit-backface-visibility:hidden;cursor:pointer}
+.face b{font-size:calc(var(--hb,120px)*1.1);line-height:.74;letter-spacing:-.02em;color:inherit}
+.face span{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-end;padding-top:calc(var(--hb,120px)*.11);text-align:right;font-size:clamp(10.5px,calc(var(--hb,120px)*.1),15px);line-height:1.12}
+.face i{font-style:normal}.face em{font-style:normal;max-width:9.5em}
+.face::after{content:"";position:absolute;inset:0;background:#0a1f66;opacity:var(--s,0);pointer-events:none}
+.face.blank{cursor:default}
+#card{min-width:0}
+#card .ser{font-size:clamp(24px,2.5vw,33px);line-height:1.1;margin:6px 0 4px}
+#pb{font-size:clamp(56px,min(8.4vw,15svh),124px);line-height:.84;margin-top:14px;font-variant-numeric:tabular-nums}
+#pd{font-size:clamp(19px,1.8vw,23px);line-height:1.25;margin-top:8px;max-width:22em}
+#pa{margin-top:8px;max-width:30em}
+
+/* work */
+#feat{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;margin-top:clamp(22px,3vw,40px);align-items:start}
+.num{display:flex;align-items:flex-end;flex-wrap:wrap;gap:6px 16px;margin-top:16px}
+.num b{font-size:clamp(76px,9vw,132px);line-height:.8}
+.num span{font-size:20px;line-height:1.22;max-width:15em;padding-bottom:3px}
+#flow{display:flex;flex-wrap:wrap;gap:8px 0;margin-top:20px}
+#flow button{position:relative;height:44px;padding:0 15px;margin-right:22px;border-radius:22px;border:1.5px solid var(--acc);background:none;color:var(--acc);font-size:14.5px;white-space:nowrap}
+#flow button:not(:last-child)::after{content:"";position:absolute;left:100%;top:50%;width:23px;border-top:1.5px solid var(--acc);margin-left:1px}
+#flow button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+#flowp{margin-top:10px;font-size:20px;line-height:1.25;min-height:1.3em}
+#cnav{display:none}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.proj{display:flex;flex-direction:column;background:var(--card);border-radius:4px;padding:18px 18px 10px;min-width:0}
+.proj svg{display:block;width:100%;height:auto;max-height:240px;color:var(--acc);--paper:var(--card);--ink:var(--fg);--cbg:var(--card)}
+.proj svg text{font-family:var(--sans);font-stretch:84%;font-weight:500;stroke:none}
+.proj>p{margin-top:8px}
+.proj dl{margin-top:12px}
+.proj dl div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:7px 0;border-top:1px solid var(--line)}
+.proj dt{font-size:13px}.proj dd{text-align:right;font-size:17.5px;line-height:1.2}
+.proj .after{margin-top:auto;padding-top:6px}
+.more{margin-top:14px}
+
+/* fit */
+#weave{display:grid;grid-template-columns:minmax(0,1fr) clamp(36px,14vw,200px) minmax(0,1fr);margin-top:clamp(20px,3vw,36px)}
+#weave ul{list-style:none;padding:0;display:flex;flex-direction:column;justify-content:space-around;gap:8px}
+#weave svg{width:100%;height:100%;overflow:visible}
+#weave path{fill:none;stroke:var(--acc);stroke-width:2;transition:opacity .25s}
+#weave path.off{opacity:.13}#weave path.on{stroke-width:3.5}
+#asks button{display:block;width:100%;min-height:48px;padding:8px 12px;border:1.5px solid var(--acc);border-radius:4px;background:none;color:var(--acc);text-align:left;font-size:clamp(14px,1.4vw,16px);line-height:1.2}
+#asks button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+#asks button.off,#works span.off{opacity:.38}
+#works span{display:flex;align-items:center;min-height:44px;padding:6px 12px;background:var(--card);border-radius:4px;font-size:clamp(17px,1.8vw,21px);line-height:1.15;transition:opacity .25s}
+#bring{margin-top:16px}
+#bring article{border-top:1px solid var(--line)}
+#bring h3{font-weight:400}
+#bring h3 button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:54px;padding:6px 0;border:0;background:none;text-align:left;font-size:25px;line-height:1.1}
+#bring h3 button::after{content:"+";font:400 26px/1 var(--sans);color:var(--acc)}
+#bring .open h3 button::after{content:"\2212"}
+#bring p{display:none;padding:0 0 16px;max-width:34em}
+#bring .open p{display:block}
+
+/* agents */
+#mcp .row{display:flex;align-items:center;gap:10px;margin-top:12px;padding:6px 6px 6px 16px;background:var(--card2);border-radius:28px}
+#mcp code{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;line-height:1.3;-webkit-user-select:all;user-select:all}
+#mcp details{margin-top:8px;border-top:1px solid var(--line)}
+#mcp summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:21px}
+#mcp ol{padding-left:1.2em}#mcp details p{margin-top:8px}
+
+/* contact */
+#talk{font-size:120px;white-space:nowrap}
+#talk span{display:inline-block}
+nav.big{margin-top:clamp(22px,3vw,40px)}
+nav.big a{display:flex;justify-content:space-between;align-items:baseline;gap:6px 18px;flex-wrap:wrap;padding:13px 0;border-top:1px solid var(--line);text-decoration:none}
+nav.big a:last-child{border-bottom:1px solid var(--line)}
+nav.big b{font:400 clamp(28px,3.4vw,46px)/1.05 var(--serif)}
+nav.big span{font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+@media(hover:hover){nav.big a:hover b{font-style:italic;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.14em}}
+.base{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 20px;margin-top:20px;font-size:13px;line-height:1.4}
+
+/* ---- dialogs ---- */
+dialog{--bg:#f8f7f3;--card:#efede8;
+ width:min(100% - 24px,660px);max-height:min(86svh,820px);padding:0;border:0;border-radius:10px;background:var(--bg);color:var(--fg);box-shadow:0 30px 80px rgba(23,35,63,.28);overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:rgba(23,35,63,.34)}
+.dh{display:flex;align-items:center;gap:16px;padding:12px 12px 10px 22px;border-bottom:1px solid var(--line)}
+.dh h2{flex:1;font-size:30px;line-height:1}
+#log{flex:1;overflow-y:auto;padding:6px 22px 14px}
+#log h3{font:400 26px/1.15 var(--serif);margin-top:18px;scroll-margin-top:10px}
+#log p{margin-top:8px}
+#log .note{font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chips button{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--acc);background:none;color:var(--acc);font-size:14.5px}
+#say{margin:6px 14px 14px;--h:54px;box-shadow:0 0 0 1.5px var(--fg)}
+#sheet{overflow-y:auto;padding:16px 22px 28px}
+#sheet h3{font-size:40px;line-height:1}
+#sheet h4{font-size:22px;line-height:1;margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}
+#sheet h5{margin:16px 0 0;font:400 23px/1.15 var(--serif)}
+#sheet .meta{font-size:13.5px}
+#sheet .sum{margin-top:10px}
+#sheet ul{padding-left:1.1em;margin-top:6px}#sheet li{margin-top:4px}
+
+/* a page opens with a short fade */
+::view-transition-old(root){animation:fadeout .18s ease both}
+::view-transition-new(root){animation:fadein .34s ease both}
+@keyframes fadeout{to{opacity:0}}
+@keyframes fadein{from{opacity:0}}
+
+/* ---- narrow screens ---- */
+@media(max-width:900px){
+ #rolo{grid-template-columns:minmax(0,1fr);gap:14px}
+ #drum,#s-career.pinned #drum{height:clamp(170px,29svh,300px)}
+ #pa{display:none}
+ #pb{margin-top:8px}
+}
+@media(max-width:760px){
+ :root{--top:56px;--g:22px}
+ body{font-size:18px}
+ /* header */
+ html:not([data-view=home]) #top{padding:0 14px}
+ .role .long{display:none}.role .short{display:inline}
+ html:not([data-view=home]) .who{display:none}
+ .who small span{display:block}
+ #tabs{flex:1;justify-content:flex-end;gap:0}
+ #tabs a span{padding:8px clamp(8px,2.6vw,11px)}
+ /* type: a size smaller, with more room around it */
+ .hd{font-size:44px}
+ .hd.sm{font-size:34px}
+ .lede{font-size:20px;margin-top:.7em}
+ .lnk{font-size:20px}
+ .in{padding-top:26px}
+ .cardx{padding:22px 20px}
+ .cardx h3,.proj h3{font-size:28px}
+ .body{margin-top:16px}
+ .num b{font-size:64px}.num span{font-size:18.5px}
+ #flowp{font-size:19px}
+ .headrow.second{margin-top:64px}
+ .two{gap:60px;margin-top:64px}
+ .two.top{gap:30px;margin-top:6px}
+ ul.plain li{font-size:20px;padding:13px 0}
+ #bring h3 button{font-size:22px}
+ nav.big{margin-top:30px}
+ nav.big a{padding:15px 0}
+ nav.big b{font-size:26px}
+ /* landing */
+ #hero{min-height:min(calc(100svh - var(--hh,92px) - 58px),600px);padding-bottom:2px}
+ #hero .mid{padding:8px 0 22px}
+ #doors{align-items:flex-start;gap:14px}
+ #doors b{font-size:25px}
+ #explore{padding-top:30px}
+ #tiles{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:26px}
+ .tile{min-height:0;padding:22px 20px 20px}
+ .tile h3{font-size:34px}
+ .tile .ser{font-size:19px}
+ .tile .num b{font-size:60px}
+ /* career */
+ .yw{display:contents}
+ #s-career .headrow{gap:6px 8px}
+ #s-career .hd{font-size:min(40px,10.4vw)}
+ #yh{max-width:5.4em;margin-left:auto;padding-bottom:2px;text-align:right;font-size:12.5px;line-height:1.25}
+ #yrs{width:100%;margin:2px 0 0;flex-wrap:nowrap}
+ #yrs button{flex:1;min-width:0}
+ #s-career .in{padding-top:18px}
+ #card .ser{font-size:22px}
+ #pb{font-size:50px}
+ #pd{font-size:18.5px}
+ /* work */
+ #feat,.two{grid-template-columns:minmax(0,1fr)}
+ #feat{margin-top:30px;gap:18px}
+ #cnav{display:inline-flex}
+ #cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:86%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin-inline:calc(var(--g)*-1);padding-inline:var(--g);scroll-padding-inline:var(--g)}
+ #cards::-webkit-scrollbar{display:none}
+ .proj{scroll-snap-align:start}
+ #flow button{padding:0 12px;margin-right:14px}#flow button:not(:last-child)::after{width:15px}
+ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:88svh}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-delay:0s!important}}
+/* added: the measuring probe, and the letter animations after the first entrance */
+#probe{font-family:var(--sans);font-weight:900;line-height:1;white-space:pre}
+#words.done b{animation:none}
+#words.done b.flip{animation:flip .74s cubic-bezier(.45,0,.25,1) both}
+/* added: on a wide screen the scroll cue sits in the middle, under the chat box */
+@media(min-width:761px){
+ #foot{display:grid;grid-template-columns:1fr auto 1fr}
+ #cue{grid-column:2}
+ #wsw{grid-column:3;justify-self:end}
+}
+/* added: the 3D wall. It lies under the first screen of the landing page. */
+#wall{position:absolute;left:0;top:0;width:100%;height:0;z-index:-1;display:none;-webkit-mask-image:linear-gradient(#000 calc(100% - 90px),transparent);mask-image:linear-gradient(#000 calc(100% - 90px),transparent)}
+html[data-3d] #wall{display:block}
+html[data-3d] body{background:none}
+html[data-view=home] #top{background:none}
+html[data-3d] #words{visibility:hidden}
+html[data-3d] #words b{animation:none}
+html[data-3d] #hero{touch-action:pan-y}
+
+/* ================= added: the guide, a navigation agent =================
+   Three parts. The dock says one line. The tap is two rings where the agent presses something.
+   The halo is a frame round the thing it points at. */
+#tourgo{display:inline-flex;align-items:center;gap:8px;padding:0 20px 0 17px;white-space:nowrap}
+#tourgo svg{width:12px;height:12px;fill:currentColor}
+@media(min-width:761px){#tourgo{grid-column:2}#cue{grid-column:3;justify-self:end}}
+#guide{position:fixed;left:50%;bottom:14px;z-index:16;translate:-50% 0;width:min(100% - 28px,540px);padding:0 10px 15px 20px;border-radius:24px;
+ --fg:var(--blue);--acc:var(--blue);--on:#fff;--line:color-mix(in srgb,var(--blue) 20%,transparent);background:#fff;color:var(--blue);
+ box-shadow:0 22px 44px -22px rgba(8,30,120,.55),0 0 0 1px color-mix(in srgb,var(--blue) 12%,transparent);view-transition-name:guide;animation:rise .36s cubic-bezier(.2,.8,.3,1) both}
+@keyframes rise{from{translate:-50% 18px;opacity:0}}
+html[data-guide] #ask{display:none}
+/* a short page must still scroll far enough to clear the dock */
+html[data-guide] .in{padding-bottom:calc(var(--dockpad,86px) + 56px)}
+/* one short bar for each stop of a tour. The bar of the stop you are on fills while it plays. */
+#gseg{display:flex;gap:4px;padding:12px 10px 0 0}
+#gseg i{flex:1;height:3px;border-radius:2px;background:var(--line);overflow:hidden}
+#gseg b{display:block;width:0;height:100%;border-radius:2px;background:var(--blue)}
+#gh{display:flex;align-items:center;gap:2px;min-height:46px}
+#gk,#gh button{font-family:var(--sans);font-weight:500;font-stretch:84%;font-style:normal;letter-spacing:.005em}
+#gk{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gh button{display:grid;place-items:center;flex:none;min-width:40px;height:40px;padding:0 8px;border:0;border-radius:20px;background:none;color:var(--blue);font-size:13.5px}
+#gh button svg{width:16px;height:16px}
+#gh button.fill svg{fill:currentColor}
+#gask{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+@media(hover:hover){#gh button:hover{background:color-mix(in srgb,var(--blue) 9%,transparent)}}
+#gs{padding-right:10px;font-size:20px;line-height:1.22;text-wrap:pretty}
+#gchips{margin-top:11px;padding-right:10px}
+#gchips button{min-height:40px;padding:0 15px;font-size:13.5px}
+@media(hover:hover){#gchips button:hover{background:var(--blue);color:#fff}}
+#halo{position:fixed;left:0;top:0;z-index:14;pointer-events:none;border:2px solid var(--fg);border-radius:14px;box-shadow:0 0 0 7px color-mix(in srgb,var(--fg) 11%,transparent);opacity:0;transition:opacity .3s}
+#halo.on{opacity:1}
+#tap{position:fixed;left:0;top:0;z-index:31;pointer-events:none}
+#tap i{position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;border:2px solid var(--fg);opacity:0}
+#tap.go i{animation:tap .85s cubic-bezier(.2,.7,.3,1) both}
+#tap.go i+i{animation-delay:.15s}
+@keyframes tap{from{transform:scale(.15);opacity:.95}to{transform:scale(1.7);opacity:0}}
+@media(max-width:760px){
+ #gs{font-size:18.5px}
+ #tourgo{height:42px;font-size:14.5px}
+}
+
+/* ---- less text ---- */
+/* a card on the landing page is a title and one picture. Three across, then two, then two short ones */
+#tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+.tile{grid-column:span 2;min-height:250px}
+.tile.half{grid-column:span 3}
+.tile.short{min-height:0}
+.tile h3{margin-top:0}
+.tile.short h3{padding-right:52px}
+/* on a wide screen the two half-width cards get a larger picture */
+@media(min-width:761px){.tile.half #tfit{max-height:150px}.tile.half code{font-size:17px;padding:11px 20px}}
+.cardx>h3:first-child{margin-top:0}
+.body.rest{margin-top:16px}
+/* the fit map: two small column names in place of a paragraph */
+.wk{display:grid;grid-template-columns:minmax(0,1fr) clamp(36px,14vw,200px) minmax(0,1fr);margin-top:clamp(18px,2.6vw,30px)}
+.wk p+p{grid-column:3}
+#weave{margin-top:8px}
+/* the guide's line keeps room for two lines, so the dock does not change size between stops */
+#gs{min-height:2.44em}
+/* the career card: the link and the two arrows stay in one place for every year */
+#card{display:flex;flex-direction:column}
+#card .after{margin-top:auto;padding-top:10px}
+@media(max-width:760px){
+ #tiles{grid-template-columns:minmax(0,1fr)}
+ .tile,.tile.half{grid-column:auto;min-height:0}
+ .tile .viz{padding-top:18px}
+ #doors a{min-height:48px}
+ #p-projects{flex-wrap:nowrap;align-items:center}
+ #p-projects .pg{flex:none}
+ #p-projects #cnum{display:none}
+ #mcp code{font-size:12.5px}
+}
+
+/* ================= quiet =================
+   The same pages in a lower voice. One serif leads, in sentence case and at regular weight.
+   The ink is a deep navy. Cobalt marks only where you are and what acts: the send button, the current tab or year, the line that is picked.
+   Thin lines take the place of filled blocks.
+   Each size below works from a phone to a wide screen. A rule here gets a breakpoint of its own only where it says so. */
+::selection{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+input{caret-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+body{line-height:1.36}
+.in{max-width:1160px}
+
+/* type */
+.hd{font-size:clamp(38px,5.4vw,78px);line-height:1.02;letter-spacing:-.015em}
+.hd.sm{font-size:clamp(29px,3.2vw,44px);line-height:1.06}
+#s-career .hd{font-size:clamp(34px,min(5.4vw,9svh),78px)}
+.lab{color:var(--mute)}
+.lede{font-size:clamp(20px,1.9vw,25px);line-height:1.3;max-width:30em}
+.lnk{font-size:20px;text-decoration-color:var(--line2)}
+@media(hover:hover){.lnk:hover{font-style:normal;text-decoration-color:currentColor}}
+.cardx h3,.proj h3,.tile h3{font-size:clamp(25px,2.3vw,32px);line-height:1.1;letter-spacing:-.01em}
+.num b{font-size:clamp(50px,5.6vw,84px);line-height:.92;letter-spacing:-.02em}
+.num span{font-size:clamp(18px,1.5vw,20px)}
+#pb{font-size:clamp(44px,min(5.6vw,10svh),84px);line-height:1;letter-spacing:-.02em}
+#card .ser{font-size:clamp(22px,2.2vw,30px);line-height:1.14}
+
+/* controls: an outline where there was a fill */
+.btn{background:none;border:1px solid var(--line2);color:var(--fg);transition:background .2s,color .2s,border-color .2s}
+.rnd{border-width:1px;border-color:var(--line2)}
+@media(hover:hover){
+ .btn:hover{background:var(--fg);border-color:var(--fg);color:var(--bg)}
+ button.rnd:hover:not(:disabled),.role:hover .rnd,a.tile:hover>.rnd{border-color:var(--fg)}
+}
+
+/* header: the tab you are on has a line under it */
+html[data-view=home] .av{width:clamp(56px,5vw,70px);height:clamp(56px,5vw,70px)}
+.who small{color:var(--mute)}
+#tabs a{color:var(--mute)}
+#tabs a span{padding:5px 1px;margin:0 clamp(5px,1.5vw,12px);border-radius:0}
+@media(hover:hover){#tabs a:hover{color:var(--fg)}#tabs a:hover span{background:none}}
+#tabs a[aria-current=page]{color:var(--fg)}
+#tabs a[aria-current=page] span{background:none;color:inherit;box-shadow:0 1.5px 0 var(--acc)}
+
+/* the chat box */
+.ask{color:var(--fg);box-shadow:0 20px 40px -28px rgba(23,35,63,.45),0 0 0 1px var(--line)}
+.ask input{font-size:20px}
+.ask input::placeholder{color:var(--mute);opacity:1}
+.ask:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+
+/* landing: one line of type, then the chat box. The line height and the gap match LH and DROP in the script. */
+#words{line-height:1.2;letter-spacing:0}
+#words .ln{overflow:visible}
+#words b{font-weight:400;animation:settle .9s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*26ms)}
+@keyframes settle{from{opacity:0;transform:translateY(.1em)}}
+#words .sp{width:.17em}
+#probe{font-family:var(--serif);font-weight:400}
+#desk{margin-top:calc(var(--f,100px)*.2)}
+#doors b{font-size:clamp(24px,2vw,28px)}
+#cue{color:var(--mute)}
+
+/* landing: the cards are a ruled index, not filled boxes */
+#tiles{gap:0 clamp(24px,3.4vw,48px);border-bottom:1px solid var(--line)}
+.tile{background:none;border-radius:0;border-top:1px solid var(--line);padding:24px 0 26px;min-height:228px}
+.tile>.rnd{right:0;top:18px}
+.tile h3{padding-right:52px}
+.tile.blue{background:none;color:var(--fg)}
+.tile.blue h3,.tile.blue .lab,.tile.blue>.rnd{color:var(--fg)}
+@media(hover:hover){a.tile.blue:hover>.rnd{background:var(--fg);color:var(--bg)}}
+.tile .num b{font-size:clamp(40px,3.6vw,54px)}
+.tile .num span{font-size:17.5px;color:var(--mute)}
+.ys{font-size:clamp(17px,5.6cqw,27px);letter-spacing:0}
+.ys b{font-weight:400}
+.pl li{border-top:0;padding:3px 0}
+.pl b{font-size:19px;color:var(--mute)}
+.tile code,.tile.half code{padding:0;border-radius:0;background:none;font-size:14.5px;color:var(--mute)}
+#tfit path,#tfit rect{stroke:var(--fg);stroke-width:1.1}
+#tfit rect.r{fill:var(--fg);opacity:.14}
+@media(max-width:760px){.tile{min-height:0;padding:22px 0 24px}}
+
+/* cards on the inner pages */
+.cardx,.proj{border-radius:6px}
+
+/* career: the Rolodex is a stack of white cards */
+#axle{left:-14px;right:-14px;height:2px;margin-top:-1px;border-radius:1px;background:var(--line2)}
+.face{background:var(--fb,var(--card));color:var(--fg);box-shadow:inset 0 0 0 1px var(--line);padding-bottom:calc(var(--hb,120px)*.13)}
+.face b{font-size:calc(var(--hb,120px)*.6);line-height:.86;letter-spacing:-.02em}
+.face span{color:var(--mute)}
+.face::after{background:var(--ink);opacity:calc(var(--s,0)*.42)}
+#yrs button{color:var(--mute)}
+#yrs button[aria-current=true]{background-color:transparent;color:var(--fg);text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:1.5px;text-underline-offset:.5em}
+
+/* work */
+#flow button{border:1px solid var(--line2);color:var(--fg)}
+#flow button:not(:last-child)::after{border-top:1px solid var(--line2)}
+#flow button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#flowp{font-size:clamp(18.5px,1.5vw,20px)}
+.proj svg{color:var(--fg)}
+.proj svg text{font-stretch:90%;font-weight:450}
+.proj dt{color:var(--mute)}
+
+/* fit: thin lines, and cobalt for the one that is picked */
+#weave path{stroke:var(--fg);stroke-width:1;opacity:.45}
+#weave path.off{opacity:.1}
+#weave path.on{stroke:var(--acc);stroke-width:1.6;opacity:1}
+#asks button{border:1px solid var(--line2);border-radius:6px;color:var(--fg)}
+#asks button[aria-pressed=true]{background:none;border-color:var(--acc);box-shadow:inset 0 0 0 .5px var(--acc);color:var(--acc)}
+#works span{border-radius:6px}
+#bring h3 button{font-size:clamp(21px,1.9vw,24px)}
+#bring h3 button::after{color:var(--mute);font-weight:300}
+
+/* agents and contact */
+#mcp summary{font-size:20px}
+#talk{font-size:clamp(38px,5.4vw,78px);white-space:normal}
+nav.big b{font-size:clamp(24px,2.6vw,34px)}
+nav.big span,.base{color:var(--mute)}
+
+/* dialogs */
+.dh h2{font-size:26px;line-height:1.1}
+#sheet h3{font-size:32px;line-height:1.1}
+#sheet h4{font-size:21px;line-height:1.2}
+#say{box-shadow:0 0 0 1px var(--line2)}
+.chips button{border:1px solid var(--line2);color:var(--fg)}
+
+/* the guide */
+#guide{--fg:var(--ink);--line:color-mix(in srgb,var(--ink) 14%,transparent);color:var(--ink);box-shadow:0 20px 40px -26px rgba(23,35,63,.5),0 0 0 1px var(--line)}
+#gk,#gh button{font-stretch:90%;font-weight:450}
+#gk{color:var(--mute)}
+#gh button{color:var(--ink)}
+#gs{font-size:clamp(18.5px,1.5vw,20px)}
+@media(hover:hover){
+ #gh button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+ #gchips button:hover{background:var(--ink);border-color:var(--ink);color:#fff}
+}
+#halo{border:1.5px solid var(--acc);border-radius:10px;box-shadow:0 0 0 6px color-mix(in srgb,var(--acc) 7%,transparent)}
+#tap i{border:1.5px solid var(--acc)}
+/* the six steps of the agent stay on one row on a wide screen */
+#flow button{padding:0 12px;margin-right:16px;font-size:14px}
+#flow button:not(:last-child)::after{width:17px}
