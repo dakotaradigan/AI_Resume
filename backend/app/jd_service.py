@@ -181,7 +181,7 @@ async def prepare_jd_turn(
     # status, message). A brief costs the same kind of model call as an
     # analysis, so it counts too.
     caps: list[tuple[str, int, str, int, str]] = []
-    if settings.trust_proxy_headers and settings.jd_per_ip_daily_limit > 0:
+    if settings.client_ip_is_visitor and settings.jd_per_ip_daily_limit > 0:
         caps.append((
             f"ip:{client_ip}", settings.jd_per_ip_daily_limit,
             "jd_ip_daily_limit", 429, JD_LIMIT_MESSAGE,

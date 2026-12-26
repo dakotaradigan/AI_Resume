@@ -367,6 +367,15 @@ class TestPerIpDailyCap(ChatStreamTestCase):
             # A different client IP has its own budget.
             self.assertEqual(self._post(client, "b0", "198.51.100.2").status_code, 200)
 
+    def test_cap_holds_on_a_box_with_no_proxy(self) -> None:
+        # The caller connects directly, so the socket peer is its real address,
+        # and a header it makes up does not give it a new one.
+        FakeAnthropic.messages_api = FakeStreamingMessages(["ok"])
+        settings = self._settings(trust_proxy_headers=False, allow_untrusted_client_ips=True)
+        with self.build_client(settings) as client:
+            codes = [self._post(client, f"s{i}", f"203.0.113.{i}").status_code for i in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+
     def test_cap_inactive_without_proxy_trust(self) -> None:
         # Without trusted client IPs every visitor shares the proxy IP, so the
         # cap fails open rather than locking out the whole site.

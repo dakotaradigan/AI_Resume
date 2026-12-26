@@ -252,10 +252,10 @@ async def run_chat_guardrails(
 
     # Hard per-IP daily cap on token-spending requests. Keyed to the client IP,
     # so it survives dropping/rotating the visitor cookie: no single IP can
-    # drain the global daily budget. Only enforced when the real client IP is
-    # trusted (trust_proxy_headers); otherwise every visitor collapses to the
-    # proxy IP and the cap would lock out the whole site, so it fails open.
-    if settings.trust_proxy_headers:
+    # drain the global daily budget. Only enforced when that IP is the
+    # visitor's own (client_ip_is_visitor); otherwise every visitor collapses to
+    # the proxy IP and the cap would lock out the whole site, so it fails open.
+    if settings.client_ip_is_visitor:
         # Too many messages the input check stopped (finish_blocked_turn).
         blocked_cap = settings.blocked_message_daily_limit
         if blocked_cap > 0 and (
@@ -485,7 +485,7 @@ async def finish_blocked_turn(
     steer a later answer."""
     today = date.today().isoformat()
     await store.release_daily_conversation(today)
-    if settings.trust_proxy_headers:
+    if settings.client_ip_is_visitor:
         await store.check_and_increment_scoped_limit(
             get_client_ip(request, settings), "blocked",
             settings.blocked_message_daily_limit, today,

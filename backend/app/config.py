@@ -64,15 +64,14 @@ class Settings:
     daily_conversation_limit: int = 1000  # Global model-call budget per day (all visitors)
     # Hard per-client-IP daily cap on token-spending requests (chat + JD).
     # Survives cookie rotation, so no single IP can drain the global budget.
-    # Only enforced when trust_proxy_headers is true (else every visitor shares
-    # the proxy IP). 0 disables.
+    # Only enforced when client_ip_is_visitor (below). 0 disables.
     per_ip_daily_limit: int = 150
 
     # JD fit analysis ("Paste a job description")
     max_jd_chars: int = 15000  # Job descriptions are much longer than chat messages
     # Analyses and briefs per client IP per day, so a single address can't use
     # most of the site-wide cap below. Room for an office that shares an
-    # address. Needs trust_proxy_headers, like the per-IP cap above. 0 disables.
+    # address. Needs client_ip_is_visitor, like the per-IP cap above. 0 disables.
     jd_per_ip_daily_limit: int = 20
     # Burst cap per client IP on the token-heavy fit endpoint.
     jd_rate_limit_per_10min: int = 10
@@ -99,7 +98,7 @@ class Settings:
     input_check_blocks: bool = True
     # Blocked messages one client IP may send per day. After that the chat is
     # paused there for the day, so nobody can keep trying new wordings until
-    # one gets through. Needs trust_proxy_headers, like the caps above.
+    # one gets through. Needs client_ip_is_visitor, like the caps above.
     # 0 disables.
     blocked_message_daily_limit: int = 10
 
@@ -135,6 +134,14 @@ class Settings:
     use_rag: bool = True  # Enable RAG retrieval (vs static context)
     eval_qdrant_url: str | None = None  # Dedicated non-production retrieval-eval cluster
     eval_qdrant_api_key: str = ""
+
+    @property
+    def client_ip_is_visitor(self) -> bool:
+        """Whether get_client_ip (identity.py) gives the visitor's own address:
+        a trusted proxy header names it, or there is no proxy in front. If not,
+        every visitor shares the proxy's address, so the daily caps per IP are
+        off: one visitor would use them up for the whole site."""
+        return self.trust_proxy_headers or self.allow_untrusted_client_ips
 
 
 def _to_bool(value: str | None, default: bool = False) -> bool:

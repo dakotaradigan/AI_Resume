@@ -122,7 +122,7 @@ def mcp_visitor_id(client_ip: str, secret: str) -> str:
 def _visitor_identity(request: Request, settings: Settings) -> str | None:
     """The visitor id to keep history under, or None to mint a fresh one when
     the client IP is not trustworthy (module docstring)."""
-    if not (settings.trust_proxy_headers or settings.allow_untrusted_client_ips):
+    if not settings.client_ip_is_visitor:
         return None
     return mcp_visitor_id(get_client_ip(request, settings), settings.session_hash_secret)
 

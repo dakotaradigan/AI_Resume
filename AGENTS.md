@@ -139,7 +139,7 @@ Private content (the repo is public; see `app/private_config.py`):
 Optional infrastructure and controls:
 - `REDIS_URL`
 - `ADMIN_TOKEN`
-- `PER_IP_DAILY_LIMIT` (per-client-IP daily cap on token-spending requests; needs `TRUST_PROXY_HEADERS=true` to take effect)
+- `PER_IP_DAILY_LIMIT` (per-client-IP daily cap on token-spending requests; needs `TRUST_PROXY_HEADERS=true`, or `ALLOW_UNTRUSTED_CLIENT_IPS=true` on a box with no proxy, to take effect, like every daily cap per IP)
 - `BLOCKED_MESSAGE_DAILY_LIMIT` (messages the input check may stop per client IP per day before the chat pauses there; default 10, 0 disables)
 - `TRUST_PROXY_HEADERS` / `ALLOW_UNTRUSTED_CLIENT_IPS` (a production box refuses to boot with proxy headers untrusted unless the override says it has no proxy in front; Railway only switches traffic to a deployment that answers `/health`, per `railway.json`)
 - `CLIENT_IP_HEADER` (the header the proxy sets to the visitor's address; default `x-real-ip` on Railway, elsewhere `x-forwarded-for`, read at its right-most entry, and any other name such as `x-real-ip` is read as one address. Every per-IP limit keys on it, so measure with `GET /admin/client-ip` before changing it)
@@ -147,7 +147,7 @@ Optional infrastructure and controls:
 - `SESSION_MAX_AGE_SECONDS`
 - `API_TIMEOUT_SECONDS`
 - `MAX_USER_MESSAGE_CHARS`
-- `MAX_JD_CHARS` / `JD_PER_IP_DAILY_LIMIT` / `JD_RATE_LIMIT_PER_10MIN` / `JD_GLOBAL_DAILY_LIMIT` (JD fit analysis; the per-IP one, default 20, caps analyses and briefs from one address whatever its cookies and needs `TRUST_PROXY_HEADERS=true`; the last is a site-wide daily cap on both, 0 disables)
+- `MAX_JD_CHARS` / `JD_PER_IP_DAILY_LIMIT` / `JD_RATE_LIMIT_PER_10MIN` / `JD_GLOBAL_DAILY_LIMIT` (JD fit analysis; the per-IP one, default 20, caps analyses and briefs from one address whatever its cookies; the last is a site-wide daily cap on both, 0 disables)
 - `VISITOR_COOKIE_NAME` / `VISITOR_TTL_SECONDS` (server-minted visitor identity, part of every conversation's history key)
 - `SESSION_HASH_SECRET` (stable HMAC key that signs the visitor cookie and anonymizes analytics ids; set in production, or every restart ends open conversations)
 - `ANALYTICS_RETENTION_DAYS` (entries older than this are pruned from the analytics logs at startup and daily; default 90, 0 keeps everything)

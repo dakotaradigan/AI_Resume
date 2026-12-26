@@ -96,7 +96,7 @@ def _log_startup_warnings(settings: Settings) -> None:
             "stable value."
         )
 
-    if settings.per_ip_daily_limit > 0 and not settings.trust_proxy_headers:
+    if settings.per_ip_daily_limit > 0 and not settings.client_ip_is_visitor:
         # The per-IP daily cap needs the real client IP; without a trusted proxy
         # header every visitor collapses to the proxy IP, so the cap fails open
         # (disabled) rather than locking out the whole site. Behind Railway, set
@@ -122,8 +122,7 @@ def _check_boot_requirements(settings: Settings) -> None:
     """
     if (
         settings.environment == "production"
-        and not settings.trust_proxy_headers
-        and not settings.allow_untrusted_client_ips
+        and not settings.client_ip_is_visitor
     ):
         raise RuntimeError(
             "Refusing to start: ENVIRONMENT=production with TRUST_PROXY_HEADERS "
