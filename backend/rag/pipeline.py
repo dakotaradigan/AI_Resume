@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import math
 import threading
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -42,6 +43,10 @@ _INDEX_SCHEMA_VERSION = 1
 # A visitor waits for the question's embedding. About twice the slowest call
 # seen in production (1.6 s of 575, December 2026).
 QUERY_EMBED_TIMEOUT_SECONDS = 3.0
+# OpenAI answers the first embedding after a quiet spell in about 1.2 s, and
+# the next ones in 0.2 s (December 2026). It is still quick after 1 to 5 quiet
+# minutes (1 slow call in 15) and mostly slow after that.
+QUERY_EMBED_WARM_SECONDS = 4 * 60
 
 
 class RAGPipeline:
@@ -69,6 +74,7 @@ class RAGPipeline:
         # and to keep offline tests (that mock the embedding calls) fully offline.
         self._openai_api_key = openai_api_key
         self._openai_client: OpenAI | None = None
+        self._last_query_embed: float | None = None  # time.monotonic()
         self.embedding_model = embedding_model
         self.collection_name = collection_name
         # Search and the live Qdrant/BM25 generation switch must be one
@@ -174,11 +180,24 @@ class RAGPipeline:
         """The embedding of a visitor's question: one short try, no retries.
         The keyword results are ready without it, so waiting for a slow
         OpenAI costs the visitor more than the better ranking is worth."""
+        self._last_query_embed = time.monotonic()
         client = self._get_openai_client().with_options(
             timeout=QUERY_EMBED_TIMEOUT_SECONDS, max_retries=0
         )
         response = client.embeddings.create(model=self.embedding_model, input=query)
         return response.data[0].embedding
+
+    def warm_up(self) -> None:
+        """Wake OpenAI's embeddings before a visitor asks, so the wait is over
+        by the time they do. Costs one tiny call, at most once in
+        QUERY_EMBED_WARM_SECONDS however many pages are opened."""
+        last = self._last_query_embed
+        if last is not None and time.monotonic() - last < QUERY_EMBED_WARM_SECONDS:
+            return
+        try:
+            self.embed_query("Dakota Radigan")
+        except Exception as exc:  # the question's own call still gets its try
+            logger.info("Embedding warm-up failed: %s", type(exc).__name__)
 
     def _prepare_points(
         self, chunks: list[DocumentChunk]
