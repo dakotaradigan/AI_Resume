@@ -6,10 +6,12 @@ import asyncio
 import hashlib
 import logging
 import re
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
-from anthropic import AsyncAnthropic
+from anthropic import AnthropicError, AsyncAnthropic
 from opentelemetry import trace
 
 from app.config import Settings
@@ -149,12 +151,25 @@ def make_anthropic_client(settings: Settings) -> AsyncAnthropic:
     )
 
 
+@asynccontextmanager
+async def message_stream(client: AsyncAnthropic, **request: Any) -> AsyncIterator[Any]:
+    """client.messages.stream(), for every answer Claude writes. The SDK does
+    not wrap a connection that breaks or goes quiet after the response has
+    started, so its error skipped every ``except AnthropicError``: the chat
+    never moved on to the primary model."""
+    try:
+        async with client.messages.stream(**request) as stream:
+            yield stream
+    except httpx.HTTPError as exc:
+        raise AnthropicError(f"Connection to Claude broke mid-answer: {exc!r}") from exc
+
+
 async def complete_message(client: AsyncAnthropic, **request: Any) -> Any:
     """One whole answer, for a caller that has nothing to stream to. It is read
     as a stream all the same, so the timeout applies to each wait for more
     text. On messages.create it covers the whole answer: a long one timed out,
     was billed, and was then asked for again by the SDK's retries."""
-    async with client.messages.stream(**request) as stream:
+    async with message_stream(client, **request) as stream:
         return await stream.get_final_message()
 
 

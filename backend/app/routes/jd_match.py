@@ -26,6 +26,7 @@ from app.llm import (
     build_api_messages,
     effort_kwargs,
     make_anthropic_client,
+    message_stream,
     reply_is_complete,
     usage_record,
 )
@@ -102,7 +103,8 @@ async def jd_match(payload: JDMatchRequest, request: Request) -> StreamingRespon
                 prompt.traced_user_text,
                 prompt.version,
             ) as span:
-                async with client.messages.stream(
+                async with message_stream(
+                    client,
                     model=settings.anthropic_model,
                     max_tokens=settings.anthropic_max_tokens,
                     **effort_kwargs(settings),

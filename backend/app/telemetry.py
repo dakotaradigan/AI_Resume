@@ -657,7 +657,7 @@ def jev_span(purpose: str, model: str, input_text: str) -> Iterator[Span]:
     response body to record_jev_response.
 
     ``purpose`` says which feature asked: "route" (the model router and the
-    log-only input check, one request),
+    input check, one request),
     "answer_check" (the log-only answer review),
     "fit_map" or "fit_matrix" (the JD requirement map and its grid).
     ``input_text`` is the visitor text Jev judged, recorded only with content
