@@ -1,10 +1,11 @@
-/* Resume guide prototype: the poster site, with a navigation agent. Plain script, no build step. */
+/* The new design: the landing sheet, the pages, the guide, and the live chat. Plain script, no build step.
+   live.js is loaded first and holds every call to the server. */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion: reduce)'),touchy=matchMedia('(hover: none)'),fine=matchMedia('(hover: hover) and (pointer: fine)');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---- icons ---- */
-const IC={right:'M5 12h14M13 6l6 6-6 6',left:'M19 12H5M11 6l-6 6 6 6',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',x:'M5 5l14 14M19 5L5 19',play:'M8 5l11 7-11 7z',pause:'M9 5v14M15 5v14'};
+const IC={right:'M5 12h14M13 6l6 6-6 6',left:'M19 12H5M11 6l-6 6 6 6',up:'M12 19V5M6 11l6-6 6 6',down:'M12 5v14M6 13l6 6 6-6',x:'M5 5l14 14M19 5L5 19',stop:'M7.5 7.5h9v9h-9z',play:'M8 5l11 7-11 7z',pause:'M9 5v14M15 5v14'};
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]}"/></svg>`;
 for(const n of $$('[data-ic]'))n.innerHTML=icon(n.dataset.ic);
 
@@ -22,28 +23,6 @@ const PROJ=[
  {n:'This resume',d:'A resume that answers questions, checks a role for fit, and serves the same data to your own agent.',f:[['Models','Claude, routed by Jev'],['Search','Keywords and meaning together'],['For agents','An MCP server with three tools']],q:'How was this site built?',l:['How it works','/how-it-works.html']},
  {n:'Nearby3D',d:'Turns map outlines into small clay-style 3D models that you can spin and download.',f:[['Licence','MIT, open source'],['Runtime dependencies','None'],['Exports','GLB files']],q:'What is Nearby3D?',l:['GitHub','https://github.com/dakotaradigan/Nearby3D']}];
 const LAY=[['Question','A team asks which benchmark fits a client.'],['Plan','The agent plans its own research.'],['Tools','It calls its own tools to do that research.'],['RAG','It retrieves what it needs before it answers.'],['Evals','Evals check the quality of its answers.'],['Answer','An answer in seconds, not hours or days.']];
-const CV=[
- ['Vice President, Senior Product Manager, Applied AI Strategy','Sep 2026 to present',['Owns the Product AI roadmap and presents it to governance committees.','Built the benchmark research agent and the RFP agent. Both are in production.','Leads evaluation-driven development with human-graded, calibrated LLM-as-judge evals.']],
- ['Vice President, Senior Product Manager','Jan 2025 to Sep 2026',['Led an integration with a major financial institution: $56M in initial AUM, since grown to $110M, and a $2B+ pipeline.','Launched a new investment solution from 0 to 1, to about $100M AUM within 12 months.','Appointed firm-wide AI Champion. Led an 8-person Product task force.']],
- ['Vice President, Product Manager','Jan 2023 to Jan 2025',['Won the firm-wide Commitment to Excellence award for work that saved 2,500+ operational hours a year.','Technical expert on $200M+ in enterprise deals.','Built SQL product analytics that raised feature use by 20%.']],
- ['Product Management Associate','Dec 2020 to Jan 2023',['Launched 18 benchmark strategies in 9 months, driving $100M+ in new AUM.']],
- ['Manager, Account Onboarding','Jul 2019 to Dec 2020',['Led a team of 11 that onboarded $493M in assets across 1,200 accounts.']]];
-/* prewritten replies, all from data/resume.json */
-const A=[
-[/bring|strength/i,"Four things. Applied AI strategy: Dakota owns the Product AI roadmap. Product leadership: find the problem, define the product, align people, and ship. Technical building: Python, RAG, agents, MCP and production AI systems. Financial services: deep experience across investing, technology and complex enterprise environments."],
-[/map my|own role|upload|\bjd\b|job description/i,"On the live site, you upload or paste a job description. You get a fit graph you can share, a heat map, and a written analysis with strengths, honest gaps and interview questions. This prototype has no upload."],
-[/reach|contact|email|hire/i,"Email is the fastest way. The address is on the Contact page, next to LinkedIn and GitHub. Dakota is based in Seattle, Washington."],
-[/background|\bwho\b|experience|career|senior/i,"Dakota started on the client service side of finance, then built a product end to end for the first time during an MBA. That led to SQL reporting, then Python, then production AI systems. Today: Vice President, Senior Product Manager, Applied AI Strategy at Parametric, part of Morgan Stanley Investment Management, in Seattle."],
-[/this agent|the agent|benchmark agent|benchmark research|how does the bench/i,"It finds the right benchmark for a new client. The agent has its own tools and plans its calls across a vector database, business rules and internal data. It replaced about 2,500 client emails a year, each taking hours or days, with answers in seconds."],
-[/rfp|questionnaire/i,"An orchestrator that completes RFPs and due diligence questionnaires. It coordinates tools, memory, reusable skills and a context layer. It retrieves from approved content, runs quality checks, and sends the result to an expert for review. It is in production."],
-[/offerbirds/i,"OfferBirds gives every candidate a hosted AI agent at their own handle. Recruiters, and their own AI tools, can question it directly, run a job description against it, or connect over MCP. It is live in prelaunch at offerbirds.com."],
-[/nearby/i,"Nearby3D is an open-source JavaScript package. It turns mapped buildings, parks and water into small clay-style 3D models. You can spin them in the browser and download them as GLB files."],
-[/built|this site|stack/i,"FastAPI and Python on the back end, Claude for the answers, Jev for routing, and Qdrant for hybrid search. Replies stream live. An MCP server lets your own agent read the same resume."],
-[/connect|mcp|own agent/i,"Add https://www.dakotaradigan.io/mcp as a custom connector in your AI app. It is read-only and needs no sign-in. Your agent can then read the resume, ask questions, or check a role."],
-[/fit|role|platform/i,"For the sample AI platform role, the strongest evidence is the Product AI roadmap, governance work, and hands-on RAG and evals. One partial match: the post asks for a manager of five or more product managers. Dakota led a task force of 8 and an onboarding team of 11 instead."],
-[/best|next|want|looking/i,"On problems where AI changes how the product or workflow should work, not only one feature: AI-native products, building beside forward-deployed and sales teams, and AI in financial services."],
-[/project|ai|morgan|do at/i,"At work: a benchmark research agent and an RFP agent, both in production at Parametric. After hours: OfferBirds, Nearby3D and this resume. Dakota also owns the Product AI roadmap and presents it to governance committees."]];
-const MORE=['Tell me about the AI projects','What is OfferBirds?','Does Dakota fit an AI role?'];
 
 /* ================= Landing: the poster ================= */
 const poster=$('#poster'),words=$('#words'),desk=$('#desk'),probe=$('#probe'),q=$('#q'),hero=$('#hero'),mid=$('#hero .mid'),hdr=$('#top');
@@ -61,7 +40,7 @@ const adv=(L,w)=>{let k=1;while(k<AX.length-1&&w>AX[k])k++;return L.a[k-1]+(L.a[
 const measure=()=>{AX.forEach((w,k)=>{probe.style.fontVariationSettings=`"wdth" ${w}`;for(const L of ALL){probe.textContent=L.ch;L.a[k]=probe.getBoundingClientRect().width/100}});probe.textContent=''};
 const setW=(L,w)=>{L.w=adv(L,w);if(w!==L.cur){L.cur=w;L.el.style.fontVariationSettings=`"wdth" ${w}`}};
 
-/* three ways for the words to move. This switch is for the prototype only. */
+/* three ways for the words to move. The switch for them (#wsw) is hidden: it is a design control, not for visitors. */
 const REST={depth:62,wave:72,roll:62,still:62};let mode='depth',F=100,scene=null,sceneWait=null;
 try{const m=localStorage.getItem('guide-motion');if(REST[m])mode=m}catch{}
 if(calm.matches){mode='still';for(const b of $$('#wsw [data-w],#wsw .sep'))b.hidden=true}
@@ -80,7 +59,7 @@ const lib3d=()=>import('/vendor/three/three.module.min.js');
 /* ask the browser first, so that one without 3D never fetches the big file */
 const canGL=()=>{try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return false;const x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return true}catch{return false}};
 const no3d=e=>{if(e)console.warn('3D is not available here',e);scene=null;sceneWait=Promise.resolve();root.removeAttribute('data-3d');$('#wsw [data-w=depth]').hidden=true;if(mode==='depth'){mode='wave';fitPoster()}};
-/* which blue. Also for the prototype only. */
+/* which blue: part of the same hidden design control */
 const INK=()=>getComputedStyle(root).getPropertyValue('--blue').trim()||'#0c3a9e';
 const setInk=(c,save)=>{root.style.setProperty('--blue',c);if(save)try{localStorage.setItem('guide-ink',c)}catch{}for(const b of $$('#wsw [data-ink]'))b.setAttribute('aria-pressed',b.dataset.ink===c)};
 {let c='';try{c=localStorage.getItem('guide-ink')||''}catch{}setInk(/^#[0-9a-f]{6}$/i.test(c)?c:'#0c3a9e',false)}
@@ -139,7 +118,7 @@ setInterval(()=>{if(view!=='home'||calm.matches||document.hidden||$('dialog[open
 $('.brand').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!calm.matches)glance([0,2],900)});
 $('.brand').addEventListener('click',()=>{if(view==='home'&&!calm.matches)glance([0,1],800)});
 
-const EX=['Ask my AI anything',"What is Dakota's background?",'How does the agent work?','Is Dakota a fit for my role?'];let ex=0;
+const EX=['Ask my AI anything',"What's Dakota's background?",'How does the agent work?','Is Dakota a fit for my role?'];let ex=0;
 setInterval(()=>{if(calm.matches||view!=='home'||document.activeElement===q||q.value||$('dialog[open]'))return;ex=(ex+1)%EX.length;q.placeholder=EX[ex]},3400);
 
 /* the chat box follows you down the landing page once the poster is out of view */
@@ -231,33 +210,128 @@ $('#bring').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('#copyurl').addEventListener('click',async e=>{try{await navigator.clipboard.writeText('https://www.dakotaradigan.io/mcp');e.target.textContent='Copied'}catch{e.target.textContent='Select it'}setTimeout(()=>e.target.textContent='Copy',2000)});
 const fitTalk=()=>{};
 
-/* ================= Resume sheet, from data/resume.json ================= */
-$('#sheet').innerHTML=`<h3>Dakota Radigan</h3><p class="meta">Applied AI Strategy, Senior Product Manager. Seattle, WA.</p>
-<p class="sum">Applied AI product manager who owns the Product AI roadmap and builds agentic applications hands-on, from discovery to adoption. Works daily alongside forward-deployed engineers and the sales and distribution teams to understand client needs, and with engineering, compliance, risk, and governance committees to ship AI in a regulated industry.</p>
-<h4>Experience</h4><p class="meta">Parametric (Morgan Stanley Investment Management), Seattle</p>`
- +CV.map(([r,d,b])=>`<h5>${r}</h5><p class="meta">${d}</p><ul>${b.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')
- +`<h5>Earlier roles</h5><p class="meta">2016 to 2019</p><ul><li>Associate roles in account onboarding and oversight at Parametric.</li><li>Client Associate at Merrill Lynch.</li></ul>
-<h4>Education</h4><ul><li>M.S. Computer Science, University of Colorado Boulder. In progress.</li><li>MBA (Finance), Washington State University, 2021.</li><li>BA, Business Administration (Finance), Seattle University, 2017.</li></ul>
-<h4>Skills</h4><ul><li><strong>AI product:</strong> LLMs, RAG, agents, tool calling, MCP servers, AI evals, model routing, prompt caching.</li><li><strong>Technical:</strong> Python, SQL, FastAPI, Snowflake, AWS, Qdrant, Docker, GitHub Actions.</li><li><strong>Product:</strong> launches, roadmaps, GTM strategy, user research, OKRs.</li><li><strong>Leadership:</strong> cross-functional teams, stakeholder management, executive communication.</li></ul>`;
+/* ================= Resume sheet, from /api/resume =================
+   Filled the first time the sheet opens, so the page always shows the same resume as the chat and the PDF. */
+const cv=$('#cv'),sheet=$('#sheet');let sheetReady=false;
+const mk=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+const dots=a=>a.filter(Boolean).join(' · ');
+const fillSheet=d=>{const p=d.personal||{},out=[mk('h3',p.name||'Dakota Radigan'),mk('p',dots([p.title,p.location]),'meta')];
+ const ul=items=>{const u=mk('ul');u.append(...items.filter(Boolean).map(t=>mk('li',t)));return u};
+ const sec=(title,nodes)=>{if(nodes.length)out.push(mk('h4',title),...nodes)};
+ if(p.summary)out.push(mk('p',p.summary,'sum'));
+ sec('Experience',(d.experience||[]).flatMap(e=>{const a=e.achievements||[];
+  return[mk('h5',e.role),mk('p',dots([e.company,e.duration]),'meta'),...(a.length?[ul(a)]:e.description?[mk('p',e.description)]:[])]}));
+ sec('Projects',(d.projects||[]).flatMap(x=>[mk('h5',x.name),mk('p',dots([x.tagline,x.timeframe]),'meta'),mk('p',x.impact||x.description||x.problem_solved||'')]));
+ const edu=(d.education||[]).map(e=>[e.degree,e.school,e.graduation].filter(Boolean).join(', '));if(edu.length)sec('Education',[ul(edu)]);
+ const certs=(d.certifications||[]).map(c=>{const st=String(c.status||'').trim().toLowerCase();
+  return c.name?c.name+([c.issuer,c.date].filter(Boolean).length?' ('+[c.issuer,c.date].filter(Boolean).join(', ')+')':'')+(st&&st!=='completed'?', '+st:''):''});
+ if(certs.length)sec('Certifications',[ul(certs)]);
+ sec('Skills',Object.entries(d.skills||{}).map(([k,v])=>{const row=mk('p'),name=k.replace(/_/g,' ');
+  row.append(mk('strong',name[0].toUpperCase()+name.slice(1)+': '),(Array.isArray(v)?v:[]).join(', '));return row}));
+ sheet.replaceChildren(...out)};
+const loadSheet=()=>{if(sheetReady)return;sheet.replaceChildren(mk('p','Loading the resume…','meta'));
+ loadResume().then(d=>{fillSheet(d);sheetReady=true},()=>sheet.replaceChildren(mk('p','The resume did not load. Open the PDF above, or close this and try again.','meta')))};
+new MutationObserver(()=>{if(cv.open)loadSheet()}).observe(cv,{attributes:true,attributeFilter:['open']});
 
-/* ================= Chat: prewritten replies ================= */
-const dlg=$('#chat'),log=$('#log');
-const add=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;log.append(n);return n};
-const talk=s=>{if(!s)return;if(!dlg.open)dlg.showModal();for(const n of $$('.chips,.note',log))n.remove();const h=add('h3',s),hit=A.find(a=>a[0].test(s));
- add('p',hit?hit[1]:'On the live site, the AI answers this from the full resume. This prototype has only a few prewritten replies. Try one of these:');
- const c=document.createElement('div');c.className='chips';for(const m of MORE.filter(m=>m!==s)){const b=document.createElement('button');b.type='button';b.textContent=m;b.dataset.q=m;c.append(b)}log.append(c);
- add('p','Prototype: replies are prewritten from the resume.','note');h.scrollIntoView({block:'start'})};
-const HINT={home:['Ask my AI anything',"What is Dakota's background?"],career:['Ask about my background',"What is Dakota's background?"],work:['Ask how the agent works','How does the benchmark agent work?'],fit:['Ask if I fit your role','Does Dakota fit an AI platform role?'],agents:['Ask how to connect your AI','How do I connect my own agent?'],contact:['Ask how to reach me','How can I reach Dakota?']};
-desk.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();q.value='';q.blur();steer(v||(ex?EX[ex]:"What is Dakota's background?"))});
+/* ================= Chat: the live assistant =================
+   One request at a time. A question streams from /api/chat/stream and a job description from /api/jd-match.
+   The reply is drawn by parseMarkdown, which escapes every line before it adds markup. live.js holds the calls. */
+const dlg=$('#chat'),log=$('#log'),more=$('#more'),sayBtn=$('#say button');
+const SORRY='Sorry, something went wrong. Please try again.';
+const add=(tag,text,cls)=>{const n=mk(tag,text,cls);log.append(n);return n};
+/* a chip asks its own text again as a question, or runs a function */
+const chip=(label,act)=>{const b=mk('button',label);b.type='button';if(typeof act==='string')b.dataset.q=act;else b.addEventListener('click',act);return b};
+const chips=list=>{if(!list.length)return;const c=add('div','','chips');c.append(...list.map(([l,a])=>chip(l,a)))};
+const clearChips=()=>{for(const n of $$('.chips,.fb',log))n.remove()};
+const copyChip=(label,text)=>[label,async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{b.textContent='Copy did not work'}setTimeout(()=>{b.textContent=label},2000)}];
+/* while an answer grows, the send button is a stop button, and a screen reader hears the status line, not each redraw */
+let turn=null,rated=false;
+const setBusy=t=>{turn=t;dlg.toggleAttribute('data-busy',!!t);sayBtn.innerHTML=icon(t?'stop':'up');sayBtn.setAttribute('aria-label',t?'Stop':'Ask');log.setAttribute('aria-live',t?'off':'polite')};
+
+/* Run one request and draw it: the heading, a status line, the growing answer, then what comes after it.
+   kind is what the server counts when a visitor presses Stop: chat, fit_analysis or brief. */
+const runTurn=async({title,url,body,kind,status,on={},after})=>{
+ while(turn){turn.stop();await turn.end}
+ if(!dlg.open)dlg.showModal();clearChips();
+ const h=add('h3',title),st=add('p',status,'note st'),ctl=new AbortController(),t0=Date.now();st.setAttribute('role','status');
+ let ans=null,got='',fin=null,fail='',raf=0,free;
+ const box=()=>ans||(ans=add('div','','ans')),draw=()=>{raf=0;box().innerHTML=parseMarkdown(streamingText(got))};
+ setBusy({stop:()=>ctl.abort(),end:new Promise(r=>{free=r})});h.scrollIntoView({block:'start'});
+ try{
+  const r=await streamChat(url,body,{
+   onStatus:d=>{const s=on.status&&on.status(d);if(s)st.textContent=s},
+   onFitMap:d=>on.fitMap&&on.fitMap(d),
+   onFitGraph:d=>on.fitGraph&&on.fitGraph(d,h),
+   onDelta:d=>{got+=d.text||'';if(!raf)raf=requestAnimationFrame(draw)},
+   onDone:d=>{fin=d},
+   onError:d=>{fail=(d&&typeof d.detail==='string'&&d.detail)||SORRY}},{signal:ctl.signal});
+  if(!r.ok)fail=await failureDetail(r.res);else if(!fin&&!fail)fail='The answer stopped early. Please try again.';
+ }catch(e){if(!ctl.signal.aborted){console.error(e);fail=SORRY}}
+ cancelAnimationFrame(raf);
+ if(ctl.signal.aborted){if(got)draw();st.textContent='Stopped';reportStop({kind,shown:ans?ans.textContent.length:0,received:got.length,finished:false,startedAt:t0})}
+ else if(fail){if(ans)ans.remove();st.remove();add('p',fail,'err').setAttribute('role','alert')}
+ else{box().innerHTML=parseMarkdown(String(fin.reply??''));st.textContent=after(fin,st)||'';if(!st.textContent)st.remove()}
+ setBusy(null);free()};
+
+const chatStatus=d=>d.stage==='cached'?'Answered from cache':d.stage==='blocked'?'Stopped by the safety check'
+ :d.stage==='rag_search'&&d.state==='done'?(d.used_rag&&d.sources&&d.sources.length?`Found ${d.sources.length} relevant section${d.sources.length>1?'s':''}`:'Using the full resume')
+ :d.stage==='routing'?(d.router?`Routed to ${d.model} via ${d.router}`:`Routed to ${d.model}`)
+ :d.stage==='generation'&&d.state==='start'?'Writing the answer…':'';
+/* shown once, after the first answer of a visit */
+const rate=()=>{const f=add('div','','fb'),thanks=()=>{f.replaceChildren(mk('span','Thank you.'))};
+ f.append(mk('span','Was this helpful?'),chip('Yes',()=>{sendFeedback('up').catch(()=>{});thanks()}),
+  chip('No',()=>{const i=mk('input');i.maxLength=200;i.placeholder='What was missing? (optional)';i.setAttribute('aria-label','What was missing?');
+   f.replaceChildren(i,chip('Send',()=>{sendFeedback('down',i.value.trim()).catch(()=>{});thanks()}));i.focus()}))};
+/* place: a function that takes the visitor to the part of the site that answers the question, if the guide knows one */
+const ask=(s,place)=>runTurn({title:s,url:'/api/chat/stream',body:{message:s,session_id:sessionId},kind:'chat',status:"Searching Dakota's experience…",on:{status:chatStatus},
+ after:fin=>{const list=(Array.isArray(fin.followups)?fin.followups:[]).slice(0,3).map(f=>[f,f]);if(place)list.push(['Show me on the site',()=>{dlg.close();place()}]);
+  chips(list);if(!rated&&!fin.blocked){rated=true;rate()}
+  const by=fin.router==='Jev'?'Jev':/^(Haiku|Sonnet|Opus)$/.test(fin.router||'')&&fin.router!==fin.model?'Claude '+fin.router:'';
+  return fin.blocked||!fin.model?'':'Answered by Claude '+fin.model+(by?', routed by '+by:'')+'.'}});
+const talk=(s,place)=>{s=(s||'').trim();if(!s)return;
+ if(!looksLikeJD(s)&&s.length<=CHAT_MAX_CHARS)return ask(s,place);
+ /* a long paste in the ask box is most often a job post */
+ if(!dlg.open)dlg.showModal();clearChips();const long=s.length>CHAT_MAX_CHARS;
+ add('h3','That looks like a job description.').scrollIntoView({block:'start'});
+ add('p',long?'It is too long for a question. I can check it for fit.':'I can check it for fit, or answer it as a question.');
+ chips([['Analyze fit',()=>openJD(s)],...(long?[]:[['Just chat',()=>ask(s)]])])};
+
+/* ================= Fit: a visitor's own job description =================
+   Paste it, or choose a file. A file is read here in the browser; only its text goes to the server. */
+const jd=$('#jd'),jdx=$('#jdx'),jds=$('#jds'),jdFile=$('#jdfile');
+const jdSay=(t,bad)=>{jds.textContent=t;jds.classList.toggle('bad',!!bad)};
+const openJD=text=>{if(dlg.open)dlg.close();if(typeof text==='string')jdx.value=text;jdSay('');if(!jd.open)jd.showModal();jdx.focus()};
+$('#jdgo').addEventListener('click',()=>openJD());
+$('#jdpick').addEventListener('click',()=>jdFile.click());
+jdFile.addEventListener('change',async()=>{const f=jdFile.files&&jdFile.files[0];if(!f)return;jdSay('Reading '+String(f.name||'the file').slice(0,60)+'…');
+ try{const r=await readJDFile(f),p=jdProblem(r.text);jdx.value=r.text;jdSay(p||`Loaded ${r.name} (${r.text.length.toLocaleString('en-US')} characters). Review the text, then choose Analyze fit.`,!!p)}
+ catch(e){jdSay(e.message,true)}finally{jdFile.value=''}});
+$('#jdf').addEventListener('submit',e=>{e.preventDefault();const t=jdx.value.trim(),p=jdProblem(t);if(p)return jdSay(p,true);jd.close();fit(t)});
+/* a long paste with line breaks goes to the job description box: a one-line input would join its lines, and the analysis scores them one by one */
+for(const i of [q,$('#q2'),more])i.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(t.length>800&&/\n/.test(t)){e.preventDefault();openJD(t.trim())}});
+const fit=(text,mode='analysis')=>{const brief=mode==='brief';let scored=0;
+ runTurn({title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
+  on:{status:d=>d.stage==='context_load'&&d.state==='done'?'Reviewing the job description…':d.stage==='generation'&&d.state==='start'?(brief?'Writing the screening brief…':'Writing the fit analysis…'):'',
+   fitMap:d=>{scored=d&&Array.isArray(d.requirements)?d.requirements.length:0},
+   /* the server saves a graph of this analysis and sends its address: a page of its own, which the visitor can share */
+   fitGraph:(d,h)=>{if(!d||!/^\/fit\/[\w-]+$/.test(d.path||''))return;const p=mk('p','','gl'),a=mk('a','Open your fit graph','lnk');a.href=d.path;a.target='_blank';a.rel='noopener';
+    p.append(a,mk('span',d.expires?'A page you can share. The link works until '+d.expires+'.':'A page you can share.','note'));h.after(p)}},
+  after:fin=>{const reply=String(fin.reply??'');
+   chips(brief?[copyChip('Copy the brief',reply)]:[['Write a screening brief',()=>fit('Generate a screening brief','brief')],copyChip('Copy the analysis',reply)]);
+   return brief?'':scored?`Jev scored ${scored} requirement${scored===1?'':'s'} against the resume.`:''}})};
+
+/* ================= The ask boxes ================= */
+const HINT={home:['Ask my AI anything',"What's Dakota's background?"],career:['Ask about my background',"What's Dakota's background?"],work:['Ask how the agent works','How does the benchmark agent work?'],fit:['Ask if I fit your role','Does Dakota fit an AI platform role?'],agents:['Ask how to connect your AI','How do I connect my own agent?'],contact:['Ask how to reach me','How can I reach Dakota?']};
+desk.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();q.value='';q.blur();steer(v||(ex?EX[ex]:"What's Dakota's background?"))});
 $('#ask form').addEventListener('submit',e=>{e.preventDefault();const i=$('#q2'),v=i.value.trim();i.value='';i.blur();steer(v||HINT[view][1])});
-$('#say').addEventListener('submit',e=>{e.preventDefault();const i=$('#more'),v=i.value.trim();i.value='';talk(v)});
+$('#say').addEventListener('submit',e=>{e.preventDefault();if(turn)return turn.stop();const v=more.value.trim();more.value='';talk(v)});
 for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.x'))d.close()});
 
 /* ================= Guide: a navigation agent =================
    It does not describe the site. It moves the site, then it says one line.
    It acts only on what the visitor asks or taps. It never reads where they point or how they scroll.
-   Prototype: the router is a list of keyword rules, and every line is prewritten from the resume.
-   On the live site, the model router would return the same two things: a place, and one line. */
+   Its router is a list of keyword rules, and each of its lines is written by hand from the resume.
+   The answers are not: a question goes to the live assistant (see ASK_FIRST). */
 const gEl=$('#guide'),gK=$('#gk'),gS=$('#gs'),gC=$('#gchips'),gSeg=$('#gseg'),gHold=$('#ghold'),gNext=$('#gnext'),gAsk=$('#gask'),halo=$('#halo'),tapEl=$('#tap');
 const wait=ms=>new Promise(r=>setTimeout(r,calm.matches?0:ms)),list=x=>[].concat(x).filter(Boolean);
 const centre=n=>{const r=n.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}},seen=n=>{const r=n.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight};
@@ -297,7 +371,7 @@ const P={
   go(){const a=feat(1);into(a,10);return a},next:()=>['Side projects',P.proj(0)]},
  proj:k=>({v:'work',name:'Work · '+PROJ[k].n,line:['Every candidate gets a hosted AI agent. Live in prelaunch.','Claude answers, and Jev routes. Your own agent can use it over MCP.','Map outlines become small clay-style 3D models. Open source.'][k],
   go(){into($('#p-projects'),6);return cards.children[k]},after(){cardGo(k)},next:()=>k<PROJ.length-1?[PROJ[k+1].n,P.proj(k+1)]:['Check a role fit',P.fit(0)]}),
- fit:k=>({v:'fit',name:'Fit · A sample role',line:'A sample role. The live site maps your own job post.',
+ fit:k=>({v:'fit',name:'Fit · A sample role',line:'A sample role. Below it, you can map your own job post.',
   go(){pickd=-1;weave();const w=$('#weave');into(w,70);return w},after(){press($$('#asks button')[k]);pickd=k;weave()},next:()=>['Get in touch',P.mail]}),
  bring:k=>({v:'fit',name:'Fit · What I bring',line:'Four strengths, with the detail behind each.',
   go(){const b=$('#bring');into(b,80);return b},after(){const a=$$('#bring article')[k],b=$('button',a);press(b);if(!a.classList.contains('open'))b.click()},next:()=>['Get in touch',P.mail]}),
@@ -359,11 +433,11 @@ let gT=0;
 const guideStep=t=>{const dt=Math.min(500,t-gT||0);gT=t;haloStep();if(!T||!T.live||hold||document.hidden||$('dialog[open]'))return;T.left-=dt;segStep();if(T.left<=0)stopAt(T.i+1)};
 
 /* ---- ask, and the site moves ---- */
-const lead=(p,line,q)=>{hush();const my=run,nx=p.next&&p.next(),chips=[];if(nx)chips.push([nx[0],()=>lead(nx[1])]);if(q&&A.some(a=>a[0].test(q)))chips.push(['Full answer',()=>talk(q)]);
+const lead=(p,line,q)=>{hush();const my=run,nx=p.next&&p.next(),chips=[];if(nx)chips.push([nx[0],()=>lead(nx[1])]);if(q)chips.push(['Full answer',()=>talk(q)]);
  say(p.name,line||p.line,chips);return arrive(p,my)};
 /* The first rule that fits wins. A rule gives a place and, sometimes, its own line. A rule can also ask a question back in place of a move. */
 const RULES=[
- [/\btour\b|show me around|guide me|one minute|\b60\b/i,()=>chooser()],
+ [/\btour\b|show me around|guide me|one minute|\b60\b/i,()=>chooser(),true],
  [/\b(20(?:26|25|23|20|19|18|16))\b/,m=>[P.year(YEARS.findIndex(y=>y.y===m[1]))]],
  [/award|hours|excellence/i,()=>[P.year(2)]],
  [/pipeline|\baum\b|integration|impact|results?|numbers?|revenue/i,()=>[P.year(1)]],
@@ -380,12 +454,17 @@ const RULES=[
  [/strength|\bbring\b|good at|skills?|best at/i,()=>[P.bring(0)]],
  [/job description|\bjd\b|my role|own role|upload|\bfit\b|match|qualif|platform role/i,()=>[P.fit(0)]],
  [/reach|contact|e-?mail|\bhire\b|interview|linkedin|github|talk to/i,()=>[P.mail]],
- [/resume|\bcv\b|\bpdf\b/i,()=>{shut();$('#cv').showModal()}],
+ [/resume|\bcv\b|\bpdf\b/i,()=>{shut();$('#cv').showModal()},true],
  [/background|career|experience|who is|about (dakota|you|him|her|them)|story|history|timeline|senior/i,()=>[P.year(3),'The turning point: a first product, built end to end during the MBA.']],
  /* not sure enough to move: ask, and let the visitor decide */
- [/projects?|\bwork\b|\bai\b|\bbuil[dt]\b|agents?/i,()=>{hush();point(null);say('Guide','That could be two places. Which one?',[['AI at work',()=>lead(P.agent)],['Side projects',()=>lead(P.proj(0))]])}]];
-const lost=()=>{hush();point(null);say('Guide','I am not sure where that is. Try one of these.',[['Career',()=>lead(P.year(0))],['Work',()=>lead(P.agent)],['60-second tour',chooser]])};
-const steer=q=>{const hit=RULES.find(a=>a[0].test(q));if(!hit)return lost();const r=hit[1](q.match(hit[0]));if(r)lead(r[0],r[1],q)};
+ [/projects?|\bwork\b|\bai\b|\bbuil[dt]\b|agents?/i,(m,q)=>{hush();point(null);say('Guide','That could be two places. Which one?',[['AI at work',()=>lead(P.agent)],['Side projects',()=>lead(P.proj(0))],['Full answer',()=>talk(q)]])}]];
+/* What a typed question does first.
+   'answer': the assistant answers. If the guide knows the place, the answer ends with "Show me on the site".
+   'guide':  the site moves to the place and says one line, with "Full answer" one tap away.
+   A question the guide has no place for always goes to the assistant. */
+const ASK_FIRST='answer';
+const steer=q=>{const hit=RULES.find(a=>a[0].test(q)),go=()=>{const r=hit[1](q.match(hit[0]),q);if(r)lead(r[0],r[1],q)};
+ if(!hit)return talk(q);if(hit[2]||ASK_FIRST==='guide')return go();talk(q,go)};
 
 $('#tourgo').addEventListener('click',chooser);$('#gx').addEventListener('click',shut);
 gHold.addEventListener('click',()=>setHold(!hold));
@@ -412,10 +491,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-o
  if(b.dataset.tab){e.preventDefault();if(!gEl.hidden)shut();lastPt={x:e.clientX,y:e.clientY};show(b.dataset.tab,b.dataset.to);try{location.hash=b.dataset.tab}catch{}}
  else if(b.dataset.open){e.preventDefault();$('#'+b.dataset.open).showModal()}
  else talk(b.dataset.q)});
-addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view&&!gEl.hidden)shut();show(v)});
+addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view&&!gEl.hidden)shut();show(v);if(v==='chat')q.focus({preventScroll:true})});
 let rz=0;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(layout)});
 const tick=t=>{requestAnimationFrame(tick);guideStep(t);if(view==='career')stepDrum();else if(view==='home'){if(root.hasAttribute('data-3d')){if(!root.hasAttribute('data-past')&&!$('dialog[open]'))scene.frame(t)}else stepWords(t)}};
 let start='';try{start=location.hash.slice(1)}catch{}
-apply(VIEWS.includes(start)?start:'home');requestAnimationFrame(tick);
+apply(VIEWS.includes(start)?start:'home');requestAnimationFrame(tick);if(start==='chat')q.focus({preventScroll:true});
 /* lay out again when the typefaces arrive, because the poster is sized from the real letter widths */
 if(document.fonts){document.fonts.ready.then(layout);for(const f of['900 100px Archivo','400 30px "Instrument Serif"'])document.fonts.load(f).then(layout,()=>{})}

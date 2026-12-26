@@ -51,7 +51,7 @@
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Quiet resume prototype.
+/* The quiet design.
    Deep navy ink on light paper, with cobalt as a small accent. Two type styles, and no more:
    the serif (Instrument Serif) for every heading and all text, and a small sans label (Archivo).
    The block named "quiet" at the end of this file holds the sizes and the surfaces. */
@@ -619,3 +619,29 @@ nav.big span,.base{color:var(--mute)}
 /* the six steps of the agent stay on one row on a wide screen */
 #flow button{padding:0 12px;margin-right:16px;font-size:14px}
 #flow button:not(:last-child)::after{width:17px}
+
+/* ---- the live answer, and the job description box ---- */
+#log .st{color:var(--mute);margin-top:6px}
+#log .ans{margin-top:10px}
+#log .ans>:first-child{margin-top:0}
+#log .ans h1,#log .ans h2,#log .ans h3{font:400 23px/1.15 var(--serif);margin-top:20px;scroll-margin-top:0}
+#log .ans ul{padding-left:1.1em;margin-top:6px}
+#log .ans li{margin-top:5px}
+#log .ans strong{font-size:.84em}
+#log .ans em{font-style:italic}
+#log .err{color:#9a2f24}
+#log .gl{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px;margin-top:6px}
+#log .gl .lnk{color:var(--acc)}
+#log .gl .note{color:var(--mute)}
+.fb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--sans);font-weight:450;font-stretch:90%;font-size:14.5px;color:var(--mute)}
+.fb button{min-height:40px;padding:0 15px;border-radius:20px;border:1px solid var(--line2);background:none;color:var(--fg);font:inherit}
+.fb input{flex:1;min-width:150px;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line2);background:#fff;color:var(--fg);font:inherit;font-size:16px}
+@media(hover:hover){.chips button:hover,.fb button:hover{background:var(--fg);border-color:var(--fg);color:var(--bg)}}
+#jdf{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;padding:14px 22px 20px}
+#jdx{flex:1;min-height:min(34svh,280px);resize:vertical;padding:12px 14px;border:1px solid var(--line2);border-radius:8px;background:#fff;color:var(--fg);font:400 18px/1.35 var(--serif)}
+#jdx:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#jdf .note{font-family:var(--sans);font-weight:450;font-stretch:90%;font-size:13.5px;color:var(--mute);min-height:1.2em}
+#jdf .note.bad{color:#9a2f24}
+#jdf .note:empty{display:none}
+#jdf .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 18px}
+#jdf .go{height:48px;padding:0 24px;border-radius:24px;border:0;background:var(--acc);color:#fff;font-family:var(--sans);font-weight:450;font-stretch:90%;font-size:15.5px}

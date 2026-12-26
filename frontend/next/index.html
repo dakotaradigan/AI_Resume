@@ -29,7 +29,7 @@
     <!-- the headline is the animation: the script splits each line into letters -->
     <div id="words" aria-hidden="true"><div class="ln" data-t="Ask me anything"></div></div>
     <span id="probe" aria-hidden="true"></span>
-    <form class="ask" id="desk" aria-label="Ask my AI"><input id="q" autocomplete="off" enterkeyhint="send" aria-label="Ask my AI about Dakota" placeholder="Ask my AI anything"><button type="submit" aria-label="Ask" data-ic="up"></button></form>
+    <form class="ask" id="desk" aria-label="Ask my AI"><input id="q" maxlength="2000" autocomplete="off" enterkeyhint="send" aria-label="Ask my AI about Dakota" placeholder="Ask my AI anything"><button type="submit" aria-label="Ask" data-ic="up"></button></form>
    </div>
   </div>
   <nav id="doors" aria-label="Pages">
@@ -47,7 +47,7 @@
   <div id="foot">
    <button id="tourgo" class="btn" type="button"><i data-ic="play" aria-hidden="true"></i>60-second tour</button>
    <button id="cue" type="button">Scroll<i data-ic="down" aria-hidden="true"></i></button>
-   <div id="wsw" hidden role="group" aria-label="Prototype controls: how the page moves, and which blue"><button type="button" data-w="depth">3D</button><button type="button" data-w="wave">Wave</button><button type="button" data-w="still">Still</button><i class="sep"></i><button type="button" class="ink" data-ink="#1047d8" style="--c:#1047d8" aria-label="Blue: royal"></button><button type="button" class="ink" data-ink="#0a5bd6" style="--c:#0a5bd6" aria-label="Blue: azure"></button><button type="button" class="ink" data-ink="#0c3a9e" style="--c:#0c3a9e" aria-label="Blue: cobalt"></button></div>
+   <div id="wsw" hidden role="group" aria-label="Design controls: how the page moves, and which blue"><button type="button" data-w="depth">3D</button><button type="button" data-w="wave">Wave</button><button type="button" data-w="still">Still</button><i class="sep"></i><button type="button" class="ink" data-ink="#1047d8" style="--c:#1047d8" aria-label="Blue: royal"></button><button type="button" class="ink" data-ink="#0a5bd6" style="--c:#0a5bd6" aria-label="Blue: azure"></button><button type="button" class="ink" data-ink="#0c3a9e" style="--c:#0c3a9e" aria-label="Blue: cobalt"></button></div>
   </div>
  </div>
 
@@ -134,7 +134,7 @@
  <h2 class="hd">See how I fit a role</h2>
  <div class="wk"><p class="lab">A sample role</p><p class="lab">The work behind it</p></div>
  <div id="weave"><ul id="asks"></ul><svg aria-hidden="true"></svg><ul id="works"></ul></div>
- <div class="after"><button class="lnk" type="button" data-q="How do I map my own role?">Map your own role</button></div>
+ <div class="after"><button class="lnk" type="button" id="jdgo">Map your own role</button></div>
  <div class="two">
   <div>
    <h2 class="hd sm">What I bring</h2>
@@ -179,12 +179,11 @@
   <a href="/api/resume.pdf"><b>Resume</b><span>PDF</span></a>
  </nav>
  <div class="base"><p>Powered by Claude + Jev. LLM answers, System One routing.</p><p>Seattle, Washington. &copy; Dakota Radigan.</p></div>
- <div class="base"><p>Design prototype: the facts are from the live resume. The guide and the chat replies are prewritten.</p></div>
 </div></section>
 
 </main>
 
-<div id="ask"><form class="ask" aria-label="Ask my AI"><input id="q2" autocomplete="off" enterkeyhint="send" aria-label="Ask my AI about Dakota" placeholder="Ask my AI anything"><button type="submit" aria-label="Ask" data-ic="up"></button></form></div>
+<div id="ask"><form class="ask" aria-label="Ask my AI"><input id="q2" maxlength="2000" autocomplete="off" enterkeyhint="send" aria-label="Ask my AI about Dakota" placeholder="Ask my AI anything"><button type="submit" aria-label="Ask" data-ic="up"></button></form></div>
 
 <!-- The guide: a navigation agent. It moves the page, then says one line. -->
 <div id="halo" aria-hidden="true"></div>
@@ -199,7 +198,18 @@
 <dialog id="chat" aria-labelledby="ct">
  <div class="dh"><h2 id="ct">Ask my AI</h2><button class="rnd x" type="button" aria-label="Close chat" data-ic="x"></button></div>
  <div id="log" aria-live="polite"></div>
- <form class="ask" id="say"><input id="more" autocomplete="off" enterkeyhint="send" aria-label="Your question" placeholder="Ask a follow-up"><button type="submit" aria-label="Ask" data-ic="up"></button></form>
+ <form class="ask" id="say"><input id="more" maxlength="2000" autocomplete="off" enterkeyhint="send" aria-label="Your question" placeholder="Ask a follow-up"><button type="submit" aria-label="Ask" data-ic="up"></button></form>
+</dialog>
+
+<dialog id="jd" aria-labelledby="jdt">
+ <div class="dh"><h2 id="jdt">Map your own role</h2><button class="rnd x" type="button" aria-label="Close" data-ic="x"></button></div>
+ <form id="jdf">
+  <p>Paste a job description. You get a written fit analysis: strong matches, partial matches and honest gaps.</p>
+  <textarea id="jdx" aria-label="Job description" placeholder="Paste the job description here" spellcheck="false"></textarea>
+  <p id="jds" class="note" role="status"></p>
+  <div class="row"><button class="lnk" type="button" id="jdpick">Or choose a PDF or text file</button><input id="jdfile" type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden><button class="go" type="submit">Analyze fit</button></div>
+  <p class="note">A file is read in your browser. Only its text is sent.</p>
+ </form>
 </dialog>
 
 <dialog id="cv" aria-labelledby="cvt">
@@ -207,6 +217,7 @@
  <div id="sheet"></div>
 </dialog>
 
+<script src="live.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
