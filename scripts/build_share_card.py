@@ -12,49 +12,54 @@ faces (frontend/fonts) into TrueType files Pillow can read, in a temporary
 directory. None of the three is a runtime dependency of the app; the PNG is
 committed and served as a static file.
 
-The layout mirrors the hero: the ski-slope painting under a cream wash
-from the left (so the type sits on calm paint and the skiers show on the
-right), the name in spaced Jost capitals, the six palette dots, navy type,
-80px side and 72px top/bottom padding. Link unfurlers want 1200x630;
-LinkedIn, Slack, iMessage and X all read this size.
+The layout mirrors the landing page: a sheet of engraved lines that rises
+under the headline, the portrait and name at the top left, and the address at
+the bottom. Link unfurlers want 1200x630; LinkedIn, Slack, iMessage and X all
+read this size.
 """
 
 from __future__ import annotations
 
+import math
 import tempfile
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
 OUTPUT = FRONTEND / "share-card.png"
-SLOPE_PAINTING = FRONTEND / "ski-slope.webp"
-FONT_DISPLAY_WOFF2 = FRONTEND / "fonts" / "jost-100-900-latin.woff2"
-FONT_BODY_WOFF2 = FRONTEND / "fonts" / "inter-100-900-latin.woff2"
+PORTRAIT_POSES = FRONTEND / "portrait-poses.webp"
+FONT_SERIF_WOFF2 = FRONTEND / "fonts" / "instrument-serif-400-latin.woff2"
+FONT_SANS_WOFF2 = FRONTEND / "fonts" / "archivo-100-900-latin.woff2"
 
 WIDTH, HEIGHT = 1200, 630
-PAD_X, PAD_Y = 80, 72
+PAD_X, PAD_Y = 64, 56
+SCALE = 3  # lines and the portrait's circle are drawn larger, then scaled down
 
-# styles.css tokens: --ink, --bg and the six --pc-* palette dots.
-INK = (27, 43, 69)
-CREAM = (246, 241, 233)
-PALETTE = (
-    (47, 69, 131), (19, 119, 195), (109, 182, 220),
-    (42, 207, 213), (57, 93, 54), (211, 195, 169),
-)
-# Cream wash over the painting, by horizontal position: solid behind the
-# type, clear by two thirds across so the skiers on the right show.
-WASH_STOPS = ((0.0, 0.97), (0.46, 0.95), (0.7, 0.0), (1.0, 0.0))
+# styles.css tokens: --ink, --muted, --accent and --bg.
+INK = (23, 35, 63)
+MUTED = (91, 100, 120)
+COBALT = (12, 58, 158)
+PAPER = (242, 240, 235)
 
-# Copy. Matches the hero in index.html.
-KICKER = "A resume you can talk to"
-NAME_LINES = ("Dakota", "Radigan")
-ROLE = "Applied AI Strategy  ·  Morgan Stanley"
-# Two set lines, like the hero (a greedy wrap ignores letter spacing).
-TAGLINE_LINES = ("Turning emerging AI capabilities", "into solutions and systems")
+# Copy. Matches the landing page in index.html.
+NAME = "Dakota Radigan"
+ROLE = "Senior Product Manager, Applied AI Strategy"
+HEADLINE = "Ask me anything"
+TAGLINE = "A resume you can talk to"
 FOOTER = "dakotaradigan.io"
+
+LINE_GAP = 10
+# The hills under the sheet: centre x, centre y, width, depth, height, in pixels.
+HILLS = (
+    (735, 330, 175, 95, 62),
+    (120, 560, 190, 120, 40),
+    (1090, 120, 170, 110, 34),
+    (380, 90, 230, 80, 18),
+)
+
 
 def unpack_font(woff2: Path, out_dir: Path) -> Path:
     """Write the TrueType form of a woff2 face; Pillow cannot open woff2."""
@@ -65,141 +70,107 @@ def unpack_font(woff2: Path, out_dir: Path) -> Path:
     return out
 
 
-def font_at(path: Path, size: int, weight: int) -> ImageFont.FreeTypeFont:
-    """A variable font at ``size`` with its weight axis set. Inter also has an
-    optical-size axis, which follows the point size."""
+def sans_at(path: Path, size: int, weight: int, width: int = 92) -> ImageFont.FreeTypeFont:
+    """Archivo at ``size``, with its weight and width axes set as the site sets them."""
     font = ImageFont.truetype(str(path), size)
+    wanted = {"weight": weight, "width": width}
     values = []
     for axis in font.get_variation_axes():
         name = axis["name"]
         name = name.decode("latin-1") if isinstance(name, bytes) else str(name)
-        wanted = weight if name.lower() == "weight" else size
-        values.append(max(axis["minimum"], min(axis["maximum"], wanted)))
-    if values:
-        font.set_variation_by_axes(values)
+        value = wanted.get(name.lower(), axis["default"])
+        values.append(max(axis["minimum"], min(axis["maximum"], value)))
+    font.set_variation_by_axes(values)
     return font
 
 
-def draw_tracked(
-    draw: ImageDraw.ImageDraw, xy: tuple[int, int], text: str,
-    font: ImageFont.FreeTypeFont, fill: tuple[int, ...], tracking: float,
-) -> None:
-    """Draw ``text`` glyph by glyph with ``tracking`` pixels added between
-    glyphs (negative tightens, like CSS letter-spacing)."""
-    x, y = xy
-    for char in text:
-        draw.text((x, y), char, font=font, fill=fill)
-        x += draw.textlength(char, font=font) + tracking
-
-
-def cover(photo: Image.Image, size: tuple[int, int]) -> Image.Image:
-    """Scale to fill ``size`` and crop the centre, like background-size: cover."""
-    width, height = size
-    scale = max(width / photo.width, height / photo.height)
-    scaled = photo.resize(
-        (round(photo.width * scale), round(photo.height * scale)), Image.LANCZOS
+def lift(x: float, y: float) -> float:
+    """How far the sheet rises at a point: slow waves, plus the hills."""
+    waves = 9 * math.sin(x / 170 + y / 120) + 6 * math.sin(x / 95 - y / 75)
+    hills = sum(
+        height * math.exp(-(((x - cx) / wide) ** 2) - ((y - cy) / deep) ** 2)
+        for cx, cy, wide, deep, height in HILLS
     )
-    left = (scaled.width - width) // 2
-    top = (scaled.height - height) // 2
-    return scaled.crop((left, top, left + width, top + height))
+    return waves + hills
 
 
-def wash(size: tuple[int, int]) -> Image.Image:
-    """A left-to-right cream gradient as an RGBA layer (see WASH_STOPS)."""
-    width, height = size
-    alphas = bytearray()
-    for x in range(width):
-        position = x / (width - 1)
-        for (p0, a0), (p1, a1) in zip(WASH_STOPS, WASH_STOPS[1:]):
-            if position <= p1:
-                t = (position - p0) / (p1 - p0)
-                alpha = a0 + (a1 - a0) * t
-                break
-        alphas.append(round(alpha * 255))
-    mask = Image.frombytes("L", (width, 1), bytes(alphas)).resize((width, height))
-    layer = Image.new("RGBA", size, CREAM + (255,))
-    layer.putalpha(mask)
-    return layer
+def mix(a: tuple[int, ...], b: tuple[int, ...], t: float) -> tuple[int, ...]:
+    return tuple(round(p + (q - p) * t) for p, q in zip(a, b))
 
 
-def star(size: int, fill: tuple[int, int, int]) -> Image.Image:
-    """The favicon's four-point star, from the same cubic curves as its SVG
-    path, drawn at 4x and downsampled for smooth edges."""
-    scale = 4 * size / 32
-    # (start, control 1, control 2, end) per curve, in the SVG's 32px box.
-    curves = (
-        ((16, 6), (16.8, 12), (20, 15.2), (26, 16)),
-        ((26, 16), (20, 16.8), (16.8, 20), (16, 26)),
-        ((16, 26), (15.2, 20), (12, 16.8), (6, 16)),
-        ((6, 16), (12, 15.2), (15.2, 12), (16, 6)),
-    )
-    points = []
-    for p0, p1, p2, p3 in curves:
-        for step in range(24):
-            t = step / 24
-            u = 1 - t
-            x = u**3 * p0[0] + 3 * u**2 * t * p1[0] + 3 * u * t**2 * p2[0] + t**3 * p3[0]
-            y = u**3 * p0[1] + 3 * u**2 * t * p1[1] + 3 * u * t**2 * p2[1] + t**3 * p3[1]
-            points.append((x * scale, y * scale))
-    big = Image.new("RGBA", (4 * size, 4 * size), (0, 0, 0, 0))
-    ImageDraw.Draw(big).polygon(points, fill=fill + (255,))
-    return big.resize((size, size), Image.LANCZOS)
+def engraved_sheet() -> Image.Image:
+    """Thin lines across the card, bent by ``lift``; they turn cobalt as they rise."""
+    big = Image.new("RGB", (WIDTH * SCALE, HEIGHT * SCALE), PAPER)
+    draw = ImageDraw.Draw(big)
+    step = 6
+    quiet = mix(PAPER, INK, 0.3)
+    for row in range(-2, HEIGHT // LINE_GAP + 10):
+        base = row * LINE_GAP
+        points = [(x, base - lift(x, base)) for x in range(-step, WIDTH + 2 * step, step)]
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            rise = max(0.0, min(1.0, (base - y0 - 14) / 44))
+            colour = mix(quiet, mix(PAPER, COBALT, 0.72), rise)
+            draw.line(
+                (x0 * SCALE, y0 * SCALE, x1 * SCALE, y1 * SCALE),
+                fill=colour, width=round((1.0 + 0.5 * rise) * SCALE),
+            )
+    return big.resize((WIDTH, HEIGHT), Image.LANCZOS)
 
 
-def build_card(display_ttf: Path, body_ttf: Path) -> Image.Image:
-    card = cover(Image.open(SLOPE_PAINTING).convert("RGB"), (WIDTH, HEIGHT)).convert("RGBA")
-    card = Image.alpha_composite(card, wash((WIDTH, HEIGHT)))
+def portrait(size: int) -> Image.Image:
+    """The portrait that looks straight ahead (the middle of the nine), in a white circle."""
+    poses = Image.open(PORTRAIT_POSES).convert("RGBA")
+    cell = poses.width // 3
+    face = poses.crop((cell, cell, 2 * cell, 2 * cell)).resize((round(size * 1.12),) * 2, Image.LANCZOS)
+    disc = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+    disc.alpha_composite(face.crop((round(size * 0.06), 0, round(size * 1.06), round(size * 0.96))), (0, round(size * 0.04)))
+    mask = Image.new("L", (size * SCALE, size * SCALE), 0)
+    ImageDraw.Draw(mask).ellipse((0, 0, size * SCALE - 1, size * SCALE - 1), fill=255)
+    disc.putalpha(mask.resize((size, size), Image.LANCZOS))
+    return disc
+
+
+def clear_behind(card: Image.Image, box: tuple[float, float, float, float]) -> None:
+    """Fade the lines out behind small text, so they never run into the letters."""
+    soft = Image.new("L", (WIDTH // 4, HEIGHT // 4), 0)
+    ImageDraw.Draw(soft).rounded_rectangle([v / 4 for v in box], radius=8, fill=235)
+    soft = soft.filter(ImageFilter.GaussianBlur(5)).resize((WIDTH, HEIGHT), Image.BICUBIC)
+    card.paste(PAPER, (0, 0, WIDTH, HEIGHT), soft)
+
+
+def build_card(serif_ttf: Path, sans_ttf: Path) -> Image.Image:
+    card = engraved_sheet()
     draw = ImageDraw.Draw(card)
 
-    # Kicker: the hero's small spaced capitals.
-    kicker_size = 19
-    kicker_font = font_at(display_ttf, kicker_size, 600)
-    y = PAD_Y
-    draw_tracked(draw, (PAD_X, y), KICKER.upper(), kicker_font, INK + (255,), 0.26 * kicker_size)
-    y += kicker_size + 34
+    # The portrait, with the name and role beside it.
+    face = 96
+    text_x = PAD_X + face + 24
+    name_font = sans_at(sans_ttf, 30, 500)
+    role_font = sans_at(sans_ttf, 24, 450)
+    clear_behind(card, (PAD_X - 10, PAD_Y - 6, text_x + role_font.getlength(ROLE) + 10, PAD_Y + face + 6))
+    photo = portrait(face)
+    card.paste(photo, (PAD_X, PAD_Y), photo)
+    draw.text((text_x, PAD_Y + 14), NAME, font=name_font, fill=INK)
+    draw.text((text_x, PAD_Y + 54), ROLE, font=role_font, fill=MUTED)
 
-    # Name: Jost 700 in spaced capitals, two lines like the hero.
-    name_size = 86
-    name_font = font_at(display_ttf, name_size, 700)
-    for line in NAME_LINES:
-        draw_tracked(draw, (PAD_X - 4, y), line.upper(), name_font, INK + (255,), 0.3 * name_size)
-        y += round(name_size * 1.08)
-    y += 26
+    # The headline, centred on the hill.
+    headline_font = ImageFont.truetype(str(serif_ttf), 188)
+    draw.text((WIDTH / 2, 392), HEADLINE, font=headline_font, fill=INK, anchor="ms")
 
-    # The palette key: six dots, the painting's colours.
-    dot, gap = 22, 10
-    for i, colour in enumerate(PALETTE):
-        x = PAD_X + i * (dot + gap)
-        draw.ellipse((x, y, x + dot, y + dot), fill=colour + (255,))
-    y += dot + 24
+    # The tagline on the left, the address on the right.
+    foot_font = ImageFont.truetype(str(serif_ttf), 38)
+    y = HEIGHT - PAD_Y
+    clear_behind(card, (PAD_X - 10, y - 40, PAD_X + foot_font.getlength(TAGLINE) + 10, y + 14))
+    clear_behind(card, (WIDTH - PAD_X - foot_font.getlength(FOOTER) - 10, y - 40, WIDTH - PAD_X + 10, y + 14))
+    draw.text((PAD_X, y), TAGLINE, font=foot_font, fill=INK, anchor="ls")
+    draw.text((WIDTH - PAD_X, y), FOOTER, font=foot_font, fill=INK, anchor="rs")
+    return card
 
-    # Role, then the tagline, in smaller spaced capitals.
-    role_size = 22
-    role_font = font_at(display_ttf, role_size, 600)
-    draw_tracked(draw, (PAD_X, y), ROLE.upper(), role_font, INK + (255,), 0.24 * role_size)
-    y += role_size + 30
-
-    tagline_size = 16
-    tagline_font = font_at(display_ttf, tagline_size, 600)
-    tracking = 0.2 * tagline_size
-    for line in TAGLINE_LINES:
-        draw_tracked(draw, (PAD_X, y), line.upper(), tagline_font, INK + (225,), tracking)
-        y += 28
-
-    # Footer: the star mark and the address, on the bottom padding line.
-    footer_font = font_at(body_ttf, 20, 500)
-    mark = star(22, INK)
-    footer_y = HEIGHT - PAD_Y - 22
-    card.alpha_composite(mark, (PAD_X, footer_y))
-    draw.text((PAD_X + 22 + 12, footer_y - 1), FOOTER, font=footer_font, fill=INK + (215,))
-    return card.convert("RGB")
 
 def main() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
-        display_ttf = unpack_font(FONT_DISPLAY_WOFF2, tmp_dir)
-        body_ttf = unpack_font(FONT_BODY_WOFF2, tmp_dir)
-        card = build_card(display_ttf, body_ttf)
+        card = build_card(unpack_font(FONT_SERIF_WOFF2, tmp_dir), unpack_font(FONT_SANS_WOFF2, tmp_dir))
     card.save(OUTPUT, format="PNG", optimize=True)
     print(f"wrote {OUTPUT.relative_to(ROOT)} ({OUTPUT.stat().st_size // 1024} KB)")
 

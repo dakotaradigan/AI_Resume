@@ -1,7 +1,7 @@
-// Dakota's resume site: the chat turn, the job-fit analysis, the resume
-// drawer, and the page chrome. Plain JS, no build step. Resume text reaches
-// the page only through el()/textContent; bot markdown is escaped before it
-// is parsed.
+// Dakota's resume site: the chat turn, the job-fit analysis and the resume
+// drawer. The pages around them are in home/. Plain JS, no build step. Resume
+// text reaches the page only through el()/textContent; bot markdown is escaped
+// before it is parsed.
 
 const chatLog = document.getElementById("chat-log");
 const chatForm = document.getElementById("chat-form");
@@ -19,9 +19,7 @@ const chatPanel = document.getElementById("chat-panel");
 
 const resumePaper = document.getElementById("resume-paper");
 const resumeDrawer = document.getElementById("resume-drawer");
-const resumeTab = document.getElementById("resume-tab");
 
-const heroName = document.getElementById("hero-name");
 // The feedback mail goes here; /api/resume replaces it with the resume's own.
 let contactEmail = "dakotaradigan@gmail.com";
 
@@ -512,7 +510,7 @@ function shouldSubmitOnEnter(event, mode) {
 
 /**
  * Open the full chat panel, a modal <dialog>. Every "go to the chat" action
- * comes through here: the ask bar, the Explore cards, project rows and the
+ * comes through here: the ask boxes, the "Ask about it" links and the
  * resume drawer. showModal() traps focus, closes on Escape and makes the
  * page behind it inert.
  */
@@ -541,7 +539,7 @@ function startFit() {
   focusChat();
 }
 
-/** Open the chat, then send a prepared question (project row actions). */
+/** Open the chat, then send a prepared question (the "Ask about it" links). */
 function askAssistant(question) {
   openChatPanel();
   sendMessage(question);
@@ -732,7 +730,6 @@ function openResumeDrawer() {
   // `inert` keeps the closed drawer's links and close button out of the tab
   // order and the accessibility tree.
   resumeDrawer.inert = false;
-  resumeTab?.setAttribute("aria-expanded", "true");
   document.body.classList.add("resume-drawer-open");
   document.getElementById("resume-drawer-close")?.focus({ preventScroll: true });
 }
@@ -743,7 +740,6 @@ function closeResumeDrawer() {
   resumeDrawer.classList.remove("is-open");
   resumeDrawer.setAttribute("aria-hidden", "true");
   resumeDrawer.inert = true;
-  resumeTab?.setAttribute("aria-expanded", "false");
   document.body.classList.remove("resume-drawer-open");
   clearPaperMarks();
   if (drawerState.lastFocus instanceof HTMLElement) {
@@ -754,18 +750,6 @@ function closeResumeDrawer() {
 
 function initResumeDrawer() {
   if (!resumeDrawer) return;
-  resumeTab?.addEventListener("click", () => {
-    drawerState.open ? closeResumeDrawer() : openResumeDrawer();
-  });
-  // The tab floats over the page, so once the footer scrolls into view it
-  // would sit on the "Let's talk." heading. Step aside while any part of
-  // the footer is visible; the nav link and hero CTA still open the drawer.
-  const footer = document.getElementById("contact");
-  if (resumeTab && footer && "IntersectionObserver" in window) {
-    new IntersectionObserver((entries) => {
-      resumeTab.classList.toggle("resume-tab--away", entries.some((e) => e.isIntersecting));
-    }).observe(footer);
-  }
   document.getElementById("resume-drawer-close")?.addEventListener("click", closeResumeDrawer);
   resumeDrawer.querySelector("[data-drawer-close]")?.addEventListener("click", closeResumeDrawer);
   document.addEventListener("keydown", (e) => {
@@ -792,9 +776,11 @@ function initResumeDrawer() {
   });
 }
 
-// Every "see the resume" affordance opens the same drawer.
-document.querySelectorAll("#hero-resume-cta, #nav-resume, [data-footer-resume]").forEach((node) => {
-  node.addEventListener("click", (e) => {
+// Every "see the resume" link opens the same drawer. Each one points at the PDF,
+// so it still works before the resume is in, or if it never arrives.
+document.querySelectorAll("[data-open-resume]").forEach((link) => {
+  link.addEventListener("click", (e) => {
+    if (!resumePaper?.hasChildNodes() || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
     openResumeDrawer();
   });
@@ -932,20 +918,9 @@ document.getElementById("back-to-chat")?.addEventListener("click", () => {
   chatInput.focus({ preventScroll: true });
 });
 
-// "Explore my work your way" rows reuse the same actions; the MCP row is a
-// plain in-page anchor and needs no JS.
-document.querySelectorAll("[data-explore]").forEach((cardEl) => {
-  cardEl.addEventListener("click", () => {
-    const mode = cardEl.dataset.explore;
-    if (mode === "chat") {
-      setComposerMode("chat");
-      focusChat();
-    } else if (mode === "jd") {
-      startUpload();
-    } else if (mode === "resume") {
-      openResumeDrawer();
-    }
-  });
+// "Map your own role" on the Fit page.
+document.querySelectorAll("[data-map-role]").forEach((button) => {
+  button.addEventListener("click", startUpload);
 });
 
 // Buttons that open the chat with a ready-made question.
@@ -1007,138 +982,14 @@ if (agentSheet && agentOpenBtn) {
   });
 }
 
-// ===== "Projects" rows =====
-// Display copy is tightened for the homepage (problem → built → why it
-// matters), but every row is keyed to a project in the /api/resume payload
-// and only renders when that project exists — rows can't outlive or drift
-// from the source data. Claims stay within what resume.json states.
-// Exception: `standalone` rows describe work that lives in its own repo
-// (not in resume.json), so they render unconditionally and link out instead
-// of offering "Ask my AI" (the assistant only knows the resume data).
-const PROJECT_CARDS = [
-  {
-    match: "Resume Assistant",
-    title: "AI Resume",
-    blurb:
-      "Static resumes can't answer questions. This site is the alternative: a resume you can interview — conversational answers, JD fit analysis, and structured data for AI agents, all from one source of truth.",
-    tags: ["RAG", "hybrid retrieval", "model routing", "evals", "MCP", "FastAPI"],
-    link: "./how-it-works.html",
-    actionLabel: "See how it's built",
-  },
-  {
-    match: "OfferBirds",
-    title: "OfferBirds",
-    blurb:
-      "This site proved a resume can be an agent — OfferBirds turns that into a product. Anyone uploads a resume and gets a hosted AI agent at their own handle, to share instead of a PDF. Live in prelaunch: multi-tenant RAG with strict tenant isolation, plan-aware model routing, and an MCP server for every agent.",
-    tags: ["multi-tenant SaaS", "RAG", "tenant isolation", "model routing", "MCP"],
-    link: "https://offerbirds.com",
-    actionLabel: "See it live",
-  },
-  {
-    match: "Nearby3D",
-    title: "Nearby3D",
-    blurb:
-      "An experiment of mine: pick almost any building in the world, and it turns into a little clay model you can spin. It runs on open map data, right in the browser, with no API key and no cost per model. Share a picture of it, or drop the package into your own game or social app.",
-    tags: ["3D models", "open map data", "Three.js", "open source"],
-    link: "https://dakotaradigan.github.io/Nearby3D/",
-    actionLabel: "Make your building",
-  },
-];
-
-function renderProjectCards(data) {
-  const grid = document.getElementById("project-grid");
-  const section = document.getElementById("projects");
-  if (!grid || !section) return;
-
-  const projects = safeArray(data.projects);
-  const cards = PROJECT_CARDS.filter(
-    (card) =>
-      card.standalone || projects.some((p) => String(p.name || "").startsWith(card.match))
-  );
-  if (!cards.length) return; // section stays hidden
-
-  grid.replaceChildren();
-  cards.forEach((card) => {
-    let action = null;
-    if (card.link) {
-      const external = /^https:/.test(card.link);
-      action = el("a", {
-        class: "home-link",
-        href: card.link,
-        target: external ? "_blank" : null,
-        rel: external ? "noopener" : null,
-        text: `${card.actionLabel} →`,
-      });
-    } else if (card.ask) {
-      action = el("button", { class: "home-link", type: "button", text: `${card.actionLabel} →` });
-      action.addEventListener("click", () => askAssistant(card.ask));
-    }
-    grid.append(
-      el("article", { class: "project-card" }, [
-        el("div", { class: "project-side" }, [
-          el("h3", { class: "project-title", text: card.title }),
-          el("p", { class: "project-tags", text: card.tags.join(", ") }),
-        ]),
-        el("div", { class: "project-body" }, [
-          el("p", { class: "project-blurb", text: card.blurb }),
-          action ? el("div", { class: "project-action" }, [action]) : null,
-        ]),
-      ])
-    );
-  });
-  section.hidden = false;
-}
-
-// A link such as index.html#contact scrolls before the Projects section
-// exists. The section then pushes the target down, so scroll to it again,
-// unless the visitor has already started to scroll.
-let visitorScrolled = false;
-["wheel", "touchmove", "keydown"].forEach((type) =>
-  window.addEventListener(type, () => { visitorScrolled = true; }, { once: true, passive: true })
-);
-
-function realignToHash() {
-  if (visitorScrolled || !window.location.hash) return;
-  document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-}
-
+// ===== Resume data =====
 async function loadAndRenderResume() {
-  try {
-    const res = await fetch("/api/resume");
-    if (!res.ok) throw new Error(`Resume fetch failed: ${res.status}`);
-    const data = await res.json();
-
-    const personal = data.personal || {};
-    const name = (personal.name || "").trim();
-    const email = (personal.email || "").trim();
-    if (heroName && name) {
-      // First and last name on their own lines, as the hero sets them.
-      const splitAt = name.lastIndexOf(" ");
-      const firstLine = splitAt > 0 ? name.slice(0, splitAt) : name;
-      const lastLine = splitAt > 0 ? name.slice(splitAt + 1) : "";
-      const firstNode = heroName.querySelector(".hero-name-first");
-      const lastNode = heroName.querySelector(".hero-name-last");
-      if (firstNode) firstNode.textContent = firstLine;
-      if (lastNode) {
-        lastNode.textContent = lastLine;
-        lastNode.hidden = !lastLine;
-      }
-    }
-    if (email) contactEmail = email;
-
-    renderResumePaper(data);
-    renderProjectCards(data);
-    realignToHash();
-  } catch (err) {
-    console.warn("Resume data unavailable (did you start the backend?)", err);
-    // No page to show: hide EVERY "see the resume" affordance — the hero
-    // CTA, nav link and footer row open the same drawer as the edge tab, and
-    // would otherwise present a blank sheet.
-    resumeTab?.setAttribute("hidden", "");
-    document.getElementById("hero-resume-cta")?.setAttribute("hidden", "");
-    document.getElementById("nav-resume")?.setAttribute("hidden", "");
-    document.querySelector("[data-footer-resume]")?.setAttribute("hidden", "");
-  }
+  const res = await fetch("/api/resume");
+  if (!res.ok) throw new Error(`Resume fetch failed: ${res.status}`);
+  const data = await res.json();
+  contactEmail = (data.personal?.email || "").trim() || contactEmail;
+  renderResumePaper(data);
+  return data;
 }
 
 /**
@@ -1977,32 +1828,25 @@ chatPanel?.addEventListener("click", (event) => {
   if (!inside) closeChatPanel();
 });
 
-// ===== Ask bar =====
-// The hero's front door to the chat. Typing or tapping a chip opens the full
-// panel and hands the question to the real composer, so length limits, JD
-// detection and the upload flow behave exactly as they do in the panel.
-const askBar = document.getElementById("ask-bar");
-const askInput = document.getElementById("ask-input");
-askBar?.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const text = askInput.value.trim();
-  setComposerMode("chat");
-  focusChat();
-  if (!text || isSending()) return;
-  chatInput.value = text;
-  askInput.value = "";
-  autosizeComposer();
-  chatForm.requestSubmit();
-});
-document.querySelectorAll("#ask-chips .chip[data-question]").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    openChatPanel();
-    if (isSending()) return;
+// ===== Ask boxes =====
+// The front door to the chat, on the landing page and at the foot of the other
+// pages. A question opens the full panel and goes through the real composer, so
+// length limits and JD detection behave exactly as they do there. With nothing
+// typed, the box sends the example it shows (data-example, set in home/).
+document.querySelectorAll("form.ask").forEach((form) => {
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = form.querySelector("input");
+    const text = input.value.trim() || input.dataset.example || "";
     setComposerMode("chat");
-    sendMessage(chip.dataset.question);
+    focusChat();
+    if (!text || isSending()) return;
+    chatInput.value = text;
+    input.value = "";
+    autosizeComposer();
+    chatForm.requestSubmit();
   });
 });
-document.querySelector('#ask-chips .chip[data-action="upload"]')?.addEventListener("click", startUpload);
 
 // Links from other pages (How it works: "Chat") arrive as index.html#chat.
 if (window.location.hash === "#chat") focusChat();
@@ -2962,11 +2806,8 @@ function renderFitMap(data, graphPath) {
   return { section, openHeat, openLabel };
 }
 
-// Resume drawer: tab, close button, backdrop, Escape, focus trap.
+// Resume drawer: close button, backdrop, Escape, focus trap.
 initResumeDrawer();
-
-// Render the resume drawer and project rows from /api/resume.
-loadAndRenderResume();
 
 // ===== Heat map (pop-up) =====
 // The same Jev answers as the requirement map, drawn on the job description
@@ -3303,41 +3144,30 @@ function startUpload() {
 
 // The sample is a saved analysis of an invented role (built by
 // scripts/build_sample_fitmap.py from real Jev answers). Without a saved map
-// its two openers go away, so the page never shows made-up scores.
+// its openers go away, so the page never shows made-up scores.
 const sampleOpeners = document.querySelectorAll("[data-sample-graph]");
-const fitFeature = document.getElementById("fit");
 const samplePromise = fetch("./sample-fitmap.json")
   .then((response) => (response.ok ? response.json() : null))
   .then((sample) => {
     const model = fitMapModel(sample?.fitmap);
     if (!model?.hasHeat || !sample.graph) throw new Error("No saved sample");
-    return { model, sampleRole: String(sample.role || "").trim() || "Sample role", graphPath: "/fit/sample" };
+    return { ...sample, model, role: String(sample.role || "").trim() || "Sample role" };
   });
 samplePromise.catch(() => {
   sampleOpeners.forEach((opener) => { opener.hidden = true; });
-  if (fitFeature) fitFeature.hidden = true;
 });
 sampleOpeners.forEach((opener) => opener.addEventListener("click", () => {
-  samplePromise.then(({ model, ...options }) => openHeatMap(model, options)).catch(() => {});
+  samplePromise
+    .then(({ model, role }) => openHeatMap(model, { sampleRole: role, graphPath: "/fit/sample" }))
+    .catch(() => {});
 }));
 
-/** The sample graph on the home page: a live picture that opens the real one. */
-async function drawFitPicture(host) {
-  const [{ createFitGraph }, { root, data }] = await Promise.all([
-    import("./fit-graph.js"),
-    loadFitGraph(host, "/fit/sample", []),
-  ]);
-  createFitGraph(root.getElementById("map"), data)?.setInsets({ top: 14, bottom: 14, side: 20 });
-}
-
-const fitPicture = document.getElementById("fit-picture");
-if (fitPicture) {
-  // Drawn when it comes into view: the first screen stays light, and the
-  // visitor sees the graph spring into place.
-  const seen = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    seen.disconnect();
-    drawFitPicture(fitPicture).catch((err) => console.error(err));
-  }, { threshold: 0.25 });
-  seen.observe(fitPicture);
-}
+// What the page modules in home/ share with this script.
+const resumePromise = loadAndRenderResume();
+resumePromise.then(() => {
+  // Old links to the resume arrive as #resume-drawer.
+  if (/^#resume(-drawer)?$/.test(window.location.hash)) openResumeDrawer();
+}).catch((err) => {
+  console.warn("Resume data unavailable (did you start the backend?)", err);
+});
+window.resumeSite = { resume: resumePromise, sample: samplePromise };

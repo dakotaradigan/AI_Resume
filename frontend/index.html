@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f6f1e9" />
+  <meta name="theme-color" content="#f2f0eb" />
   <meta name="description" content="Dakota Radigan — Applied AI Strategy, Senior Product Manager at Morgan Stanley, building agentic applications for business needs across cost and revenue projects. A resume built for humans and AI: chat with it, compare a role against it, or connect your own agent over MCP." />
   <title>Dakota Radigan | Applied AI Strategy, Senior Product Manager @ Morgan Stanley</title>
   <link rel="canonical" href="https://www.dakotaradigan.io/" />
@@ -16,230 +16,405 @@
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
+  <meta property="og:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Dakota Radigan | Applied AI Strategy, Senior Product Manager @ Morgan Stanley" />
   <meta name="twitter:description" content="A resume you can talk to: ask about Dakota's work, compare a role against it, or connect your own agent over MCP." />
   <meta name="twitter:image" content="https://www.dakotaradigan.io/share-card.png" />
-  <meta name="twitter:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
+  <meta name="twitter:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./home/home.css" />
+  <!-- Without JavaScript every page of the site shows, one below the other. -->
+  <noscript><style>.view[hidden] { display: block !important; } .needs-js { display: none !important; }</style></noscript>
 </head>
-<body class="paint">
-  <a class="skip-link" href="#ask-bar">Skip to Ask my AI</a>
-  <main>
-  <!-- Poster hero: the name in spaced capitals, the painting framed in the
-       middle with the ask bar on its lower edge, captions below. -->
-  <section id="home" class="hero hero--poster">
-    <header id="site-header" class="site-header">
-      <span class="poster-tagline">A resume you can talk to</span>
-      <nav id="nav-links" class="nav-links" aria-label="Page navigation">
-        <a href="#projects" class="nav-secondary">Projects</a>
-        <a href="#resume-drawer" id="nav-resume">Resume</a>
-        <a href="./how-it-works.html" class="nav-secondary">How it works</a>
-        <a href="#contact">Contact</a>
-      </nav>
-    </header>
+<body>
+  <a class="skip-link" href="#main">Skip to the page</a>
 
-    <div class="poster-frame">
-      <div class="poster-title">
-        <h1 id="hero-name" class="hero-name">
-          <span class="hero-name-line hero-name-first">Dakota</span>
-          <span class="hero-name-line hero-name-last">Radigan</span>
-        </h1>
-        <div class="poster-meta">
-          <span class="palette-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <p class="poster-role">Applied AI Strategy<br>Morgan Stanley</p>
+  <!-- The icons, used below as <svg class="icon"><use href="#icon-…"/></svg>. -->
+  <svg hidden>
+    <symbol id="icon-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="icon-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="icon-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="icon-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></symbol>
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></symbol>
+  </svg>
+
+  <!-- The sheet of engraved lines behind the landing page (home/wall.js). -->
+  <canvas id="wall" class="wall" aria-hidden="true"></canvas>
+
+  <header id="site-header" class="site-header">
+    <a class="brand" href="#home" aria-label="Dakota Radigan, home">
+      <span class="brand-photo" aria-hidden="true"><i id="portrait"></i></span>
+      <span class="brand-name"><b>Dakota Radigan</b><small>Senior Product Manager, <span>Applied AI Strategy</span></small></span>
+    </a>
+    <nav class="tabs" aria-label="Pages">
+      <a href="#career">Career</a>
+      <a href="#work">Work</a>
+      <a href="#fit">Fit</a>
+      <a href="#agents">Agents</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="header-resume" href="/api/resume.pdf" data-open-resume>
+      <span class="header-resume-place">Resume &middot; Seattle, Washington</span>
+      <span class="header-resume-short">Resume</span>
+      <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+    </a>
+  </header>
+
+  <!-- One page shows at a time; the address (#career, #work …) picks it. See
+       home/pages.js. data-ask-* is what the ask box offers on that page. -->
+  <main id="main" tabindex="-1">
+
+  <!-- Landing -->
+  <section class="view" id="page-home" data-view="home">
+    <div id="hero" class="hero">
+      <div class="hero-middle">
+        <div class="poster">
+          <h1 class="sr-only" tabindex="-1">Dakota Radigan. Ask me anything.</h1>
+          <!-- Split into letters by home/landing.js, so each one can float on the sheet. -->
+          <div id="headline" class="headline" aria-hidden="true">Ask me anything</div>
+          <form id="ask-bar" class="ask needs-js" aria-label="Ask my AI">
+            <label class="sr-only" for="ask-input">Ask my AI about Dakota</label>
+            <input id="ask-input" type="text" placeholder="Ask my AI anything" autocomplete="off" enterkeyhint="send">
+            <button type="submit" aria-label="Ask"><svg class="icon" aria-hidden="true"><use href="#icon-up"/></svg></button>
+          </form>
         </div>
       </div>
-
-      <!-- Asking anything here opens the full chat panel (#chat-panel). -->
-      <div class="hero-art">
-        <img class="hero-art-img" src="./ski-slope.webp" srcset="./ski-slope-900.webp 900w, ./ski-slope-1200.webp 1200w, ./ski-slope.webp 1792w" sizes="(max-width: 1320px) calc(100vw - 40px), 1208px" width="1792" height="768" alt="Thick white palette-knife paint shaped like a ski slope seen from above, with small skiers and snowboarders in blue, green and sand jackets." fetchpriority="high">
-        <form id="ask-bar" class="ask-bar" aria-label="Ask my AI">
-          <div class="ask-field">
-            <span class="ask-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"/></svg>
-            </span>
-            <label class="sr-only" for="ask-input">Ask my AI about Dakota</label>
-            <input id="ask-input" class="ask-input" type="text" placeholder="Ask my AI anything…" autocomplete="off" enterkeyhint="send">
-            <button type="submit" class="ask-send" aria-label="Ask">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>
-            </button>
-          </div>
-          <div id="ask-chips" class="ask-chips">
-            <button class="chip" type="button" aria-haspopup="dialog" data-sample-graph>See sample fit graph</button>
-            <button class="chip" type="button" data-action="upload">Upload a JD</button>
-            <button class="chip" type="button" data-question="What's Dakota's background?">Dakota's background</button>
-            <button class="chip" type="button" data-question="Tell me about Dakota's AI projects">AI projects</button>
-          </div>
-        </form>
+      <nav class="doors" aria-label="All pages">
+        <ul>
+          <li><a href="#career">Career</a></li>
+          <li><a href="#work">Work</a></li>
+          <li><a href="#fit">Fit</a></li>
+        </ul>
+        <ul>
+          <li><a href="#agents">Agents</a></li>
+          <li><a href="#contact">Contact</a></li>
+          <li><a href="/api/resume.pdf" data-open-resume>Resume</a></li>
+        </ul>
+      </nav>
+      <div class="hero-foot">
+        <button id="tour-open" class="button needs-js" type="button"><svg class="icon icon--solid" aria-hidden="true"><use href="#icon-play"/></svg>60-second tour</button>
+        <a class="scroll-cue" href="#explore">Scroll<svg class="icon" aria-hidden="true"><use href="#icon-down"/></svg></a>
       </div>
+    </div>
 
-      <div class="poster-captions">
-        <p id="hero-tagline" class="hero-tagline">Turning emerging AI capabilities into solutions and systems</p>
-        <p class="poster-place">Seattle,<br>Washington</p>
+    <div id="explore" class="inner explore">
+      <h2 class="section-heading">Explore my work your way</h2>
+      <div class="tiles">
+        <a class="tile" href="#career">
+          <h3>Roll back time</h3>
+          <p class="tile-years" aria-hidden="true"><b>2026</b><b>2025</b><b>2023</b><b>2020</b><b>2019</b><b>2018</b><b>2016</b></p>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
+        <a class="tile" href="#work">
+          <h3>AI I build at work</h3>
+          <p class="big-number"><b>2,500</b><span>client emails a year replaced, with answers in seconds.</span></p>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
+        <a class="tile" href="#projects">
+          <h3>Side projects</h3>
+          <ul class="tile-list"><li>OfferBirds</li><li>This resume</li><li>Nearby3D</li></ul>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
+        <a class="tile tile--half" href="#fit">
+          <h3>See how I fit a role</h3>
+          <svg class="tile-weave" viewBox="0 0 300 70" aria-hidden="true"><path d="M44 13C150 13 150 8 256 8M44 13C150 13 150 26 256 26M44 35C150 35 150 26 256 26M44 35C150 35 150 44 256 44M44 57C150 57 150 44 256 44M44 57C150 57 150 62 256 62"/><path d="M3 7h39a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 22h39a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm0 22h39a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><g><rect x="256" y="3" width="44" height="10" rx="2"/><rect x="256" y="21" width="44" height="10" rx="2"/><rect x="256" y="39" width="44" height="10" rx="2"/><rect x="256" y="57" width="44" height="10" rx="2"/></g></svg>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
+        <a class="tile tile--half" href="#agents">
+          <h3>Bring your own AI</h3>
+          <p class="tile-code"><code>dakotaradigan.io/mcp</code></p>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
+        <a class="tile tile--half tile--short" href="/api/resume.pdf" data-open-resume>
+          <h3>Read the resume</h3>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
+        <a class="tile tile--half tile--short" href="#contact">
+          <h3>Let’s talk</h3>
+          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
+        </a>
       </div>
     </div>
   </section>
 
-  <div class="page">
-    <!-- The sample fit graph, live: the first thing under the hero. -->
-    <section id="fit" class="home-section" aria-labelledby="fit-title">
-      <div class="home-section-head">
-        <h2 id="fit-title" class="section-title">See how I fit a role</h2>
-        <p class="section-sub">Each line runs from something a job asks for to the work behind it. This is a sample role. Bring yours, and get your own graph.</p>
-      </div>
-      <button class="fit-feature" type="button" aria-haspopup="dialog" aria-label="Open the sample fit graph" data-sample-graph>
-        <span id="fit-picture" class="fit-feature-picture"></span>
-      </button>
-      <div class="fit-feature-actions">
-        <button class="chip chip--primary" type="button" aria-haspopup="dialog" data-sample-graph>Explore the graph</button>
-        <button class="chip" type="button" data-explore="jd">Map your own role</button>
-      </div>
-    </section>
-
-    <!-- What I bring: four pillars, separated by spacing rather than rules or cards. -->
-    <section id="what" class="home-section" aria-labelledby="what-title">
-      <h2 id="what-title" class="section-title">What I bring</h2>
-      <div class="pillars-grid">
-        <div class="pillar">
-          <h3 class="pillar-title">Applied AI Strategy</h3>
-          <p class="pillar-text">Own the Product AI roadmap. Work daily alongside forward-deployed engineers, sales, and distribution to understand client needs, and build the agents that meet them.</p>
+  <!-- Career: a Rolodex of years, turned by the page scroll (home/career.js). -->
+  <section class="view career" id="page-career" data-view="career" data-ask-hint="Ask about my background" data-ask-example="What's Dakota's background?" hidden>
+    <div id="career-pin" class="career-pin">
+      <div class="inner">
+        <div class="heading-row">
+          <h1 class="page-title" tabindex="-1">Roll back time</h1>
+          <nav id="years" class="years needs-js" aria-label="Jump to a year"></nav>
         </div>
-        <div class="pillar">
-          <h3 class="pillar-title">Product Leadership</h3>
-          <p class="pillar-text">Find the problem, define the product, align people, and ship.</p>
-        </div>
-        <div class="pillar">
-          <h3 class="pillar-title">Technical Builder</h3>
-          <p class="pillar-text">Prototype and build with Python, RAG, agents, MCP, APIs, and production AI systems.</p>
-        </div>
-        <div class="pillar">
-          <h3 class="pillar-title">Financial Services</h3>
-          <p class="pillar-text">Deep experience across investing, technology, and complex enterprise environments.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- Explore my work your way: the same career data, four interfaces. -->
-    <section id="explore" class="home-section" aria-labelledby="explore-title">
-      <div class="home-section-head">
-        <h2 id="explore-title" class="section-title">Explore my work your way</h2>
-        <p class="section-sub">Same underlying experience, different interfaces</p>
-      </div>
-      <div class="interface-grid">
-        <button class="interface-card" type="button" data-explore="chat">
-          <h3 class="interface-title">Ask my AI</h3>
-          <p class="interface-text">Ask questions, drill into projects, and follow up naturally.</p>
-          <span class="interface-go" aria-hidden="true">Start a conversation &rarr;</span>
-        </button>
-        <button class="interface-card" type="button" data-explore="jd">
-          <h3 class="interface-title">Compare a role</h3>
-          <p class="interface-text">Upload a JD for a fit graph you can share, a visual heat map, and a written fit analysis: strengths, honest gaps, and interview questions.</p>
-          <span class="interface-go" aria-hidden="true">Upload a JD &rarr;</span>
-        </button>
-        <a class="interface-card" href="#mcp">
-          <h3 class="interface-title">Bring your own AI</h3>
-          <p class="interface-text">Connect a compatible MCP client and let your preferred AI reason directly over my structured resume data.</p>
-          <span class="interface-go" aria-hidden="true">See the MCP endpoint &rarr;</span>
-        </a>
-        <button class="interface-card" type="button" data-explore="resume">
-          <h3 class="interface-title">Read the resume</h3>
-          <p class="interface-text">The traditional human-readable version. No follow-up questions.</p>
-          <span class="interface-go" aria-hidden="true">Open the resume &rarr;</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- AI at work: one featured system. Same facts as data/resume.json and
-         data/projects/scout_ai.md. -->
-    <section id="work-ai" class="home-section" aria-labelledby="work-ai-title">
-      <div class="home-section-head">
-        <h2 id="work-ai-title" class="section-title">AI I build at work</h2>
-        <p class="section-sub">At Parametric (Morgan Stanley Investment Management), I build agents hands-on, present them to governance committees, and work through controls with compliance, risk, and engineering.</p>
-      </div>
-      <div class="project-grid">
-        <article class="project-card">
-          <div class="project-side">
-            <h3 class="project-title">Benchmark research agent</h3>
-            <p class="project-tags">client onboarding, tool calling, RAG, evals</p>
-          </div>
-          <div class="project-body">
-            <p class="project-blurb">The first step in onboarding a client is finding the right exposure for them, and that step had a gap. I built an agent to fill it and meet the latent demand behind it. It has its own tools, plans its own research, and helps teams find the right benchmark for each client. Now in production, it has replaced about 2,500 client emails a year, each taking hours or days, with answers in seconds. That speed is projected to open up at least 10x the inquiries, based on one month of data.</p>
-            <div class="project-action">
-              <button class="home-link" type="button" data-ask="How does Dakota's benchmark research agent help with client onboarding?">Ask how it works &rarr;</button>
+        <noscript><p class="lede"><a class="text-link" href="/api/resume.pdf">Open the resume as a PDF</a></p></noscript>
+        <div class="rolodex needs-js">
+          <div id="drum" class="drum" aria-hidden="true"><div class="drum-axle"></div><div id="drum-cards" class="drum-cards"></div></div>
+          <div id="career-card" class="career-card">
+            <div>
+              <p id="career-dates" class="label"></p>
+              <h2 id="career-role" class="career-role"></h2>
+              <p id="career-company" class="label"></p>
+              <p id="career-number" class="career-number"></p>
+              <p id="career-text" class="career-text"></p>
+              <p id="career-more" class="career-more"></p>
             </div>
+            <p id="career-announcer" class="sr-only" role="status"></p>
+            <div class="actions">
+              <a class="text-link" href="/api/resume.pdf" data-open-resume>Read the full resume</a>
+              <span class="pager">
+                <button id="career-newer" class="round-button" type="button" aria-label="Newer role"><svg class="icon" aria-hidden="true"><use href="#icon-up"/></svg></button>
+                <button id="career-older" class="round-button" type="button" aria-label="Older role"><svg class="icon" aria-hidden="true"><use href="#icon-down"/></svg></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Work. The two agents: same facts as data/resume.json and
+       data/projects/scout_ai.md. -->
+  <section class="view" id="page-work" data-view="work" data-ask-hint="Ask how the agent works" data-ask-example="How does Dakota's benchmark research agent help with client onboarding?" hidden>
+    <div class="inner">
+      <h1 class="page-title" tabindex="-1">AI I build at work</h1>
+      <p class="lede">Two agents in production at Parametric (Morgan Stanley Investment Management). I build them hands-on, present them to governance committees, and work through controls with compliance, risk, and engineering.</p>
+      <div class="agents-at-work">
+        <article id="benchmark-agent" class="card">
+          <h2>Benchmark research agent</h2>
+          <p class="big-number"><b>2,500</b><span>client emails a year replaced, each taking hours or days, with answers in seconds.</span></p>
+          <div id="agent-steps" class="agent-steps needs-js" role="group" aria-label="How the agent works, step by step">
+            <button type="button" aria-pressed="true" data-step="A team asks which benchmark fits a client.">01 Question</button>
+            <button type="button" aria-pressed="false" data-step="The agent plans its own research.">02 Plan</button>
+            <button type="button" aria-pressed="false" data-step="It calls its own tools to do that research.">03 Tools</button>
+            <button type="button" aria-pressed="false" data-step="It retrieves what it needs before it answers.">04 RAG</button>
+            <button type="button" aria-pressed="false" data-step="Evals check the quality of its answers.">05 Evals</button>
+            <button type="button" aria-pressed="false" data-step="An answer in seconds, not hours or days.">06 Answer</button>
+          </div>
+          <p id="agent-step-text" class="agent-step-text needs-js" aria-live="polite">A team asks which benchmark fits a client.</p>
+          <p id="benchmark-more" class="card-text" hidden>The first step in onboarding a client is finding the right exposure for them, and that step had a gap. I built an agent to fill it and meet the latent demand behind it. That speed is projected to open up at least 10x the inquiries, based on one month of data.</p>
+          <div class="actions">
+            <button class="text-link needs-js" type="button" aria-expanded="false" aria-controls="benchmark-more">Read more</button>
+            <button class="text-link needs-js" type="button" data-ask="How does Dakota's benchmark research agent help with client onboarding?">Ask how it works</button>
+          </div>
+        </article>
+        <article id="rfp-agent" class="card">
+          <h2>RFP agent</h2>
+          <p class="card-text">An orchestrator that completes RFPs and due diligence questionnaires.</p>
+          <p id="rfp-more" class="card-text" hidden>It coordinates tools, memory, reusable skills, and a context layer. It retrieves from approved content, runs quality checks, and sends the result to an expert for review.</p>
+          <div class="actions">
+            <button class="text-link needs-js" type="button" aria-expanded="false" aria-controls="rfp-more">Read more</button>
+            <button class="text-link needs-js" type="button" data-ask="How does Dakota's RFP agent work?">Ask how it works</button>
           </div>
         </article>
       </div>
-    </section>
 
-    <!-- Projects: rows rendered by app.js from the same /api/resume
-         payload the agent answers from — no separately maintained claims. -->
-    <section id="projects" class="home-section" aria-labelledby="projects-title" hidden>
-      <div class="home-section-head">
-        <h2 id="projects-title" class="section-title">Projects</h2>
-        <p class="section-sub">Side projects, built for fun — separate from the AI I build at work.</p>
+      <!-- A card shows only while its project is in data/resume.json
+           (data-project), so the page never outlives the resume. -->
+      <div id="projects" class="heading-row heading-row--later">
+        <h2 class="section-heading">Side projects</h2>
+        <span class="pager project-pager needs-js">
+          <button id="project-previous" class="round-button" type="button" aria-label="Previous project"><svg class="icon" aria-hidden="true"><use href="#icon-left"/></svg></button>
+          <button id="project-next" class="round-button" type="button" aria-label="Next project"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></button>
+        </span>
       </div>
-      <div id="project-grid" class="project-grid"></div>
-      <p class="project-more"><a class="home-link" href="https://github.com/dakotaradigan" target="_blank" rel="noopener">And more on GitHub →</a></p>
-    </section>
-
-    <!-- MCP: the agent-facing interface, presented as a product feature. -->
-    <section id="mcp" class="home-section" aria-labelledby="mcp-title">
-      <div class="mcp-panel">
-        <div class="mcp-copy">
-          <h2 id="mcp-title" class="section-title">Built for humans and agents</h2>
-          <p class="mcp-lede">Connect your AI over MCP and it can read my resume, ask my assistant, or check my fit for a role.</p>
-          <p class="mcp-how"><a class="home-link" href="./how-it-works.html">See how it works &rarr;</a></p>
-        </div>
-        <div class="mcp-endpoint-card">
-          <span class="mcp-panel-label">Remote MCP server &middot; streamable HTTP &middot; no auth</span>
-          <!-- One tap: opens a sheet with a ready-made message for the visitor's AI. -->
-          <button id="agent-connect-open" class="mcp-connect-btn" type="button" aria-haspopup="dialog">Connect your agent</button>
-          <p class="mcp-or">or add it yourself with this URL</p>
-          <div class="mcp-endpoint-row">
-            <code class="mcp-endpoint" id="mcp-endpoint">https://www.dakotaradigan.io/mcp</code>
-            <button id="mcp-copy" class="mcp-copy-btn" type="button">Copy</button>
+      <div id="project-cards" class="project-cards" role="region" tabindex="0" aria-label="Side projects">
+        <article class="project" data-project="OfferBirds">
+          <svg class="diagram" viewBox="0 0 380 300" font-size="17" aria-hidden="true">
+            <path d="M34 98h52l22 22v86H34zM86 98v22h22M48 142h46M48 158h46M48 174h46M48 190h26"/>
+            <text x="71" y="238">Resume</text>
+            <path d="M120 152h38m-12-10 12 10-12 10"/>
+            <circle class="solid" cx="206" cy="152" r="40"/><text class="on-solid" x="206" y="158">Agent</text>
+            <path d="M238 128C258 104 262 64 286 64M246 152h40M238 176c20 24 24 64 48 64"/>
+            <rect x="286" y="45" width="86" height="38" rx="19"/><text x="329" y="69.5">Chat</text>
+            <rect x="286" y="133" width="86" height="38" rx="19"/><text x="329" y="157.5">Job fit</text>
+            <rect x="286" y="221" width="86" height="38" rx="19"/><text x="329" y="245.5">MCP</text>
+          </svg>
+          <h3>OfferBirds</h3>
+          <p>Gives every candidate a hosted AI agent that recruiters, and their own AI tools, can question.</p>
+          <dl>
+            <div><dt>Status</dt><dd>Live in prelaunch</dd></div>
+            <div><dt>Tests</dt><dd>500+ automated</dd></div>
+            <div><dt>Isolation</dt><dd>Proven by cross-tenant leak tests</dd></div>
+          </dl>
+          <div class="actions">
+            <button class="text-link needs-js" type="button" data-ask="What is OfferBirds?">Ask about it</button>
+            <a class="text-link" href="https://offerbirds.com" target="_blank" rel="noopener">See it live</a>
           </div>
-          <!-- Setup detail stays one tap away: most visitors only need the URL. -->
-          <details class="mcp-more">
+        </article>
+        <article class="project" data-project="Resume Assistant">
+          <svg class="diagram" viewBox="0 0 300 296" font-size="16" aria-hidden="true">
+            <path d="M150 55v30M150 124v18M80 162v-20h140v20M80 200v22h140v-22M150 222v18m-10-10 10 10 10-10"/>
+            <rect x="88" y="17" width="124" height="38" rx="19"/><text x="150" y="41.5">Question</text>
+            <rect class="solid" x="82" y="86" width="136" height="38" rx="19"/><text class="on-solid" x="150" y="110.5">Jev router</text>
+            <rect x="26" y="162" width="108" height="38" rx="19"/><text x="80" y="186.5">Sonnet</text>
+            <rect x="166" y="162" width="108" height="38" rx="19"/><text x="220" y="186.5">Opus</text>
+            <rect x="61" y="242" width="178" height="38" rx="19"/><text x="150" y="266.5">Answer, streamed</text>
+          </svg>
+          <h3>This resume</h3>
+          <p>A resume that answers questions, checks a role for fit, and serves the same data to your own agent.</p>
+          <dl>
+            <div><dt>Models</dt><dd>Claude, routed by Jev</dd></div>
+            <div><dt>Search</dt><dd>Keywords and meaning together</dd></div>
+            <div><dt>For agents</dt><dd>An MCP server with three tools</dd></div>
+          </dl>
+          <div class="actions">
+            <button class="text-link needs-js" type="button" data-ask="How was this site built?">Ask about it</button>
+            <a class="text-link" href="./how-it-works.html">How it works</a>
+          </div>
+        </article>
+        <article class="project" data-project="Nearby3D">
+          <svg class="diagram" viewBox="0 0 300 296" font-size="16" aria-hidden="true">
+            <path class="dotted" d="M150 186l80 40-40 20-40-20-40 20-40-20ZM230 226v-46M190 246v-46M150 226v-46M110 246v-46M70 226v-46"/>
+            <path class="face" d="M230 180l-40 20v-60l40-20ZM190 200l-40-20v-60l40 20ZM150 180l-40 20v-60l40-20ZM110 200l-40-20v-60l40 20ZM150 80l80 40-40 20-40-20-40 20-40-20Z"/>
+            <text x="150" y="40">3D model</text><text x="150" y="290">Map outline</text>
+          </svg>
+          <h3>Nearby3D</h3>
+          <p>An experiment of mine: pick almost any building in the world, and it turns into a little clay model you can spin.</p>
+          <dl>
+            <div><dt>License</dt><dd>MIT, open source</dd></div>
+            <div><dt>Runs</dt><dd>In the browser, no API key</dd></div>
+            <div><dt>Exports</dt><dd>GLB files</dd></div>
+          </dl>
+          <div class="actions">
+            <button class="text-link needs-js" type="button" data-ask="What is Nearby3D?">Ask about it</button>
+            <a class="text-link" href="https://dakotaradigan.github.io/Nearby3D/" target="_blank" rel="noopener">Make your building</a>
+          </div>
+        </article>
+      </div>
+      <p><a class="text-link" href="https://github.com/dakotaradigan" target="_blank" rel="noopener">And more on GitHub</a></p>
+    </div>
+  </section>
+
+  <!-- Fit. The lines come from the saved sample analysis (sample-fitmap.json),
+       so every one is a real Jev score. Without it, the map goes away. -->
+  <section class="view" id="page-fit" data-view="fit" data-ask-hint="Ask what I can do for you" data-ask-example="What can Dakota do for my company?" hidden>
+    <div class="inner">
+      <h1 class="page-title" tabindex="-1">See how I fit a role</h1>
+      <div id="weave" class="weave needs-js">
+        <p class="label">A sample role</p>
+        <p class="label">The work behind it</p>
+        <ul id="weave-needs" class="weave-needs"></ul>
+        <svg id="weave-lines" class="weave-lines" aria-hidden="true"></svg>
+        <ul id="weave-work" class="weave-work"></ul>
+      </div>
+      <p class="weave-note label needs-js">Strong matches only, scored by Jev. Pick a requirement to follow its lines.</p>
+      <div class="actions actions--buttons needs-js">
+        <button class="button button--main" type="button" data-map-role>Map your own role</button>
+        <button class="button" type="button" aria-haspopup="dialog" data-sample-graph>Explore the full graph</button>
+      </div>
+      <div class="columns">
+        <div id="strengths">
+          <h2 class="section-heading">What I bring</h2>
+          <div class="strengths">
+            <details name="strengths">
+              <summary>Applied AI strategy</summary>
+              <p>Own the Product AI roadmap. Work daily alongside forward-deployed engineers, sales, and distribution to understand client needs, and build the agents that meet them.</p>
+            </details>
+            <details name="strengths">
+              <summary>Product leadership</summary>
+              <p>Find the problem, define the product, align people, and ship.</p>
+            </details>
+            <details name="strengths">
+              <summary>Technical builder</summary>
+              <p>Prototype and build with Python, RAG, agents, MCP, APIs, and production AI systems.</p>
+            </details>
+            <details name="strengths">
+              <summary>Financial services</summary>
+              <p>Deep experience across investing, technology, and complex enterprise environments.</p>
+            </details>
+          </div>
+        </div>
+        <div>
+          <h2 class="section-heading">Where I do my best work</h2>
+          <p class="lede">Problems where AI changes not just a feature, but how the product or workflow should work.</p>
+          <div class="actions"><a class="text-link" href="#contact">Let’s talk</a></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Agents: the agent-facing interface. -->
+  <section class="view" id="page-agents" data-view="agents" data-ask-hint="Ask how this site was built" data-ask-example="How was this site built?" hidden>
+    <div class="inner">
+      <h1 class="page-title" tabindex="-1">Built for humans and agents</h1>
+      <div class="columns columns--top">
+        <div>
+          <p class="lede">Connect your AI over MCP and it can read my resume, ask my assistant, or check my fit for a role.</p>
+          <div class="actions"><a class="text-link" href="./how-it-works.html">See how it works</a></div>
+        </div>
+        <div id="mcp-card" class="card mcp-card">
+          <p class="label">Remote MCP server. Streamable HTTP. No sign-in.</p>
+          <!-- One tap: opens a sheet with a ready-made message for the visitor's AI. -->
+          <button id="agent-connect-open" class="button button--main needs-js" type="button" aria-haspopup="dialog">Connect your agent</button>
+          <p class="label mcp-or">Or add it yourself with this URL</p>
+          <div class="mcp-row">
+            <code id="mcp-endpoint">https://www.dakotaradigan.io/mcp</code>
+            <button id="mcp-copy" class="button needs-js" type="button">Copy</button>
+          </div>
+          <details>
             <summary>How to connect</summary>
-            <div class="mcp-steps">
-              <h3 class="mcp-steps-title">Add to Claude.ai</h3>
-              <ol class="mcp-steps-list">
-                <li>Go to <strong>Customize &rarr; Connectors &rarr; + &rarr; Add custom connector</strong>.</li>
-                <li>Paste the URL above.</li>
-              </ol>
-              <p class="mcp-steps-note">Free plans allow one custom connector. Paid plans allow more.</p>
-              <a class="home-link" href="./how-it-works.html#connect-mcp">Claude Code and other clients &rarr;</a>
-            </div>
+            <ol>
+              <li>In Claude.ai, go to <strong>Customize</strong>, then <strong>Connectors</strong>, then <strong>+</strong>, then <strong>Add custom connector</strong>.</li>
+              <li>Paste the URL above.</li>
+            </ol>
+            <p>Free plans allow one custom connector. Paid plans allow more.</p>
+            <p><a class="text-link" href="./how-it-works.html#connect-mcp">Claude Code and other clients</a></p>
           </details>
         </div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- Where I do my best work: direction, right before contact. -->
-    <section id="focus" class="home-section" aria-labelledby="focus-title">
-      <h2 id="focus-title" class="section-title">Where I do my best work</h2>
-      <p class="focus-lede">Problems where AI changes not just a feature, but how the product or workflow should work.</p>
-      <ul class="focus-areas" role="list">
-        <li>AI-native products</li>
-        <li>Building AI alongside forward-deployed and sales teams</li>
-        <li>Technical product leadership</li>
-        <li>AI in financial services &amp; complex enterprise systems</li>
-      </ul>
-      <div class="focus-cta">
-        <a class="home-link" href="#contact">Let's talk &rarr;</a>
+  <!-- Contact -->
+  <section class="view" id="page-contact" data-view="contact" data-ask-hint="Ask how to reach me" data-ask-example="How can I reach Dakota?" hidden>
+    <div class="inner">
+      <h1 class="page-title" tabindex="-1">Let’s talk</h1>
+      <p class="lede">Working on a problem where AI changes the product, or hiring someone who should be? I'd like to hear about it.</p>
+      <nav class="contact-links" aria-label="Contact">
+        <a id="contact-email" href="mailto:dakotaradigan@gmail.com"><b>Email</b><span>dakotaradigan@gmail.com</span></a>
+        <a href="https://linkedin.com/in/dakota-radigan" target="_blank" rel="noopener"><b>LinkedIn</b><span>linkedin.com/in/dakota-radigan</span></a>
+        <a href="https://github.com/dakotaradigan" target="_blank" rel="noopener"><b>GitHub</b><span>github.com/dakotaradigan</span></a>
+        <a href="/api/resume.pdf"><b>Resume</b><span>PDF</span></a>
+        <button id="feedback-btn" class="needs-js" type="button"><b>Send feedback</b><span>Opens your email app</span></button>
+      </nav>
+      <div class="fine-print">
+        <p>Powered by Claude + Jev. LLM answers, System One routing. <a href="./how-it-works.html">How it works</a></p>
+        <p>Seattle, Washington. &copy; Dakota Radigan.</p>
       </div>
-    </section>
-  </div>
+    </div>
+  </section>
+
   </main>
 
-  <!-- The full chat, as a modal dialog. The ask bar, the Explore cards,
-       project rows and the resume drawer open it (app.js openChatPanel). -->
+  <!-- The ask box that follows the visitor on every page after the landing. -->
+  <form id="ask-dock" class="ask ask--dock needs-js" aria-label="Ask my AI">
+    <label class="sr-only" for="ask-dock-input">Ask my AI about Dakota</label>
+    <input id="ask-dock-input" type="text" placeholder="Ask my AI anything" autocomplete="off" enterkeyhint="send">
+    <button type="submit" aria-label="Ask"><svg class="icon" aria-hidden="true"><use href="#icon-up"/></svg></button>
+  </form>
+
+  <!-- The 60-second tour (home/tour.js): the bar that speaks, a frame round
+       what it points at, and two rings where it presses. -->
+  <div id="tour-frame" class="tour-frame" aria-hidden="true"></div>
+  <div id="tour-tap" class="tour-tap" aria-hidden="true"><i></i><i></i></div>
+  <section id="tour" class="tour" aria-label="60-second tour" hidden>
+    <div id="tour-progress" class="tour-progress" aria-hidden="true"></div>
+    <div class="tour-head">
+      <p id="tour-place" class="tour-place"></p>
+      <button id="tour-pause" type="button" aria-label="Pause the tour"><svg class="icon" aria-hidden="true"><use href="#icon-pause"/></svg></button>
+      <button id="tour-next" type="button" aria-label="Next stop"><svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></button>
+      <button id="tour-close" type="button" aria-label="Close the tour"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
+    <p id="tour-line" class="tour-line" aria-live="polite"></p>
+    <div id="tour-choices" class="tour-choices"></div>
+  </section>
+
+  <!-- The full chat, as a modal dialog. Both ask boxes, the
+       "Ask about it" links and the resume drawer open it (app.js openChatPanel). -->
   <dialog id="chat-panel" class="chat-panel" aria-labelledby="chat-section-title">
     <section id="chat" class="chat-section" aria-labelledby="chat-section-title">
       <div id="chat-card" class="chat-card">
@@ -303,10 +478,6 @@
     </section>
   </dialog>
 
-  <button id="resume-tab" class="resume-tab" type="button" aria-label="View my resume" aria-haspopup="dialog" aria-controls="resume-drawer" aria-expanded="false">
-    <span class="resume-tab-label">RESUME</span>
-  </button>
-
   <!-- The resume drawer is rendered by app.js from the same /api/resume
        payload the chat agent uses — one source of truth, two presentations. -->
   <div id="resume-drawer" class="resume-drawer" aria-hidden="true" inert>
@@ -329,49 +500,6 @@
       </div>
     </aside>
   </div>
-
-  <footer id="contact" class="site-footer">
-    <div class="footer-grid">
-      <div class="footer-intro">
-        <h2 class="footer-heading">Let's talk</h2>
-        <p class="footer-subtitle">Working on one of those problems, or hiring someone who should be? I'd like to hear about it.</p>
-      </div>
-      <div class="footer-links">
-        <a class="footer-link-row" href="mailto:dakotaradigan@gmail.com">
-          <span class="footer-link-label">Email</span>
-          <span class="footer-link-meta">dakotaradigan@gmail.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="https://linkedin.com/in/dakota-radigan" target="_blank" rel="noopener">
-          <span class="footer-link-label">LinkedIn</span>
-          <span class="footer-link-meta">View profile <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="https://github.com/dakotaradigan" target="_blank" rel="noopener">
-          <span class="footer-link-label">GitHub</span>
-          <span class="footer-link-meta">dakotaradigan <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="/api/resume.pdf">
-          <span class="footer-link-label">Resume PDF</span>
-          <span class="footer-link-meta">Download <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5"/><path d="M8 11l4 4 4-4"/><path d="M5 19.5h14"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="#resume-drawer" data-footer-resume>
-          <span class="footer-link-label">Read the full resume</span>
-          <span class="footer-link-meta">Opens here <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <button id="feedback-btn" class="footer-link-row" type="button">
-          <span class="footer-link-label">Send feedback</span>
-          <span class="footer-link-meta">Opens your email app <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </button>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p class="footer-powered">
-        <span class="footer-powered-label">Powered by</span>
-        <span class="footer-powered-stack"><span>Claude</span><span class="footer-powered-plus" aria-hidden="true">+</span><span>Jev</span></span>
-        <span class="footer-powered-note">LLM answers &middot; System One routing</span>
-      </p>
-      <p class="footer-copyright">&copy; Dakota Radigan. All rights reserved.</p>
-    </div>
-  </footer>
 
   <dialog id="feedback-dialog" class="feedback-dialog" aria-labelledby="feedback-dialog-title">
     <form id="feedback-form" method="dialog">
@@ -416,5 +544,6 @@
   <script src="./vendor/thinking-orbs.js"></script>
   <script src="./thinking-orb.js"></script>
   <script src="./app.js"></script>
+  <script type="module" src="./home/main.js"></script>
 </body>
 </html>
