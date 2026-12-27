@@ -130,8 +130,10 @@ _TITLE_LEAD_IN_RE = re.compile(
     r"|(?:^|(?<=[.!?] ))As)\s+(?i:an?|our(?: next| new| first)?|the)\s+",
     re.M,
 )
-# A title names a kind of worker. The words of the second pattern are also
-# ordinary words ("lead the roadmap"), so they count only in Title Case.
+# A title names a kind of worker. Some words of the second pattern are also
+# ordinary words and names ("lead the roadmap", "Lead Bank", "Principal
+# Financial Group"). They count only in Title Case, and only where a title
+# puts them: last ("Tech Lead"), or before "of", a comma, a dash or a bracket.
 _ROLE_NOUN_RE = re.compile(
     r"\b(?<!hiring )(?:manager|engineer|director|analyst|designer|developer|scientist|architect|specialist"
     r"|strategist|consultant|officer|coordinator|administrator|researcher|accountant|advisor|adviser"
@@ -139,16 +141,17 @@ _ROLE_NOUN_RE = re.compile(
     re.I,
 )
 _ROLE_WORD_RE = re.compile(
-    r"\b(?:lead|head|partner|principal|associate|chief|executive|owner|intern|counsel"
-    r"|vp|svp|evp|pm|tpm|ceo|cto|cfo|coo|cpo|cio)s?\b",
+    r"\b(?:vp|svp|evp|pm|tpm|ceo|cto|cfo|coo|cpo|cio)s?\b"
+    r"|\b(?:lead|head|partner|principal|associate|chief|executive|owner|intern|counsel)s?(?=$|,| of\b| [-–—(/\d])",
     re.I,
 )
 # It has none of the words of a sentence or of a section heading. "Lead the"
-# and "Partner with" open a duty, and "1." a list.
+# and "Partner with" open a duty, "Reports to" names someone else's title, and
+# "1." opens a list.
 _NOT_A_TITLE_RE = re.compile(
     r"\b(?:we|we're|you|you'll|our|your|are|will|this|that|join|looking|seeking|hiring|about|what|why"
     r"|responsibilities|duties|requirements|qualifications|summary|overview)\b"
-    r"|^(?:lead|partner) (?:the|with|and|to|on|in|for|at)\b|^\d+[.)]",
+    r"|^(?:lead|partner) (?:the|with|and|to|on|in|for|at)\b|^report(?:s|ing)? to\b|^\d+[.)]",
     re.I,
 )
 _TITLE_SMALL_WORDS = frozenset({"of", "and", "the", "for", "in", "at", "to", "on", "with", "or"})

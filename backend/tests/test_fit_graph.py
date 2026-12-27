@@ -244,6 +244,12 @@ class TestBuildFitGraph(unittest.TestCase):
             ("Senior product manager, payments\nLondon" + body, "Senior product manager, payments"),
             ("We're Hiring: Staff Product Manager\nApply today" + body, "Staff Product Manager"),
             ("About us\nWe are looking for a Sr. Product Manager to lead agents.", "Sr. Product Manager"),
+            # A line near the top that only looks like a title does not win over the title.
+            ("Posted 3 days ago\nReports To Director of Product\nSenior Product Manager\nRemote", "Senior Product Manager"),
+            ("Lead Bank\nKansas City\nProduct Manager, Payments" + body, "Product Manager, Payments"),
+            ("Tech Lead\nAcme" + body, "Tech Lead"),
+            ("Chief of Staff\nAcme" + body, "Chief of Staff"),
+            ("Product Management Intern, Summer 2027" + body, "Product Management Intern, Summer 2027"),
         ):
             with self.subTest(posting=posting[:50]):
                 self.assertEqual(role_title(posting), title)
@@ -265,6 +271,9 @@ class TestBuildFitGraph(unittest.TestCase):
             "Hiring Manager: Sam Lee\nReports to: Director of Product\nPosition: Full-time",
             "Experience as a Software Engineer is a plus. Background as an Analyst helps.",
             "As an Equal Opportunity Employer, we welcome everyone. We are looking for someone great.",
+            # A company or a perk that holds a role word.
+            "Principal Financial Group\nDes Moines\nAbout us\nWe build retirement products.",
+            "Head Office: London\nIntern Housing Provided",
         ):
             with self.subTest(posting=posting[:50]):
                 self.assertEqual(role_title(posting), "Your role")
