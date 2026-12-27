@@ -339,7 +339,7 @@ class McpOrBrowser:
             return
         if scope["type"] == "http" and scope.get("method") == "GET":
             accept = next(
-                (v.decode() for k, v in scope.get("headers", []) if k == b"accept"), ""
+                (v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"accept"), ""
             )
             if "text/event-stream" not in accept:
                 redirect = RedirectResponse(

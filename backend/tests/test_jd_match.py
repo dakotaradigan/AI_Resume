@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -92,6 +93,20 @@ class TestJDInputBounds(JDMatchTestCase):
         with self.build_client(jd_settings()) as client:
             response = self.run_jd(client, long_jd, "s1")
         self.assertEqual(response.status_code, 200)
+
+    def test_half_an_emoji_at_the_cut_is_dropped(self) -> None:
+        # The page cuts a long paste at 15,000 characters, which can leave the
+        # first half of an emoji at the end.
+        with self.build_client(jd_settings()) as client:
+            response = client.post(
+                "/api/jd-match",
+                content=json.dumps({"jd_text": f"{REALISTIC_JD} \U0001f680 \ud83d"}),
+                headers={"Content-Type": "application/json"},
+            )
+        self.assertEqual(response.status_code, 200)
+        sent = FakeAnthropic.messages_api.stream_calls[0]["messages"][-1]["content"][0]["text"]
+        self.assertIn("\U0001f680", sent)
+        sent.encode("utf-8")  # raises when half an emoji is left
 
 
 class TestJDBudgets(JDMatchTestCase):

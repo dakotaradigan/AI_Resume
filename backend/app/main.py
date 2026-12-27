@@ -10,7 +10,9 @@ import pwd
 from pathlib import Path
 
 from analytics.analytics import prune_analytics
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from starlette.routing import Route as StarletteRoute
 from starlette.staticfiles import StaticFiles
 
@@ -133,6 +135,13 @@ def _check_boot_requirements(settings: Settings) -> None:
         )
 
 
+async def _invalid_request(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 without the input. FastAPI's own handler sends the input back, and
+    fails with a 500 when JSON can't hold it (NaN, half an emoji)."""
+    errors = [{key: error[key] for key in ("type", "loc", "msg")} for error in exc.errors()]
+    return JSONResponse({"detail": errors}, status_code=422)
+
+
 def build_app() -> FastAPI:
     configure_logging()
     mcp_server = build_mcp_server()
@@ -164,6 +173,7 @@ def build_app() -> FastAPI:
         openapi_url=None,
         lifespan=lifespan,
         telemetry=FASTAPI_TELEMETRY,
+        exception_handlers={RequestValidationError: _invalid_request},
     )
     settings = get_settings()
     _check_boot_requirements(settings)

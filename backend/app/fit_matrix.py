@@ -253,7 +253,6 @@ async def build_fit_matrix(
         return None
     try:
         rows = parse_fit_matrix(len(lines), parts, body)
-        usage = body.get("usage") or {}
     except (TypeError, ValueError, AttributeError):
         rows = None
     if rows is None:
@@ -261,8 +260,8 @@ async def build_fit_matrix(
         return None
     # Logged so the cost of the extra questions can be read off production.
     logger.info(
-        "Jev requirement matrix: %d lines x %d columns, input_tokens=%s output_tokens=%s",
-        len(lines), len(parts), usage.get("input_tokens"), usage.get("output_tokens"),
+        "Jev requirement matrix: %d lines x %d columns, usage=%s",
+        len(lines), len(parts), body.get("usage"),
     )
     return {
         "columns": [{"label": part.label, "items": part.items} for part in parts],

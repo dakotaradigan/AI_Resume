@@ -2,18 +2,31 @@
 
 from __future__ import annotations
 
-from typing import Literal
+import re
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
+
+_SURROGATE_RE = re.compile("[\ud800-\udfff]")
+
+
+def _drop_half_emoji(value: Any) -> Any:
+    """JavaScript stores an emoji as two halves, so a length limit in the page
+    can cut one in two. The half left over is not valid text, and a request to
+    Claude that holds it can't be sent."""
+    return _SURROGATE_RE.sub("", value) if isinstance(value, str) else value
+
+
+VisitorText = Annotated[str, BeforeValidator(_drop_half_emoji)]
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: VisitorText
     session_id: str | None = Field(default=None, max_length=100)
 
 
 class JDMatchRequest(BaseModel):
-    jd_text: str = Field(..., min_length=1)
+    jd_text: VisitorText = Field(..., min_length=1)
     mode: Literal["analysis", "brief"] = "analysis"
     session_id: str | None = Field(default=None, max_length=100)
 
@@ -21,7 +34,7 @@ class JDMatchRequest(BaseModel):
 class FeedbackRequest(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=100)
     rating: Literal["up", "down"]
-    comment: str = Field(default="", max_length=500)
+    comment: VisitorText = Field(default="", max_length=500)
     trigger: Literal["first_response", ""] = ""
 
 

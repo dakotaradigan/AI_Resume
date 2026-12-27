@@ -227,11 +227,10 @@ async def chat_stream(payload: ChatRequest, request: Request) -> StreamingRespon
                         attempt_model,
                     )
 
-            reply_text = "\n\n".join(texts)
-            had_text = bool(reply_text)
-            if not reply_text:
+            reply_text, followups = split_followups("\n\n".join(texts))
+            had_text = bool(reply_text.strip())
+            if not had_text:
                 reply_text = EMPTY_REPLY_FALLBACK
-            reply_text, followups = split_followups(reply_text)
 
             await persist_chat(
                 store, settings, ctx.conversation_key, message, reply_text,

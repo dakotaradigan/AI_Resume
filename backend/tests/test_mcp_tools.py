@@ -10,6 +10,7 @@ visitor identity because MCP clients hold no cookies.
 
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 import json
 import os
@@ -157,6 +158,19 @@ class TestNewProtocol(McpTestCase):
         with self.build_client(make_settings()) as client:
             response = client.post("/mcp", **new_protocol("subscriptions/listen", {"notifications": {}}))
         self.assertEqual(response.status_code, 404)
+
+
+class TestBadHeaders(unittest.TestCase):
+    def test_an_accept_header_that_is_not_utf8_gets_the_browser_redirect(self) -> None:
+        # Called directly: the test client turns every header into UTF-8.
+        sent: list[dict] = []
+
+        async def send(message: dict) -> None:
+            sent.append(message)
+
+        scope = {"type": "http", "method": "GET", "path": "/mcp", "headers": [(b"accept", b"\xff")]}
+        asyncio.run(mcp_server.McpOrBrowser(None)(scope, None, send))
+        self.assertEqual(sent[0]["status"], 302)
 
 
 class TestOriginCheck(McpTestCase):

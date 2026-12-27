@@ -296,9 +296,9 @@ async def finish_jd_turn(
     prompt_version: str = "",
 ) -> str:
     """Persist the turn and unlock brief mode. Returns the cleaned reply."""
-    if not reply_text:
-        reply_text = EMPTY_ANALYSIS_FALLBACK
     reply_text, _ = split_followups(reply_text)
+    if not reply_text.strip():
+        reply_text = EMPTY_ANALYSIS_FALLBACK
     await persist_chat(
         turn.store, settings, turn.conversation_key, stored_user_text, reply_text,
         history_was_empty=False, cache_key="",
