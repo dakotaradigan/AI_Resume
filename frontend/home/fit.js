@@ -1,4 +1,4 @@
-// Fit: a sample role on the left, the work behind it on the right, and a line
+// Fit: a sample role on the left, my experience on the right, and a line
 // for every strong match between them. The matches are Jev's saved answers in
 // sample-fitmap.json (scripts/build_sample_fitmap.py), never typed in here.
 import { currentPage, onPageChange } from "./pages.js";
