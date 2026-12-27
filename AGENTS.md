@@ -52,8 +52,9 @@ Frontend:
 - `frontend/how-it-works.mp4`: the explainer video on the How it works page
   (`how-it-works-poster.webp` is its still). It is a picture of the code, so it
   goes out of date on its own: remake it, and the text version below it, when
-  the six chat steps, the model names, the router's threshold or timeout, the
-  number of notes, the product roles, or the 90-day retention change.
+  the six chat steps, the guard's checks, what the input check blocks, the model
+  names, the router's threshold or timeout, the number of notes sent to Claude,
+  the product roles, the 90-day retention, or the site's address change.
 - `frontend/share-card.png`: the link-preview image behind the Open Graph and
   Twitter tags in both pages; regenerate with `scripts/build_share_card.py`
   after changing the name, kicker, or tagline.
