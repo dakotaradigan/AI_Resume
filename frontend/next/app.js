@@ -389,7 +389,8 @@ const fit=async(text,mode='analysis',quiet=false)=>{const brief=mode==='brief';l
    /* the server saves a graph of this analysis and sends its address. The chart on the Fit view shows it, and it has a page of its own, which the visitor can share */
    fitGraph:(d,h,t)=>{if(!d||!/^\/fit\/[\w-]+$/.test(d.path||''))return;const p=mk('p','','gl'),a=mk('a','Open the full graph','lnk');a.href=d.path;a.target='_blank';a.rel='noopener';
     const cp=mk('button','Copy the link','lnk');cp.type='button';cp.addEventListener('click',copyChip('Copy the link',location.origin+d.path)[1]);
-    p.append(a,cp,mk('span','Anyone with the link can open the full graph'+(d.expires?' until '+d.expires:' for 30 days')+'. It keeps the role, the requirements and the scores, not the job description.','note'));h.after(p);
+    const day=new Date(d.expires+'T12:00:00'),note=mk('span','Anyone with the link can open the full graph'+(isNaN(day)?' for 30 days':' until '+day.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'}))+'. It keeps the role, the requirements and the scores, not the job description. ','note');
+    note.append(cp);p.append(a,note);h.after(p);
     drawn=loadRoleMap(d.path).then(m=>{if(!m)return false;own={map:m,turn:t};mailTo(mail,m.title);$('#mapfull').href=d.path;showRole(m);
      const see=mk('button','See it on the map','lnk');see.type='button';see.addEventListener('click',toMap);p.prepend(see);
      /* the chart is ready before the written analysis is. The Fit view says that it is still being written, and takes the visitor to the chart only if they are still there */

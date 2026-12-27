@@ -69,7 +69,7 @@ html[data-view=home] #tabs,html:not([data-view=home]) .role{display:none}
 
 /* ---- the chat box ---- */
 .ask{--h:60px;display:flex;align-items:center;height:var(--h);border-radius:calc(var(--h)/2);background:#fff;color:var(--blue);padding:0 6px 0 calc(var(--h)*.44);box-shadow:0 22px 44px -24px rgba(8,30,120,.5),0 0 0 1px color-mix(in srgb,var(--blue) 12%,transparent)}
-.ask input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font:400 21px/1 var(--serif);color:inherit}
+.ask input{flex:1;min-width:0;height:100%;border:0;background:none;outline:0;font:400 21px/1 var(--serif);color:inherit;text-overflow:ellipsis}
 .ask input::placeholder{color:var(--blue);opacity:.72}
 .ask button{display:grid;place-items:center;flex:none;width:calc(var(--h) - 12px);height:calc(var(--h) - 12px);border-radius:50%;border:0;background:var(--blue);color:#fff;padding:0}
 .ask button svg{width:20px;height:20px}
@@ -208,7 +208,7 @@ ul.plain li{padding:12px 0;border-top:1px solid var(--line);font-size:22px;line-
 .proj dl{margin-top:12px}
 .proj dl div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:7px 0;border-top:1px solid var(--line)}
 .proj dt{font-size:13px}.proj dd{text-align:right;font-size:17.5px;line-height:1.2}
-.proj .after{margin-top:auto;padding-top:6px}
+.proj .after{margin-top:auto;padding-top:6px;column-gap:18px}
 .more{margin-top:14px}
 
 /* fit */
@@ -621,6 +621,8 @@ nav.big span,.base{color:var(--mute)}
 #log .gl .lnk{color:var(--acc);font:520 16px/1.3 var(--sans);font-stretch:90%}
 #say input{font:450 17px/1 var(--sans);font-stretch:90%}
 #log .gl .note{color:var(--mute)}
+/* Copy the link ends the note. Its padding is room for a finger; the margin keeps the line its height */
+#log .gl .note .lnk{display:inline;min-height:0;padding:12px 0;margin:-12px 0;font-size:13px;line-height:inherit}
 .fb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:18px;padding-top:12px;border-top:1px solid var(--line);font-family:var(--sans);font-weight:450;font-stretch:90%;font-size:14.5px;color:var(--mute)}
 .fb button{min-height:40px;padding:0 15px;border-radius:20px;border:1px solid var(--line2);background:none;color:var(--fg);font:inherit}
 .fb input{flex:1;min-width:150px;height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line2);background:#fff;color:var(--fg);font:inherit;font-size:16px}
