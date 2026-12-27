@@ -203,7 +203,36 @@ class TestTheFitChartTakesARole(ChatStreamTestCase):
 
 
 class TestKeptFromTheClassicPage(unittest.TestCase):
-    """Two things the classic page does that this page keeps doing."""
+    """What the classic page does that this page keeps doing."""
+
+    def test_the_page_says_what_is_saved(self) -> None:
+        page = HOME.read_text(encoding="utf-8")
+        self.assertIn("Chats are saved for Dakota to review", page)
+        self.assertIn("It may make mistakes", page)
+        self.assertIn("Job descriptions aren\u2019t kept; only the analysis is", page)
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_a_question_that_holds_a_command_word_goes_to_the_assistant(self) -> None:
+        # "resume" opens the resume and "tour" starts the tour, at once. A
+        # question that only holds such a word still reaches the assistant.
+        source = NEXT_APP_JS.read_text(encoding="utf-8")
+        helpers = re.search(r"^const FILL=.*?^const bare=[^\n]*", source, re.M | re.S).group()
+        rules = re.findall(r"^ \[(/[^\n]*?/i),[^\n]*,true\],$", source, re.M)
+        self.assertEqual(len(rules), 2)
+        commands = ["resume", "Show me the resume?", "your CV please", "tour", "Give me the 60-second tour", "guide me"]
+        questions = [
+            "What gaps are there in Dakota's resume?", "Can I get a PDF of his certifications?",
+            "What did Dakota do in his first 60 days?", "Has Dakota worked on a tour booking product?",
+            "Summarize Dakota's resume",
+        ]
+        script = "\n".join([
+            helpers,
+            f"const rules = [{', '.join(rules)}];",
+            f"const asked = {json.dumps(commands + questions)};",
+            "console.log(JSON.stringify(asked.map((q) => rules.some((re) => re.test(q) && bare(q, re)))));",
+        ])
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, timeout=30)
+        self.assertEqual(json.loads(result.stdout), [True] * len(commands) + [False] * len(questions))
 
     def test_the_page_asks_for_the_resume_as_it_opens(self) -> None:
         # /api/resume is the server's cue to get its search ready

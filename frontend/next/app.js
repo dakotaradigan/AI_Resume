@@ -21,7 +21,7 @@ const YEARS=[
 const PROJ=[
  {n:'OfferBirds',d:'Gives every candidate a hosted AI agent that recruiters, and their own AI tools, can question.',f:[['Status','Live in prelaunch'],['Tests','500+ automated'],['Isolation','Proven by cross-tenant leak tests']],q:'What is OfferBirds?',l:['offerbirds.com','https://offerbirds.com']},
  {n:'This resume',d:'A resume that answers questions, checks a role for fit, and serves the same data to your own agent.',f:[['Models','Claude, routed by Jev'],['Search','Keywords and meaning together'],['For agents','An MCP server with three tools']],q:'How was this site built?',l:['How it works','/how-it-works.html']},
- {n:'Nearby3D',d:'Turns map outlines into small clay-style 3D models that you can spin and download.',f:[['Licence','MIT, open source'],['Runtime dependencies','None'],['Exports','GLB files']],q:'What is Nearby3D?',l:['GitHub','https://github.com/dakotaradigan/Nearby3D']}];
+ {n:'Nearby3D',d:'Turns map outlines into small clay-style 3D models that you can spin and download.',f:[['Licence','MIT, open source'],['Runtime dependencies','None'],['Exports','GLB files']],q:'What is Nearby3D?',m:['Make your building','https://dakotaradigan.github.io/Nearby3D/'],l:['GitHub','https://github.com/dakotaradigan/Nearby3D']}];
 const LAY=[['Question','A team asks which benchmark fits a client.'],['Plan','The agent plans its own research.'],['Tools','It calls its own tools to do that research.'],['RAG','It retrieves what it needs before it answers.'],['Evals','Evals check the quality of its answers.'],['Answer','An answer in seconds, not hours or days.']];
 
 /* ================= Landing: the poster ================= */
@@ -181,7 +181,7 @@ const DIAGRAM=[
    +'<path d="M'+pts(P.map(p=>at(p,z1)))+'Z" fill="var(--paper)"/><text x="150" y="40" fill="currentColor" stroke="none">3D model</text><text x="150" y="290" fill="currentColor" stroke="none">Map outline</text></g>'})()]];
 $('#tpl').innerHTML=PROJ.map(p=>`<li><b>${p.n}</b></li>`).join('');
 const cards=$('#cards');
-cards.innerHTML=PROJ.map((p,i)=>`<article class="proj"><svg viewBox="${DIAGRAM[i][0]}" aria-hidden="true">${DIAGRAM[i][1]}</svg><h3>${p.n}</h3><p>${p.d}</p><dl>${p.f.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><div class="after"><button class="lnk" type="button" data-q="${p.q}">Ask about it</button><a class="lnk" href="${p.l[1]}">${p.l[0]}</a></div></article>`).join('');
+cards.innerHTML=PROJ.map((p,i)=>`<article class="proj"><svg viewBox="${DIAGRAM[i][0]}" aria-hidden="true">${DIAGRAM[i][1]}</svg><h3>${p.n}</h3><p>${p.d}</p><dl>${p.f.map(f=>`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`).join('')}</dl><div class="after"><button class="lnk" type="button" data-q="${p.q}">Ask about it</button>${[p.m,p.l].filter(Boolean).map(l=>`<a class="lnk" href="${l[1]}"${/^https:/.test(l[1])?' target="_blank" rel="noopener"':''}>${l[0]}</a>`).join('')}</div></article>`).join('');
 const cardW=()=>cards.children[0].offsetWidth+16,cardI=()=>clamp(Math.round(cards.scrollLeft/cardW()),0,PROJ.length-1);
 const cardGo=i=>cards.scrollTo({left:clamp(i,0,PROJ.length-1)*cardW(),behavior:calm.matches?'auto':'smooth'});
 const cardUI=()=>{const i=cardI();$('#cnum').textContent=`${i+1} / ${PROJ.length}`;$('#cprev').disabled=i===0;$('#cnext').disabled=i===PROJ.length-1};
@@ -225,21 +225,25 @@ const cv=$('#cv'),sheet=$('#sheet');let sheetReady=false;
 const mk=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
 const dots=a=>a.filter(Boolean).join(' · ');
 const fillSheet=d=>{const p=d.personal||{},out=[mk('h3',p.name||'Dakota Radigan'),mk('p',dots([p.title,p.location]),'meta')];
+ /* the resume is the site's own file, but a link is still made only from an https address or a plain mail address */
+ const safe=u=>/^https:\/\//.test(u||''),link=(t,h)=>{const a=mk('a',t);a.href=h;if(safe(h)){a.target='_blank';a.rel='noopener'}return a};
+ const ways=[/^[^\s@<>"']+@[^\s@<>"']+$/.test(p.email||'')&&link(p.email,'mailto:'+p.email),safe(p.linkedin)&&link('LinkedIn',p.linkedin),safe(p.github)&&link('GitHub',p.github)].filter(Boolean);
+ if(ways.length){const w=mk('p','','meta');ways.forEach((a,i)=>w.append(i?' · ':'',a));out.push(w)}
  const ul=items=>{const u=mk('ul');u.append(...items.filter(Boolean).map(t=>mk('li',t)));return u};
  const sec=(title,nodes)=>{if(nodes.length)out.push(mk('h4',title),...nodes)};
  if(p.summary)out.push(mk('p',p.summary,'sum'));
  sec('Experience',(d.experience||[]).flatMap(e=>{const a=e.achievements||[];
-  return[mk('h5',e.role),mk('p',dots([e.company,e.duration]),'meta'),...(a.length?[ul(a)]:e.description?[mk('p',e.description)]:[])]}));
+  return[mk('h5',e.role),mk('p',dots([e.company,e.location,e.duration]),'meta'),...(e.description?[mk('p',e.description)]:[]),...(a.length?[ul(a)]:[])]}));
  sec('Projects',(d.projects||[]).flatMap(x=>[mk('h5',x.name),mk('p',dots([x.tagline,x.timeframe]),'meta'),mk('p',x.impact||x.description||x.problem_solved||'')]));
  const edu=(d.education||[]).map(e=>[e.degree,e.school,e.graduation].filter(Boolean).join(', '));if(edu.length)sec('Education',[ul(edu)]);
- const certs=(d.certifications||[]).map(c=>{const st=String(c.status||'').trim().toLowerCase();
-  return c.name?c.name+([c.issuer,c.date].filter(Boolean).length?' ('+[c.issuer,c.date].filter(Boolean).join(', ')+')':'')+(st&&st!=='completed'?', '+st:''):''});
- if(certs.length)sec('Certifications',[ul(certs)]);
+ const certs=(d.certifications||[]).filter(c=>c.name).map(c=>{const st=String(c.status||'').trim().toLowerCase(),by=[c.issuer,c.date].filter(Boolean).join(', '),li=mk('li');
+  li.append(safe(c.credential_url)?link(c.name,c.credential_url):c.name,(by?' ('+by+')':'')+(st&&st!=='completed'?', '+st:''));return li});
+ if(certs.length){const u=mk('ul');u.append(...certs);sec('Certifications',[u])}
  sec('Skills',Object.entries(d.skills||{}).map(([k,v])=>{const row=mk('p'),name=k.replace(/_/g,' ');
   row.append(mk('strong',name[0].toUpperCase()+name.slice(1)+': '),(Array.isArray(v)?v:[]).join(', '));return row}));
  sheet.replaceChildren(...out)};
 const loadSheet=()=>{if(sheetReady)return;sheet.replaceChildren(mk('p','Loading the resume…','meta'));
- loadResume().then(d=>{fillSheet(d);sheetReady=true},()=>sheet.replaceChildren(mk('p','The resume did not load. Open the PDF above, or close this and try again.','meta')))};
+ loadResume().then(d=>{fillSheet(d);sheetReady=true},()=>sheet.replaceChildren(mk('p','The resume did not load. Download the PDF above, or close this and try again.','meta')))};
 new MutationObserver(()=>{if(cv.open)loadSheet()}).observe(cv,{attributes:true,attributeFilter:['open']});
 /* ask for the resume as the page opens: the sheet is then ready when it is wanted, and the server takes this call as its cue to get the search ready for the first question */
 loadResume().catch(()=>{});
@@ -247,7 +251,7 @@ loadResume().catch(()=>{});
 /* ================= Chat: the live assistant =================
    One request at a time. A question streams from /api/chat/stream and a job description from /api/jd-match.
    The reply is drawn by parseMarkdown, which escapes every line before it adds markup. live.js holds the calls. */
-const dlg=$('#chat'),log=$('#log'),more=$('#more'),sayBtn=$('#say button');
+const dlg=$('#chat'),log=$('#log'),more=$('#more'),sayBtn=$('#say button'),heard=$('#heard');
 const SORRY='Sorry, something went wrong. Please try again.';
 /* Each question is a turn of its own. The newest turn is as tall as the log, so its first line can sit at the top while the answer grows under it. */
 let cur=log,card=null;
@@ -260,12 +264,13 @@ const put=(tag,text,cls)=>{const n=mk(tag,text,cls);card.append(n);return n};
 const short=s=>{const l=(String(s).split('\n').find(x=>x.trim())||'').trim();return l.length>90?l.slice(0,88).trimEnd()+'…':l};
 /* a chip asks its own text again as a question, or runs a function */
 const chip=(label,act)=>{const b=mk('button',label);b.type='button';if(typeof act==='string')b.dataset.q=act;else b.addEventListener('click',act);return b};
-const chips=list=>{if(!list.length)return;const c=add('div','','chips');c.append(...list.map(x=>x instanceof Node?x:chip(...x)))};
-const clearChips=()=>{for(const n of $$('.chips,.fb',log))n.remove()};
+/* acts: what can be done with an analysis or a brief. Those stay, and so does the feedback row; suggested questions go when the next turn starts */
+const chips=(list,acts)=>{if(!list.length)return;const c=add('div','',acts?'chips acts':'chips');c.append(...list.map(x=>x instanceof Node?x:chip(...x)))};
+const clearChips=()=>{for(const n of $$('.chips:not(.acts)',log))n.remove()};
 const copyChip=(label,text)=>[label,async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{b.textContent='Copy did not work'}setTimeout(()=>{b.textContent=label},2000)}];
 /* while an answer grows, the send button is a stop button, and a screen reader hears the status line, not each redraw */
 let turn=null,rated=false;
-const newTurn=quiet=>{if(!quiet&&!dlg.open)dlg.showModal();clearChips();for(const n of $$('.turn',log))n.style.minHeight='';
+const newTurn=quiet=>{if(!quiet&&!dlg.open)dlg.showModal();clearChips();heard.textContent='';for(const b of $$('.back'))b.hidden=false;for(const n of $$('.turn',log))n.style.minHeight='';
  /* from the second turn on, the chat keeps its full height: the log must not change size while a turn is measured against it */
  if(log.children.length)dlg.setAttribute('data-full','');cur=mk('section','','turn');log.append(cur);
  const cs=getComputedStyle(log);cur.style.minHeight=Math.max(0,log.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom))+'px'};
@@ -301,6 +306,8 @@ const runTurn=async({me,title,url,body,kind,status,on={},after,quiet})=>{
  if(ctl.signal.aborted){st.textContent='Stopped';reportStop({kind,shown:ans?ans.textContent.length:0,received:got.length,finished:!!fin,startedAt:t0})}
  else if(fail){reveal.cancel();if(ans)ans.remove();st.remove();put('p',fail,'err').setAttribute('role','alert')}
  else{box().innerHTML=parseMarkdown(String(fin.reply??''));st.textContent=after(fin,st)||'';if(!st.textContent)st.remove()}
+ /* the log is silent while it is redrawn, so the end of a turn is said in a line of its own */
+ heard.textContent=ctl.signal.aborted?'Stopped.':fail?'':kind==='brief'?'Screening brief ready.':kind==='fit_analysis'?'Fit analysis ready.':'Answer ready.';
  setBusy(null);free();return{fail,stopped:ctl.signal.aborted,turn:el}};
 
 const chatStatus=d=>d.stage==='cached'?'Answered from cache':d.stage==='blocked'?'Stopped by the safety check'
@@ -320,6 +327,8 @@ const ask=(s,place)=>{let cached=false;return runTurn({me:s,url:'/api/chat/strea
   /* a starter question that the server has answered before comes from its cache, with no model and no follow-ups */
   return fin.blocked?'':cached?'Answered from cache.':!fin.model?'':'Answered by Claude '+fin.model+(by?', routed by '+by:'')+'.'}})};
 const talk=(s,place)=>{s=(s||'').trim();if(!s)return;
+ /* an answer is still being written with the chat shut, as when a role is mapped from the Fit view. A new question does not cut it off: the chat opens on it, and the question waits in the box */
+ if(turn&&!dlg.open){toTurn(cur);more.value=s.slice(0,CHAT_MAX_CHARS);return}
  if(!looksLikeJD(s)&&s.length<=CHAT_MAX_CHARS)return ask(s,place);
  /* a long paste in the ask box is most often a job post */
  newTurn();const long=s.length>CHAT_MAX_CHARS;
@@ -336,12 +345,19 @@ let jdQuiet=false;
 const openJD=text=>{jdQuiet=view==='fit'&&!dlg.open;if(dlg.open)dlg.close();if(typeof text==='string')jdx.value=text;jdSay('');if(!jd.open)jd.showModal();jdx.focus()};
 $('#jdgo').addEventListener('click',()=>openJD());
 $('#jdpick').addEventListener('click',()=>jdFile.click());
-jdFile.addEventListener('change',async()=>{const f=jdFile.files&&jdFile.files[0];if(!f)return;jdSay('Reading '+String(f.name||'the file').slice(0,60)+'…');
+const takeFile=async f=>{jdSay('Reading '+String(f.name||'the file').slice(0,60)+'…');
  try{const r=await readJDFile(f),p=jdProblem(r.text);jdx.value=r.text;jdSay(p||`Loaded ${r.name} (${r.text.length.toLocaleString('en-US')} characters). Review the text, then choose Analyze fit.`,!!p)}
- catch(e){jdSay(e.message,true)}finally{jdFile.value=''}});
+ catch(e){jdSay(e.message,true)}};
+jdFile.addEventListener('change',()=>{const f=jdFile.files&&jdFile.files[0];if(f)takeFile(f).finally(()=>{jdFile.value=''})});
+/* a file dropped anywhere on the page is read as a job description. Left alone, the browser would open the file and leave the site */
+addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault()});
+addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f)return;e.preventDefault();openJD();takeFile(f)});
+jdx.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();$('#jdf').requestSubmit()}});
 $('#jdf').addEventListener('submit',e=>{e.preventDefault();const t=jdx.value.trim(),p=jdProblem(t);if(p)return jdSay(p,true);jd.close();fit(t,'analysis',jdQuiet)});
-/* a long paste with line breaks goes to the job description box: a one-line input would join its lines, and the analysis scores them one by one */
-for(const i of [q,$('#q2'),more])i.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(t.length>800&&/\n/.test(t)){e.preventDefault();openJD(t.trim())}});
+/* a pasted job post goes to the job description box: a one-line input would join its lines, and the analysis scores them one by one.
+   Other text that is too long for a question is not cut short in silence: the chat says so */
+for(const i of [q,$('#q2'),more])i.addEventListener('paste',e=>{const t=(e.clipboardData?e.clipboardData.getData('text'):'').trim();
+ if(looksLikeJD(t)){e.preventDefault();openJD(t)}else if(t.length>CHAT_MAX_CHARS){e.preventDefault();talk(t)}});
 /* The visitor's own role on the Fit view's chart, from the graph the server saved (loadRoleMap in live.js).
    A requirement is the visitor's text, so it is written as text. A ring says how strong the evidence is; the picked row says it in words. */
 /* the visitor's role, drawn as the sample is: a few requirements, the work behind each. A dashed box has no work behind it. The full graph has every requirement */
@@ -361,30 +377,41 @@ $('#mapswap').addEventListener('click',()=>{if(LINK===SAMPLE)showRole(own.map);e
 const mailTo=(a,title)=>{let subject=encodeURIComponent('Fit analysis from your site');
  try{subject=encodeURIComponent(`Re: ${title&&title!=='Your role'?title:'your role'} — fit analysis from your site`)}catch{/* half a character in the title: the plain subject stays */}
  a.href=$('nav.big a[href^="mailto:"]').href+'?subject='+subject};
+/* what a visitor pastes elsewhere: the text without the marks of its headings and bold words */
+const plain=s=>s.replace(/^#{1,6}\s+/gm,'').replace(/\*\*([^*\n]+)\*\*/g,'$1');
 const fit=async(text,mode='analysis',quiet=false)=>{const brief=mode==='brief';let scored=0,drawn=null;const mail=mk('a','Email Dakota about this role');mailTo(mail);
+ /* the brief is written for the role analysed last, so the actions under an earlier analysis go */
+ if(!brief)for(const n of $$('.chips.acts',log))n.remove();
  if(quiet)mapSay('Mapping your role…');
  const end=await runTurn({quiet,me:brief?'Write a screening brief':'Job description: '+short(text),title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
   on:{status:d=>d.stage==='context_load'&&d.state==='done'?'Reviewing the job description…':d.stage==='generation'&&d.state==='start'?(brief?'Writing the screening brief…':'Writing the fit analysis…'):'',
    fitMap:d=>{scored=d&&Array.isArray(d.requirements)?d.requirements.length:0},
    /* the server saves a graph of this analysis and sends its address. The chart on the Fit view shows it, and it has a page of its own, which the visitor can share */
    fitGraph:(d,h,t)=>{if(!d||!/^\/fit\/[\w-]+$/.test(d.path||''))return;const p=mk('p','','gl'),a=mk('a','Open the full graph','lnk');a.href=d.path;a.target='_blank';a.rel='noopener';
-    p.append(a,mk('span','The full graph is a page you can share'+(d.expires?' until '+d.expires:'')+'.','note'));h.after(p);
+    const cp=mk('button','Copy the link','lnk');cp.type='button';cp.addEventListener('click',copyChip('Copy the link',location.origin+d.path)[1]);
+    p.append(a,cp,mk('span','Anyone with the link can open the full graph'+(d.expires?' until '+d.expires:' for 30 days')+'. It keeps the role, the requirements and the scores, not the job description.','note'));h.after(p);
     drawn=loadRoleMap(d.path).then(m=>{if(!m)return false;own={map:m,turn:t};mailTo(mail,m.title);$('#mapfull').href=d.path;showRole(m);
      const see=mk('button','See it on the map','lnk');see.type='button';see.addEventListener('click',toMap);p.prepend(see);
-     if(quiet){mapSay('');toMap()}return true}).catch(e=>{console.error(e);return false})}},
+     /* the chart is ready before the written analysis is. The Fit view says that it is still being written, and takes the visitor to the chart only if they are still there */
+     if(quiet){mapSay('Writing the analysis…');if(!dlg.open&&view==='fit')toMap()}return true}).catch(e=>{console.error(e);return false})}},
   after:fin=>{const reply=String(fin.reply??'');
-   chips(brief?[copyChip('Copy the brief',reply)]:[['Write a screening brief',()=>fit('Generate a screening brief','brief')],copyChip('Copy the analysis',reply),mail]);
+   chips(brief?[copyChip('Copy the brief',plain(reply))]:[['Write a screening brief',()=>fit('Generate a screening brief','brief')],copyChip('Copy the analysis',plain(reply)),mail],true);
    return brief?'':scored?`Jev scored ${scored} requirement${scored===1?'':'s'} against the resume.`:''}});
  if(!quiet)return;const mapped=drawn?await drawn:false;
  /* no chart to show: say why, or open the analysis itself */
- if(end.fail)mapSay(end.fail,true);else if(!mapped){mapSay('');if(!end.stopped)toTurn(end.turn)}};
+ if(end.fail)mapSay(end.fail,true);else{mapSay(end.stopped&&mapped?'The written analysis was stopped.':'');if(!mapped&&!end.stopped)toTurn(end.turn)}};
 
 /* ================= The ask boxes ================= */
 const HINT={home:['Ask my AI anything',"What's Dakota's background?"],career:['Ask about my background',"What's Dakota's background?"],work:['Ask how the agent works','How does the benchmark agent work?'],fit:['Ask if I fit your role','Does Dakota fit an AI platform role?'],agents:['Ask how to connect your AI','How do I connect my own agent?'],contact:['Ask how to reach me','How can I reach Dakota?']};
 desk.addEventListener('submit',e=>{e.preventDefault();const v=q.value.trim();q.value='';q.blur();steer(v||(ex?EX[ex]:"What's Dakota's background?"))});
 $('#ask form').addEventListener('submit',e=>{e.preventDefault();const i=$('#q2'),v=i.value.trim();i.value='';i.blur();steer(v||HINT[view][1])});
 $('#say').addEventListener('submit',e=>{e.preventDefault();if(turn)return turn.stop();const v=more.value.trim();more.value='';talk(v)});
-for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d||e.target.closest('.x'))d.close()});
+/* while an answer is being written, the button stops it. Enter in the box does not: what was typed waits there */
+more.addEventListener('keydown',e=>{if(e.key==='Enter'&&turn)e.preventDefault()});
+for(const b of $$('.back'))b.addEventListener('click',()=>toTurn(cur));
+/* a dialog closes on its x, or on a press that starts and ends on the backdrop. A drag that selects text and ends outside it does not */
+for(const d of $$('dialog')){let down=null;d.addEventListener('pointerdown',e=>{down=e.target});
+ d.addEventListener('click',e=>{if(e.target===d&&down===d||e.target.closest('.x'))d.close()})}
 
 /* ================= Guide: a navigation agent =================
    It does not describe the site. It moves the site, then it says one line.
@@ -496,7 +523,7 @@ const lead=(p,line,q)=>{hush();const my=run,nx=p.next&&p.next(),chips=[];if(nx)c
  say(p.name,line||p.line,chips);return arrive(p,my)};
 /* The first rule that fits wins. A rule gives a place and, sometimes, its own line. A rule can also ask a question back in place of a move. */
 const RULES=[
- [/\btour\b|show me around|guide me|one minute|\b60\b/i,()=>chooser(),true],
+ [/\btour\b|show me around|guide me|one minute|\b60[- ]?sec(?:ond)?s?\b/i,()=>chooser(),true],
  [/\b(20(?:26|25|23|20|19|18|16))\b/,m=>[P.year(YEARS.findIndex(y=>y.y===m[1]))]],
  [/award|hours|excellence/i,()=>[P.year(2)]],
  [/pipeline|\baum\b|integration|impact|results?|numbers?|revenue/i,()=>[P.year(1)]],
@@ -522,8 +549,11 @@ const RULES=[
    'guide':  the site moves to the place and says one line, with "Full answer" one tap away.
    A question the guide has no place for always goes to the assistant. */
 const ASK_FIRST='answer';
+/* A rule marked true acts at once, but only on a bare command ("resume", "show me the tour"). A real question that holds the word goes to the assistant */
+const FILL=new Set("please can could may i you we show see open view get give take start download read me us the a your his her their dakota dakota's full quick on to of".split(' '));
+const bare=(q,re)=>!q.replace(new RegExp(re.source,'gi'),' ').toLowerCase().split(/[^a-z']+/).some(w=>w&&!FILL.has(w));
 const steer=q=>{const hit=RULES.find(a=>a[0].test(q)),go=()=>{const r=hit[1](q.match(hit[0]),q);if(r)lead(r[0],r[1],q)};
- if(!hit)return talk(q);if(hit[2]||ASK_FIRST==='guide')return go();talk(q,go)};
+ if(!hit)return talk(q);if(hit[2]&&bare(q,hit[0])||ASK_FIRST==='guide')return go();talk(q,go)};
 
 $('#tourgo').addEventListener('click',chooser);$('#gx').addEventListener('click',shut);
 gHold.addEventListener('click',()=>setHold(!hold));
@@ -538,7 +568,9 @@ setHold(false);
 /* ================= Pages ================= */
 const VIEWS=['home','career','work','fit','agents','contact'];let view='',lastPt=null;
 const layout=()=>{if(view==='home')fitPoster();else if(view==='career')buildDrum();else if(view==='fit')weave();else if(view==='contact')fitTalk();else if(view==='work')cardUI()};
-const apply=(v,to)=>{view=v;root.dataset.view=v;for(const s of $$('[data-v]'))s.hidden=s.dataset.v!==v;
+const apply=(v,to)=>{view=v;root.dataset.view=v;const from=document.activeElement&&document.activeElement.closest('[data-v]');for(const s of $$('[data-v]'))s.hidden=s.dataset.v!==v;
+ /* the link that was pressed is in a page that is now hidden: the focus moves to the heading of the new page */
+ if(from&&from.hidden){const h=$('[data-v="'+v+'"] :is(h1,h2)');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
  for(const a of $$('#tabs a'))a.dataset.tab===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
  if(HINT[v])$('#q2').placeholder=HINT[v][0];scrollTo(0,0);if(v==='career'){sel=0;dpos=0}layout();if(v==='career')count($('#pb'),YEARS[sel].big);
  sync3d();
@@ -547,7 +579,7 @@ const show=(v,to)=>{if(!VIEWS.includes(v))v='home';if(v===view)return Promise.re
  /* a page opens as a circle from the place you tapped */
  if(view&&lastPt&&document.startViewTransition&&!calm.matches){root.style.setProperty('--vx',lastPt.x+'px');root.style.setProperty('--vy',lastPt.y+'px');done=document.startViewTransition(()=>apply(v,to)).updateCallbackDone.catch(()=>{})}else apply(v,to);lastPt=null;return done};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-q],[data-open],[data-tab]');if(!b||b.closest('form'))return;
- if(b.dataset.tab){e.preventDefault();if(!gEl.hidden)shut();lastPt={x:e.clientX,y:e.clientY};show(b.dataset.tab,b.dataset.to);try{location.hash=b.dataset.tab}catch{}}
+ if(b.dataset.tab){if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();if(!gEl.hidden)shut();lastPt={x:e.clientX,y:e.clientY};show(b.dataset.tab,b.dataset.to);try{location.hash=b.dataset.tab}catch{}}
  else if(b.dataset.open){e.preventDefault();$('#'+b.dataset.open).showModal()}
  else talk(b.dataset.q)});
 addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view&&!gEl.hidden)shut();show(v);if(v==='chat')toAsk()});
@@ -555,6 +587,7 @@ let rz=0;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnima
 const tick=t=>{requestAnimationFrame(tick);guideStep(t);if(view==='career')stepDrum();else if(view==='home'){if(root.hasAttribute('data-3d')){if(!root.hasAttribute('data-past')&&!$('dialog[open]'))scene.frame(t)}else stepWords(t)}};
 /* A link to #chat from another page lands on the ask box. The browser clears the focus when it goes to a #name, so the focus is set a moment later. */
 const toAsk=()=>setTimeout(()=>q.focus({preventScroll:true}),120);
+$('#skip').addEventListener('click',e=>{e.preventDefault();(view==='home'&&!root.hasAttribute('data-past')?q:$('#q2')).focus()});
 let start='';try{start=location.hash.slice(1)}catch{}
 apply(VIEWS.includes(start)?start:'home');requestAnimationFrame(tick);if(start==='chat')addEventListener('load',toAsk);
 /* lay out again when the typefaces arrive, because the poster is sized from the real letter widths */

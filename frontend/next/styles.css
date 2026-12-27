@@ -19,6 +19,8 @@ a{color:inherit}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:fixed;left:12px;top:-80px;z-index:99;padding:12px 16px;border-radius:8px;background:var(--fg);color:var(--bg);font:450 14.5px/1 var(--sans);text-decoration:none}
+.skip:focus{top:12px}
 
 /* ---- the three type styles ---- */
 /* display */
@@ -71,6 +73,9 @@ html[data-view=home] #tabs,html:not([data-view=home]) .role{display:none}
 .ask input::placeholder{color:var(--blue);opacity:.72}
 .ask button{display:grid;place-items:center;flex:none;width:calc(var(--h) - 12px);height:calc(var(--h) - 12px);border-radius:50%;border:0;background:var(--blue);color:#fff;padding:0}
 .ask button svg{width:20px;height:20px}
+/* once there is a conversation, an empty ask box offers the way back to it */
+.ask button.back{width:auto;margin-right:6px;padding:0 13px;border-radius:99px;border:1px solid var(--line2);background:none;color:var(--fg);font:450 13.5px/1 var(--sans);font-stretch:90%;white-space:nowrap}
+.ask button.back[hidden],.ask input:not(:placeholder-shown)~.back{display:none}
 .ask:focus-within{outline:3px solid var(--blue);outline-offset:3px}
 html[data-view=contact] #ask .ask:focus-within{outline-color:#fff}
 #ask{position:fixed;left:50%;bottom:14px;z-index:15;translate:-50% 0;width:min(100% - 28px,520px)}
@@ -254,6 +259,8 @@ dialog::backdrop{background:rgba(23,35,63,.34)}
 #log h3{margin-top:18px;scroll-margin-top:10px}
 #log p{margin-top:8px}
 #log .note{font-size:13px}
+#chat .fine{margin:-4px 22px 12px;font:450 12px/1.4 var(--sans);font-stretch:90%;color:var(--mute)}
+#ct:focus{outline:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button,.chips a{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--acc);background:none;color:var(--acc);font-size:14.5px}
 .chips a{display:inline-flex;align-items:center;text-decoration:none}
