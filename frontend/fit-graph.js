@@ -110,7 +110,7 @@ export function createFitGraph(host, data, { onSelect = () => {} } = {}) {
   function readPaint() {
     const style = getComputedStyle(host);
     const token = (name) => style.getPropertyValue(name).trim();
-    paint = { ink: token("--ink"), card: token("--card"), shadow: token("--sun-shadow"), areas: data.areas.map((_, i) => token(`--area-${i}`)) };
+    paint = { ink: token("--ink"), card: token("--card"), areas: data.areas.map((_, i) => token(`--area-${i}`)) };
   }
 
   // ----- State -----
@@ -714,7 +714,7 @@ export function createFitGraph(host, data, { onSelect = () => {} } = {}) {
     });
   }
 
-  // ----- Drawing: paint dots on the slope, with the site's one sun (hard shadows, down and left) -----
+  // ----- Drawing: flat dots and diamonds on the page's paper -----
   const hue = (n) => (n.area < 0 ? paint.ink : paint.areas[n.area]);
   function moon(x, y, r, level, color) {
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
@@ -740,15 +740,7 @@ export function createFitGraph(host, data, { onSelect = () => {} } = {}) {
     const hot = held?.node === n || over === n;
     const faint = n.quiet && !lit.size && !hot;
     const r = n.r * (1 + (view.zoom - 1) * 0.18) * (hot ? 1.25 : 1);
-    const round = n.kind === "need";
     const alpha = ((n.spare ? 0 : 0.07) + n.glow * (n.spare ? 1 : 0.93)) * (faint ? 0.45 : 1);
-    if (n.glow > 0.4 && !faint) {
-      const drop = n.kind === "place" ? 3.5 : 2.6;
-      ctx.globalAlpha = n.glow;
-      ctx.fillStyle = paint.shadow;
-      if (round) { ctx.beginPath(); ctx.arc(p.x - drop, p.y + drop, r, 0, 7); } else diamondPath(p.x - drop, p.y + drop, r);
-      ctx.fill();
-    }
     ctx.globalAlpha = alpha;
     if (n.kind === "need") moon(p.x, p.y, r, data.needs[n.index].level, hue(n));
     else {
