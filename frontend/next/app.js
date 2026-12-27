@@ -241,6 +241,8 @@ const fillSheet=d=>{const p=d.personal||{},out=[mk('h3',p.name||'Dakota Radigan'
 const loadSheet=()=>{if(sheetReady)return;sheet.replaceChildren(mk('p','Loading the resume…','meta'));
  loadResume().then(d=>{fillSheet(d);sheetReady=true},()=>sheet.replaceChildren(mk('p','The resume did not load. Open the PDF above, or close this and try again.','meta')))};
 new MutationObserver(()=>{if(cv.open)loadSheet()}).observe(cv,{attributes:true,attributeFilter:['open']});
+/* ask for the resume as the page opens: the sheet is then ready when it is wanted, and the server takes this call as its cue to get the search ready for the first question */
+loadResume().catch(()=>{});
 
 /* ================= Chat: the live assistant =================
    One request at a time. A question streams from /api/chat/stream and a job description from /api/jd-match.
@@ -258,7 +260,7 @@ const put=(tag,text,cls)=>{const n=mk(tag,text,cls);card.append(n);return n};
 const short=s=>{const l=(String(s).split('\n').find(x=>x.trim())||'').trim();return l.length>90?l.slice(0,88).trimEnd()+'…':l};
 /* a chip asks its own text again as a question, or runs a function */
 const chip=(label,act)=>{const b=mk('button',label);b.type='button';if(typeof act==='string')b.dataset.q=act;else b.addEventListener('click',act);return b};
-const chips=list=>{if(!list.length)return;const c=add('div','','chips');c.append(...list.map(([l,a])=>chip(l,a)))};
+const chips=list=>{if(!list.length)return;const c=add('div','','chips');c.append(...list.map(x=>x instanceof Node?x:chip(...x)))};
 const clearChips=()=>{for(const n of $$('.chips,.fb',log))n.remove()};
 const copyChip=(label,text)=>[label,async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(text);b.textContent='Copied'}catch{b.textContent='Copy did not work'}setTimeout(()=>{b.textContent=label},2000)}];
 /* while an answer grows, the send button is a stop button, and a screen reader hears the status line, not each redraw */
@@ -355,7 +357,11 @@ const mapSay=(t,bad)=>{const n=$('#maps');n.textContent=t;n.hidden=!t;n.classLis
 $('#mapread').addEventListener('click',()=>toTurn(own&&own.turn));
 $('#mapswap').addEventListener('click',()=>{if(LINK===SAMPLE)showRole(own.map);else{sampleMap();weave()}});
 /* quiet: the chat stays shut and the Fit view says that the role is being mapped. The written analysis grows in the chat all the same, one tap away. */
-const fit=async(text,mode='analysis',quiet=false)=>{const brief=mode==='brief';let scored=0,drawn=null;
+/* the mail link under a fit analysis. Its subject names the job title once the server has read one from the posting */
+const mailTo=(a,title)=>{let subject=encodeURIComponent('Fit analysis from your site');
+ try{subject=encodeURIComponent(`Re: ${title&&title!=='Your role'?title:'your role'} — fit analysis from your site`)}catch{/* half a character in the title: the plain subject stays */}
+ a.href=$('nav.big a[href^="mailto:"]').href+'?subject='+subject};
+const fit=async(text,mode='analysis',quiet=false)=>{const brief=mode==='brief';let scored=0,drawn=null;const mail=mk('a','Email Dakota about this role');mailTo(mail);
  if(quiet)mapSay('Mapping your role…');
  const end=await runTurn({quiet,me:brief?'Write a screening brief':'Job description: '+short(text),title:brief?'Screening brief':'How I fit this role',url:'/api/jd-match',body:{jd_text:text,mode,session_id:sessionId},kind:brief?'brief':'fit_analysis',status:'Reading the job description…',
   on:{status:d=>d.stage==='context_load'&&d.state==='done'?'Reviewing the job description…':d.stage==='generation'&&d.state==='start'?(brief?'Writing the screening brief…':'Writing the fit analysis…'):'',
@@ -363,11 +369,11 @@ const fit=async(text,mode='analysis',quiet=false)=>{const brief=mode==='brief';l
    /* the server saves a graph of this analysis and sends its address. The chart on the Fit view shows it, and it has a page of its own, which the visitor can share */
    fitGraph:(d,h,t)=>{if(!d||!/^\/fit\/[\w-]+$/.test(d.path||''))return;const p=mk('p','','gl'),a=mk('a','Open the full graph','lnk');a.href=d.path;a.target='_blank';a.rel='noopener';
     p.append(a,mk('span','The full graph is a page you can share'+(d.expires?' until '+d.expires:'')+'.','note'));h.after(p);
-    drawn=loadRoleMap(d.path).then(m=>{if(!m)return false;own={map:m,turn:t};$('#mapfull').href=d.path;showRole(m);
+    drawn=loadRoleMap(d.path).then(m=>{if(!m)return false;own={map:m,turn:t};mailTo(mail,m.title);$('#mapfull').href=d.path;showRole(m);
      const see=mk('button','See it on the map','lnk');see.type='button';see.addEventListener('click',toMap);p.prepend(see);
      if(quiet){mapSay('');toMap()}return true}).catch(e=>{console.error(e);return false})}},
   after:fin=>{const reply=String(fin.reply??'');
-   chips(brief?[copyChip('Copy the brief',reply)]:[['Write a screening brief',()=>fit('Generate a screening brief','brief')],copyChip('Copy the analysis',reply)]);
+   chips(brief?[copyChip('Copy the brief',reply)]:[['Write a screening brief',()=>fit('Generate a screening brief','brief')],copyChip('Copy the analysis',reply),mail]);
    return brief?'':scored?`Jev scored ${scored} requirement${scored===1?'':'s'} against the resume.`:''}});
  if(!quiet)return;const mapped=drawn?await drawn:false;
  /* no chart to show: say why, or open the analysis itself */

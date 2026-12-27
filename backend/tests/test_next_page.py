@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import unittest
 from pathlib import Path
+from urllib.parse import unquote
 
 # Prevent importing app.main from initializing an external RAG connection.
 os.environ["USE_RAG"] = "false"
@@ -199,6 +200,34 @@ class TestTheFitChartTakesARole(ChatStreamTestCase):
         found = re.search(r"^const showRole=.*?^const toMap=", source, re.M | re.S)
         self.assertIsNotNone(found)
         self.assertNotRegex(found.group(), r"innerHTML|insertAdjacentHTML|outerHTML")
+
+
+class TestKeptFromTheClassicPage(unittest.TestCase):
+    """Two things the classic page does that this page keeps doing."""
+
+    def test_the_page_asks_for_the_resume_as_it_opens(self) -> None:
+        # /api/resume is the server's cue to get its search ready
+        # (routes/resume.py), so the call cannot wait for the resume sheet.
+        source = NEXT_APP_JS.read_text(encoding="utf-8")
+        self.assertRegex(source, r"(?m)^loadResume\(\)\.catch\(")
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_the_mail_link_names_the_job_title(self) -> None:
+        source = NEXT_APP_JS.read_text(encoding="utf-8")
+        mail_to = re.search(r"^const mailTo=.*?(?=^const fit=)", source, re.M | re.S).group()
+        script = "\n".join([
+            'const $ = () => ({href: "mailto:a@b.example"});',
+            mail_to,
+            'const titles = ["Sr PM \\u{1F680}", "Your role", undefined, "PM \\ud83d"];',
+            "console.log(JSON.stringify(titles.map((title) => { const a = {}; mailTo(a, title); return a.href; })));",
+        ])
+        result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, timeout=30)
+        titled, fallback, unknown, broken = (unquote(link) for link in json.loads(result.stdout))
+        self.assertEqual(titled, "mailto:a@b.example?subject=Re: Sr PM \U0001f680 \u2014 fit analysis from your site")
+        self.assertEqual(fallback, "mailto:a@b.example?subject=Re: your role \u2014 fit analysis from your site")
+        self.assertEqual(unknown, fallback)
+        # Half an emoji makes encodeURIComponent throw. The link still opens a mail.
+        self.assertEqual(broken, "mailto:a@b.example?subject=Fit analysis from your site")
 
 
 if __name__ == "__main__":
