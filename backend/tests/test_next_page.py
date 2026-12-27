@@ -178,6 +178,7 @@ class TestTheFitChartTakesARole(ChatStreamTestCase):
 
         # As small as the sample chart it replaces; the full graph has the rest.
         self.assertEqual(chart["total"], len(data["needs"]))
+        self.assertEqual(chart["title"], data["role"])
         self.assertEqual(len(chart["asks"]), min(6, len(data["needs"])))
         self.assertEqual(chart["asks"][0], chart["first"], "strongest evidence first")
         self.assertLessEqual(len(chart["works"]), 7)

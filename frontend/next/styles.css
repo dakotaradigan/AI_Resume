@@ -415,6 +415,8 @@ html[data-guide] .in{padding-bottom:calc(var(--dockpad,86px) + 56px)}
 /* the fit map: two small column names in place of a paragraph */
 .wk{display:grid;grid-template-columns:minmax(0,1fr) clamp(36px,14vw,200px) minmax(0,1fr);margin-top:clamp(18px,2.6vw,30px)}
 .wk p+p{grid-column:3}
+.wk{align-items:end}
+#mapl{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 #weave{margin-top:8px}
 /* the guide's line keeps room for two lines, so the dock does not change size between stops */
 #gs{min-height:2.44em}

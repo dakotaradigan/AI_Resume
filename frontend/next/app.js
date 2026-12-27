@@ -196,8 +196,8 @@ WORK=['Product AI roadmap','Governance and controls','Benchmark research agent',
 SAMPLE=[[0,0],[0,1],[1,2],[1,3],[1,4],[2,1],[2,2],[3,3],[3,4],[4,5],[5,6]];
 /* LINK: the ties on show, [row of asks, row of works]. own: the visitor's own role, once one is mapped: {map, turn} */
 let LINK=SAMPLE,pickd=0,own=null;
-/* what stands under the chart: one link for the sample; for the visitor's role, the ways to the analysis, the full graph and the sample */
-const mapUI=()=>{const role=LINK!==SAMPLE;$('#mapl').textContent=role?'Your role':'A sample role';$('#jdgo').textContent=own?'Map another role':'Map your own role';
+/* the left column is headed by the job title of the visitor's posting. Under the chart: one link for the sample; for the visitor's role, the ways to the analysis, the full graph and the sample */
+const mapUI=()=>{const role=LINK!==SAMPLE;$('#mapl').textContent=role?(own&&own.map.title)||'Your role':'A sample role';$('#jdgo').textContent=own?'Map another role':'Map your own role';
  $('#mapread').hidden=!role;$('#mapmore').hidden=!own;$('#mapfull').hidden=!role;$('#mapswap').textContent=role?'See the sample':'Back to your role'};
 const sampleMap=()=>{LINK=SAMPLE;pickd=0;$('#asks').innerHTML=ASK.map((t,i)=>`<li><button type="button" aria-pressed="false" data-a="${i}">${t}</button></li>`).join('');$('#works').innerHTML=WORK.map(t=>`<li><span>${t}</span></li>`).join('');mapUI()};sampleMap();
 const weave=()=>{

@@ -628,8 +628,9 @@ const MAP_NAME_CHARS = 44;
 /** One saved fit graph (what GET /api/fit/<id> returns) as the Fit view's two
  * columns: the requirements with the strongest evidence, and the work behind
  * each. `links` are [row of asks, row of works]; `total` is how many
- * requirements the graph has. The ties are fit-graph.js's own (weave), so this
- * chart and the full graph page say the same. */
+ * requirements the graph has; `title` is the job title the server read from
+ * the posting ("Your role" when it gives none). The ties are fit-graph.js's
+ * own (weave), so this chart and the full graph page say the same. */
 function roleMap(data, weave, shortName) {
   const ties = weave(data);
   const order = data.needs
@@ -668,6 +669,7 @@ function roleMap(data, weave, shortName) {
     works,
     links,
     total: data.needs.length,
+    title: String(data.role || ""),
   };
 }
 
