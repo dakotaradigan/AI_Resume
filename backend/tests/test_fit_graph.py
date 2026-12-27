@@ -179,13 +179,13 @@ class TestBuildFitGraph(unittest.TestCase):
                 self.assertEqual(store._fit_graphs, {})
 
     def test_the_shown_title_is_judged_with_the_lines(self) -> None:
-        # A short first line is no candidate line, but the page shows it.
+        # A short title line is no candidate line, but the page shows it.
         calls: list = []
-        link, store = self.build(with_graph(calls), jd="Bad boss\n\n" + REALISTIC_JD)
+        link, store = self.build(with_graph(calls), jd="Lead PM\n\n" + REALISTIC_JD)
         judged = next(payload["state"]["posting"] for payload in calls if "shareable" in payload["questions"])
-        self.assertEqual(judged["title"], "Bad boss")
+        self.assertEqual(judged["title"], "Lead PM")
         self.assertEqual(judged["title"], self.saved(link, store)["role"])
-        self.assertNotIn("Bad boss", judged["lines"])
+        self.assertNotIn("Lead PM", judged["lines"])
 
     def test_links_contacts_and_hidden_characters_are_removed(self) -> None:
         line = "Email me@example.com or see https://evil.example/now\u202e today"
@@ -226,9 +226,52 @@ class TestBuildFitGraph(unittest.TestCase):
         record = graph_record("Lead PM", ["GDPR"], {0: {"Resume Assistant": 2}}, fit_map)
         self.assertEqual(record["needs"][0]["links"], {})
 
-    def test_a_long_first_line_is_cut_at_a_word(self) -> None:
-        role = role_title("We need a product manager " * 8)
-        self.assertTrue(role.endswith(("manager…", "need…", "a…", "We…", "product…")))
+    def test_the_title_is_the_job_title_the_posting_gives(self) -> None:
+        body = "\nAbout the role\nYou will own the roadmap for the AI platform.\n"
+        for posting, title in (
+            ("Senior Product Manager, AI Platform" + body, "Senior Product Manager, AI Platform"),
+            ("Acme Corp\nSr. Product Manager - Technical\nNew York, NY" + body, "Sr. Product Manager - Technical"),
+            ("HEAD OF PRODUCT" + body, "HEAD OF PRODUCT"),
+            ("Acme\nJob Title: VP of Product\nLocation: Remote" + body, "VP of Product"),
+            ("About the job\nRole: Principal Product Manager\n" + body, "Principal Product Manager"),
+            ("Are you excited about shaping products that reach millions of customers? Do you love data? "
+             "We are looking for a Senior Product Manager - Technical to own the roadmap.", "Senior Product Manager - Technical"),
+            ("Our team builds agents.\nAs a Principal Product Manager, you will set the roadmap.", "Principal Product Manager"),
+            ("We build tools. We are hiring a highly motivated Staff Engineer, Search (Remote) who ships.", "Staff Engineer, Search (Remote)"),
+            ("Join our team as a Director of Product Management and lead the group.", "Director of Product Management"),
+            ("WE ARE SEEKING A SENIOR PRODUCT MANAGER TO LEAD OUR PLATFORM.", "SENIOR PRODUCT MANAGER"),
+            ("We Are Hiring\nWe are looking for a Product Manager", "Product Manager"),
+            ("Senior product manager, payments\nLondon" + body, "Senior product manager, payments"),
+            ("We're Hiring: Staff Product Manager\nApply today" + body, "Staff Product Manager"),
+            ("About us\nWe are looking for a Sr. Product Manager to lead agents.", "Sr. Product Manager"),
+        ):
+            with self.subTest(posting=posting[:50]):
+                self.assertEqual(role_title(posting), title)
+
+    def test_a_posting_that_gives_no_title_is_your_role(self) -> None:
+        # The title is the heading of a public page: a sentence, a section
+        # heading or a tag line of the posting is not one.
+        for posting in (
+            "",
+            "Are you excited about shaping products that reach millions of customers? Do you love data?",
+            "We need a product manager " * 8,
+            "We are looking for someone to manage a product",
+            "Lead product strategy for agents\nwe are looking for a senior product manager to join.",
+            "1. Product Manager\n2. Software Engineer",
+            "Senior Product Manager https://evil.example/x",
+            "About the Product Manager Role\nYou will lead the roadmap for the platform.",
+            "Job Description\nPrincipal Responsibilities\n- Lead the roadmap\n- Partner with engineering",
+            "Lead the roadmap for the AI platform\nPartner With Engineering to Ship",
+            "Hiring Manager: Sam Lee\nReports to: Director of Product\nPosition: Full-time",
+            "Experience as a Software Engineer is a plus. Background as an Analyst helps.",
+            "As an Equal Opportunity Employer, we welcome everyone. We are looking for someone great.",
+        ):
+            with self.subTest(posting=posting[:50]):
+                self.assertEqual(role_title(posting), "Your role")
+
+    def test_a_long_title_is_cut_at_a_word(self) -> None:
+        role = role_title("Senior Product Manager, AI Platform, Agents, Retrieval, Evaluation and Developer Experience (Remote, US)")
+        self.assertTrue(role.startswith("Senior Product Manager, AI Platform") and role.endswith("…"), role)
         self.assertLessEqual(len(role), 80)
 
     def test_a_hostile_first_line_cannot_hold_up_the_site(self) -> None:
