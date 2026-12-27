@@ -167,15 +167,20 @@ class TestTheFitChartTakesARole(ChatStreamTestCase):
         script = "\n".join([
             constant_source(graph, "LEVEL_STRONG"), constant_source(graph, "LEVEL_PARTIAL"),
             function_source(graph, "shortName"), function_source(graph, "weave"),
-            constant_source(live, "MAP_TIES_MAX"), function_source(live, "roleMap"),
-            f"console.log(JSON.stringify(roleMap({json.dumps(data)}, weave, shortName)));",
+            *(constant_source(live, name) for name in ("MAP_ASKS_MAX", "MAP_TIES_MAX", "MAP_WORKS_MAX", "MAP_NAME_CHARS")),
+            function_source(live, "roleMap"),
+            f"const data = {json.dumps(data)};",
+            "const strongest = data.needs.slice().sort((a, b) => b.expected - a.expected)[0];",
+            "console.log(JSON.stringify({...roleMap(data, weave, shortName), first: shortName(strongest.text, MAP_NAME_CHARS)}));",
         ])
         result = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, timeout=30)
         chart = json.loads(result.stdout)
 
-        self.assertEqual(len(chart["asks"]), len(data["needs"]))
-        levels = [ask["level"] for ask in chart["asks"]]
-        self.assertEqual(levels[0], max(levels), "strongest evidence first")
+        # As small as the sample chart it replaces; the full graph has the rest.
+        self.assertEqual(chart["total"], len(data["needs"]))
+        self.assertEqual(len(chart["asks"]), min(6, len(data["needs"])))
+        self.assertEqual(chart["asks"][0], chart["first"], "strongest evidence first")
+        self.assertLessEqual(len(chart["works"]), 7)
         self.assertEqual(len(set(chart["works"])), len(chart["works"]))
         known = {work["name"] for work in data["works"]} | {place["name"] for place in data["places"]}
         self.assertLessEqual(set(chart["works"]), known)
@@ -184,8 +189,8 @@ class TestTheFitChartTakesARole(ChatStreamTestCase):
             tied = [work for row, work in chart["links"] if row == ask]
             self.assertLessEqual(len(tied), 2)
             self.assertTrue(all(0 <= work < len(chart["works"]) for work in tied))
-        # A requirement with partial or strong evidence names its level.
-        self.assertTrue(all(ask["label"] for ask in chart["asks"]))
+        # No piece of work stands on the chart without a tie.
+        self.assertEqual({work for _, work in chart["links"]}, set(range(len(chart["works"]))))
 
     def test_a_requirement_is_written_as_text(self) -> None:
         # The requirements come from the visitor's own job description.

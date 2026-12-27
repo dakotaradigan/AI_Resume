@@ -617,44 +617,65 @@ async function readJDFile(file) {
   return { name: String(file.name || "the file").slice(0, 60), text };
 }
 
-/** At most this many pieces of work are tied to one requirement on the Fit view. */
+/** The Fit view's chart for a visitor's role is as small as the sample it
+ * replaces: this many requirements, each tied to at most MAP_TIES_MAX of this
+ * many pieces of work. The full graph page has them all. */
+const MAP_ASKS_MAX = 6;
 const MAP_TIES_MAX = 2;
+const MAP_WORKS_MAX = 7;
+const MAP_NAME_CHARS = 44;
 
 /** One saved fit graph (what GET /api/fit/<id> returns) as the Fit view's two
- * columns: what the job asks for, strongest evidence first, and the work behind
- * each. `links` are [row of asks, row of works]. The ties are fit-graph.js's own
- * (weave), so this chart and the full graph page say the same. */
+ * columns: the requirements with the strongest evidence, and the work behind
+ * each. `links` are [row of asks, row of works]; `total` is how many
+ * requirements the graph has. The ties are fit-graph.js's own (weave), so this
+ * chart and the full graph page say the same. */
 function roleMap(data, weave, shortName) {
   const ties = weave(data);
-  const order = data.needs.map((_, i) => i).sort((a, b) => data.needs[b].expected - data.needs[a].expected);
+  const order = data.needs
+    .map((_, i) => i)
+    .sort((a, b) => data.needs[b].expected - data.needs[a].expected)
+    .slice(0, MAP_ASKS_MAX);
+  // What backs each requirement, strongest first: a whole place, or one piece of work.
+  const backing = order.map((n) =>
+    [
+      ...ties[n].wholes.map(({ place, level }) => ({ key: `place ${place}`, name: data.places[place].name, level })),
+      ...ties[n].singles.map((w) => ({ key: `work ${w}`, name: data.works[w].name, level: data.needs[n].evidence[w] })),
+    ]
+      .sort((a, b) => b.level - a.level)
+      .slice(0, MAP_TIES_MAX),
+  );
+  // A requirement always keeps its strongest tie. Its second stays only while the right column is short.
+  const shown = new Set(backing.flatMap(([first]) => (first ? [first.key] : [])));
+  const kept = backing.map((row) =>
+    row.filter(({ key }, at) => {
+      if (at && !shown.has(key) && shown.size >= MAP_WORKS_MAX) return false;
+      shown.add(key);
+      return true;
+    }),
+  );
   const works = [];
   const rows = new Map();
-  const row = (key, name) => {
-    if (!rows.has(key)) rows.set(key, works.push(name) - 1);
-    return rows.get(key);
-  };
   const links = [];
-  const asks = order.map((n, at) => {
-    const need = data.needs[n];
-    const backing = [
-      ...ties[n].wholes.map(({ place }) => [`place ${place}`, data.places[place].name]),
-      ...ties[n].singles.map((w) => [`work ${w}`, data.works[w].name]),
-    ].slice(0, MAP_TIES_MAX);
-    backing.forEach(([key, name]) => links.push([at, row(key, name)]));
-    return {
-      name: shortName(need.text, 40),
-      level: need.level,
-      label: need.level ? `${data.levels[need.level]} evidence` : "Not documented",
-    };
-  });
-  return { asks, works, links };
+  kept.forEach((row, at) =>
+    row.forEach(({ key, name }) => {
+      if (!rows.has(key)) rows.set(key, works.push(name) - 1);
+      links.push([at, rows.get(key)]);
+    }),
+  );
+  return {
+    asks: order.map((n) => shortName(data.needs[n].text, MAP_NAME_CHARS)),
+    works,
+    links,
+    total: data.needs.length,
+  };
 }
 
 /** Load a saved fit graph for the Fit view. fit-graph.js comes with it, on
- * demand. Resolves to null when the graph is not there or holds nothing. */
+ * demand. Resolves to null when the graph is not there or ties nothing. */
 async function loadRoleMap(path) {
   const [response, { weave, shortName }] = await Promise.all([fetch(`/api${path}`), import("/fit-graph.js")]);
   if (!response.ok) return null;
   const map = roleMap(await response.json(), weave, shortName);
-  return map.asks.length ? map : null;
+  return map.links.length ? map : null;
 }

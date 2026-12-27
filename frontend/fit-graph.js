@@ -9,7 +9,7 @@ const CAPTIONS = { need: "The job asks for", work: "My work", place: "Where" };
 
 /** A requirement in a few telling words. */
 export function shortName(text, max = 44) {
-  const lead = /^(hands-on |strong |proven |deep |working |you will |has |an? |the |our |fluency in |knowledge of |experience (?:in|with|building with|of)? ?|own the |managed )/i;
+  const lead = /^(we(?:'|’| a)re (?:looking for|seeking|hiring) |hands-on |strong |proven |deep |working |you will |has |an? |the |our |fluency in |knowledge of |experience (?:in|with|building with|of)? ?|own the |managed )/i;
   let name = text.trim();
   while (lead.test(name)) name = name.replace(lead, "");
   // A comma after one word starts a list ("Clear, calm communication"), so the name goes on.

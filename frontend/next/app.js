@@ -199,9 +199,8 @@ let LINK=SAMPLE,pickd=0,own=null;
 /* what stands under the chart: one link for the sample; for the visitor's role, the ways to the analysis, the full graph and the sample */
 const mapUI=()=>{const role=LINK!==SAMPLE;$('#mapl').textContent=role?'Your role':'A sample role';$('#jdgo').textContent=own?'Map another role':'Map your own role';
  $('#mapread').hidden=!role;$('#mapmore').hidden=!own;$('#mapfull').hidden=!role;$('#mapswap').textContent=role?'See the sample':'Back to your role'};
-const sampleMap=()=>{LINK=SAMPLE;pickd=0;$('#asks').classList.remove('lv');$('#asks').innerHTML=ASK.map((t,i)=>`<li><button type="button" aria-pressed="false" data-a="${i}">${t}</button></li>`).join('');$('#works').innerHTML=WORK.map(t=>`<li><span>${t}</span></li>`).join('');mapUI()};sampleMap();
+const sampleMap=()=>{LINK=SAMPLE;pickd=0;$('#asks').innerHTML=ASK.map((t,i)=>`<li><button type="button" aria-pressed="false" data-a="${i}">${t}</button></li>`).join('');$('#works').innerHTML=WORK.map(t=>`<li><span>${t}</span></li>`).join('');mapUI()};sampleMap();
 const weave=()=>{
- /* the picked row first: on the visitor's own role it shows one more line, which moves the rows under it */
  $$('#asks button').forEach((n,i)=>{n.classList.toggle('off',pickd>=0&&pickd!==i);n.setAttribute('aria-pressed',pickd===i)});$$('#works span').forEach((n,i)=>n.classList.toggle('off',pickd>=0&&!LINK.some(l=>l[0]===pickd&&l[1]===i)));
  const s=$('#weave svg'),b=s.getBoundingClientRect();if(!b.width)return;const box=n=>{const r=n.getBoundingClientRect();return[r.top+r.height/2-b.top,r.height]},L=$$('#asks li').map(box),Rr=$$('#works li').map(box);
  /* the ties of one row leave it 7px apart, or closer when the row is too low for them all */
@@ -343,10 +342,11 @@ $('#jdf').addEventListener('submit',e=>{e.preventDefault();const t=jdx.value.tri
 for(const i of [q,$('#q2'),more])i.addEventListener('paste',e=>{const t=e.clipboardData?e.clipboardData.getData('text'):'';if(t.length>800&&/\n/.test(t)){e.preventDefault();openJD(t.trim())}});
 /* The visitor's own role on the Fit view's chart, from the graph the server saved (loadRoleMap in live.js).
    A requirement is the visitor's text, so it is written as text. A ring says how strong the evidence is; the picked row says it in words. */
-const showRole=m=>{LINK=m.links;pickd=0;const A=$('#asks'),w=$('#weave');A.classList.add('lv');
- A.replaceChildren(...m.asks.map((a,i)=>{const li=mk('li'),b=mk('button'),r=mk('i','','ring');b.type='button';b.dataset.a=i;r.dataset.level=a.level;r.setAttribute('aria-hidden','true');
-  if(!m.links.some(l=>l[0]===i))b.className='gap';b.append(r,mk('span',a.name),mk('small',a.label));li.append(b);return li}));
+/* the visitor's role, drawn as the sample is: a few requirements, the work behind each. A dashed box has no work behind it. The full graph has every requirement */
+const showRole=m=>{LINK=m.links;pickd=0;const w=$('#weave');
+ $('#asks').replaceChildren(...m.asks.map((t,i)=>{const li=mk('li'),b=mk('button',t);b.type='button';b.dataset.a=i;if(!m.links.some(l=>l[0]===i))b.className='gap';li.append(b);return li}));
  $('#works').replaceChildren(...m.works.map(t=>{const li=mk('li');li.append(mk('span',t));return li}));
+ $('#mapfull').textContent=m.total>m.asks.length?`See all ${m.total} on the full graph`:'Open the full graph';
  mapUI();w.classList.remove('drawn');void w.offsetWidth;w.classList.add('drawn');weave()};
 /* to the chart, from wherever the visitor is */
 const toMap=async()=>{if(dlg.open)dlg.close();await show('fit');try{location.hash='fit'}catch{}requestAnimationFrame(()=>{weave();into($('#s-fit .wk'),14)})};

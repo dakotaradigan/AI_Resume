@@ -540,15 +540,8 @@ html[data-view=home] .av{width:clamp(56px,5vw,70px);height:clamp(56px,5vw,70px)}
 #works span{border-radius:6px}
 /* The visitor's own role on the chart: a ring says how strong the evidence is, and the picked row says it in words.
    A dashed row has no work tied to it. */
-#asks.lv button{position:relative;display:grid;grid-template-columns:12px minmax(0,1fr);gap:2px 8px;align-items:start}
-.ring{width:12px;height:12px;margin-top:.16em;border:1.5px solid;border-radius:50%}
-.ring[data-level="3"]{background:currentColor}
-.ring[data-level="2"]{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
-.ring[data-level="1"]{box-shadow:inset 2.5px 0 0 -.25px currentColor}
-#asks.lv small{grid-column:2;font-size:12.5px;line-height:1.25}
-#asks.lv button[aria-pressed=false] small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #asks button.gap{border-style:dashed}
-#asks.lv span,#asks.lv~ul span{overflow-wrap:anywhere}
+#asks button,#works span{overflow-wrap:anywhere}
 #weave.drawn{animation:settleIn 420ms cubic-bezier(.25,.1,.25,1) both}
 #maps{margin-top:14px;font:450 14.5px/1.35 var(--sans);font-stretch:90%;color:var(--mute)}
 #maps.bad{color:#9a2f24}
