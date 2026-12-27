@@ -260,7 +260,7 @@ dialog::backdrop{background:rgba(23,35,63,.34)}
 #log p{margin-top:8px}
 #log .note{font-size:13px}
 #chat .fine{margin:-4px 22px 12px;font:450 12px/1.4 var(--sans);font-stretch:90%;color:var(--mute)}
-#ct:focus{outline:0}
+#ct:focus,#cvt:focus{outline:0}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chips button,.chips a{min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--acc);background:none;color:var(--acc);font-size:14.5px}
 .chips a{display:inline-flex;align-items:center;text-decoration:none}
