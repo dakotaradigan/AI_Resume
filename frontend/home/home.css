@@ -318,6 +318,8 @@ html[data-3d] .headline b { animation: none; }
 .tile-years b:nth-child(7) { opacity: 0.18; }
 
 .tile-list { margin: 0; padding: 0; color: var(--muted); line-height: 1.4; list-style: none; }
+.tile-note { margin: 0; color: var(--muted); font-size: 17.5px; line-height: 1.22; }
+.tile-note + .tile-weave { margin-top: 10px; }
 .tile-weave { display: block; width: 100%; height: auto; max-height: 150px; fill: none; stroke: var(--ink); stroke-width: 1.1; }
 .tile-weave g { fill: var(--ink); opacity: 0.14; stroke: none; }
 .tile-code { margin: 0; color: var(--muted); }
