@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en">
+<!-- data-view starts as the landing page, so its header and hero are in place at
+     the first paint; home/pages.js then keeps it in step with the address. -->
+<html lang="en" data-view="home">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,6 +25,9 @@
   <meta name="twitter:image" content="https://www.dakotaradigan.io/share-card.png" />
   <meta name="twitter:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
+  <!-- The two faces of the first screen, fetched at once so its words do not change shape after the first paint. -->
+  <link rel="preload" href="./fonts/instrument-serif-400-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/archivo-100-900-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="./fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./home/home.css" />
@@ -77,6 +82,7 @@
           <h1 class="sr-only" tabindex="-1">Dakota Radigan. Ask me anything.</h1>
           <!-- Split into letters by home/landing.js, so each one can float on the sheet. -->
           <div id="headline" class="headline" aria-hidden="true">Ask me anything</div>
+          <p class="hero-line">A resume you can talk to.</p>
           <form id="ask-bar" class="ask needs-js" aria-label="Ask my AI">
             <label class="sr-only" for="ask-input">Ask my AI about Dakota</label>
             <input id="ask-input" type="text" placeholder="Ask my AI anything" autocomplete="off" enterkeyhint="send">
@@ -84,61 +90,19 @@
           </form>
         </div>
       </div>
-      <nav class="doors" aria-label="All pages">
+      <nav class="doors" aria-label="Pages">
         <ul>
-          <li><a href="#career">Career</a></li>
-          <li><a href="#work">Work</a></li>
-          <li><a href="#fit">Fit</a></li>
-        </ul>
-        <ul>
-          <li><a href="#agents">Agents</a></li>
-          <li><a href="#contact">Contact</a></li>
-          <li><a href="/api/resume.pdf" data-open-resume>Resume</a></li>
+          <li><a href="#career">My career, year by year<svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></a></li>
+          <li><a href="#work">AI I build at work<svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></a></li>
+          <li><a href="#fit">See how I fit a role<svg class="icon" aria-hidden="true"><use href="#icon-right"/></svg></a></li>
         </ul>
       </nav>
       <div class="hero-foot">
         <button id="tour-open" class="button needs-js" type="button"><svg class="icon icon--solid" aria-hidden="true"><use href="#icon-play"/></svg>60-second tour</button>
-        <a class="scroll-cue" href="#explore">Scroll<svg class="icon" aria-hidden="true"><use href="#icon-down"/></svg></a>
-      </div>
-    </div>
-
-    <div id="explore" class="inner explore">
-      <h2 class="section-heading">Explore my work your way</h2>
-      <div class="tiles">
-        <a class="tile" href="#career">
-          <h3>Roll back time</h3>
-          <p class="tile-years" aria-hidden="true"><b>2026</b><b>2025</b><b>2023</b><b>2020</b><b>2019</b><b>2018</b><b>2016</b></p>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
-        <a class="tile" href="#work">
-          <h3>AI I build at work</h3>
-          <p class="big-number"><b>2,500</b><span>client emails a year replaced, with answers in seconds.</span></p>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
-        <a class="tile" href="#projects">
-          <h3>Side projects</h3>
-          <ul class="tile-list"><li>OfferBirds</li><li>This resume</li><li>Nearby3D</li></ul>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
-        <a class="tile tile--half" href="#fit">
-          <h3>See how I fit a role</h3>
-          <p class="tile-note">Match any job description to my experience.</p>
-          <svg class="tile-weave" viewBox="0 0 300 70" aria-hidden="true"><path d="M44 13C150 13 150 8 256 8M44 13C150 13 150 26 256 26M44 35C150 35 150 26 256 26M44 35C150 35 150 44 256 44M44 57C150 57 150 44 256 44M44 57C150 57 150 62 256 62"/><path d="M3 7h39a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 22h39a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm0 22h39a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z"/><g><rect x="256" y="3" width="44" height="10" rx="2"/><rect x="256" y="21" width="44" height="10" rx="2"/><rect x="256" y="39" width="44" height="10" rx="2"/><rect x="256" y="57" width="44" height="10" rx="2"/></g></svg>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
-        <a class="tile tile--half" href="#agents">
-          <h3>Bring your own AI</h3>
-          <p class="tile-code"><code>dakotaradigan.io/mcp</code></p>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
-        <a class="tile tile--half tile--short" href="/api/resume.pdf" data-open-resume>
-          <h3>Read the resume</h3>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
-        <a class="tile tile--half tile--short" href="#contact">
-          <h3>Let’s talk</h3>
-          <span class="round-button" aria-hidden="true"><svg class="icon"><use href="#icon-right"/></svg></span>
-        </a>
+        <nav class="hero-more" aria-label="More pages">
+          <a href="#agents">Connect your AI</a>
+          <a href="#contact">Contact me</a>
+        </nav>
       </div>
     </div>
   </section>
@@ -148,7 +112,7 @@
     <div id="career-pin" class="career-pin">
       <div class="inner">
         <div class="heading-row">
-          <h1 class="page-title" tabindex="-1">Roll back time</h1>
+          <h1 class="page-title" tabindex="-1">My career, year by year</h1>
           <nav id="years" class="years needs-js" aria-label="Jump to a year"></nav>
         </div>
         <noscript><p class="lede"><a class="text-link" href="/api/resume.pdf">Open the resume as a PDF</a></p></noscript>
@@ -333,7 +297,7 @@
         <div>
           <h2 class="section-heading">Where I do my best work</h2>
           <p class="lede">Problems where AI changes not just a feature, but how the product or workflow should work.</p>
-          <div class="actions"><a class="text-link" href="#contact">Let’s talk</a></div>
+          <div class="actions"><a class="text-link" href="#contact">Contact me</a></div>
         </div>
       </div>
     </div>
@@ -342,7 +306,7 @@
   <!-- Agents: the agent-facing interface. -->
   <section class="view" id="page-agents" data-view="agents" data-ask-hint="Ask how this site was built" data-ask-example="How was this site built?" hidden>
     <div class="inner">
-      <h1 class="page-title" tabindex="-1">Built for humans and agents</h1>
+      <h1 class="page-title" tabindex="-1">Connect your AI</h1>
       <div class="columns columns--top">
         <div>
           <p class="lede">Connect your AI over MCP and it can read my resume, ask my assistant, or check my fit for a role.</p>
@@ -374,7 +338,7 @@
   <!-- Contact -->
   <section class="view" id="page-contact" data-view="contact" data-ask-hint="Ask how to reach me" data-ask-example="How can I reach Dakota?" hidden>
     <div class="inner">
-      <h1 class="page-title" tabindex="-1">Let’s talk</h1>
+      <h1 class="page-title" tabindex="-1">Contact me</h1>
       <p class="lede">Working on a problem where AI changes the product, or hiring someone who should be? I'd like to hear about it.</p>
       <nav class="contact-links" aria-label="Contact">
         <a id="contact-email" href="mailto:dakotaradigan@gmail.com"><b>Email</b><span>dakotaradigan@gmail.com</span></a>

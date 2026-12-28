@@ -84,5 +84,17 @@ class TestHeadline(unittest.TestCase):
         self.assertEqual(set(headline) - {" "} - outlined, set())
 
 
+class TestPageLinks(unittest.TestCase):
+    def test_every_link_leads_somewhere(self) -> None:
+        html = read("index.html")
+        pages = set(re.findall(r'<section class="view[^"]*" id="page-[\w-]+" data-view="(\w+)"', html))
+        routes = block(read("home/pages.js"), "PLACES")
+        places = set(re.findall(r'^\s*"?([\w-]+)"?: \[', routes, re.MULTILINE))
+        ids = set(re.findall(r'\sid="([\w-]+)"', html))
+        links = set(re.findall(r'<a [^>]*href="#([\w-]+)"', html))
+        self.assertTrue(pages and places and links)
+        self.assertEqual(links - pages - places - ids, set())
+
+
 if __name__ == "__main__":
     unittest.main()
