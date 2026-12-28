@@ -232,7 +232,7 @@ function drawProgress() {
 
 /** Go to the page of a stop, by the link a visitor would press. */
 async function openPage(page) {
-  const links = document.querySelectorAll(`.tabs a[href="#${page}"], .doors a[href="#${page}"]`);
+  const links = document.querySelectorAll(`.tabs a[href="#${page}"], .hero a[href="#${page}"]`);
   pointAt([]);
   press([...links].find((link) => link.offsetParent));
   await wait(430);
