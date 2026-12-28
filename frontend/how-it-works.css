@@ -5,14 +5,14 @@
 .hiw-page,
 .hiw-footer {
   width: 100%;
-  max-width: calc(760px + 2 * var(--gutter));
+  max-width: calc(760 * var(--u) + 2 * var(--gutter));
   margin-inline: auto;
   padding-inline: var(--gutter);
 }
 
 .hiw-page {
-  padding-top: clamp(32px, 6vw, 72px);
-  font: 400 16px/1.65 var(--font-sans);
+  padding-top: clamp(32 * var(--u), 6vw, 72 * var(--u));
+  font: 400 calc(16 * var(--u))/1.65 var(--font-sans);
   font-stretch: 94%;
 }
 
@@ -22,52 +22,52 @@
 .hiw-tldr {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 28px 48px;
-  margin: clamp(32px, 5vw, 56px) 0 clamp(48px, 6vw, 72px);
+  gap: calc(28 * var(--u)) calc(48 * var(--u));
+  margin: clamp(32 * var(--u), 5vw, 56 * var(--u)) 0 clamp(48 * var(--u), 6vw, 72 * var(--u));
 }
 
 .hiw-point {
-  padding-top: 14px;
+  padding-top: calc(14 * var(--u));
   border-top: 1px solid var(--hairline);
 }
 
 .hiw-point-title {
-  margin: 0 0 6px;
+  margin: 0 0 calc(6 * var(--u));
   color: var(--ink);
-  font: 400 24px/1.15 var(--font-serif);
+  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
 }
 
 .hiw-point p {
   margin: 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: calc(15 * var(--u));
   line-height: 1.55;
 }
 
-.hiw-section { margin-bottom: clamp(48px, 6vw, 72px); }
+.hiw-section { margin-bottom: clamp(48 * var(--u), 6vw, 72 * var(--u)); }
 
-.hiw-stats { margin: 28px 0 32px; }
+.hiw-stats { margin: calc(28 * var(--u)) 0 calc(32 * var(--u)); }
 
 .hiw-point .hiw-stat {
-  margin: 0 0 4px;
+  margin: 0 0 calc(4 * var(--u));
   color: var(--ink);
-  font: 400 clamp(32px, 4vw, 42px)/1.05 var(--font-serif);
+  font: 400 clamp(32 * var(--u), 4vw, 42 * var(--u))/1.05 var(--font-serif);
   letter-spacing: -0.012em;
 }
 
 /* The section heading, with a line above it. */
 .hiw-section-title {
   margin: 0;
-  padding-top: 18px;
+  padding-top: calc(18 * var(--u));
   border-top: 1px solid var(--hairline-strong);
   color: var(--ink);
-  font: 400 clamp(27px, 3vw, 34px)/1.12 var(--font-serif);
+  font: 400 clamp(27 * var(--u), 3vw, 34 * var(--u))/1.12 var(--font-serif);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
 .hiw-section > p {
-  margin: 14px 0 0;
+  margin: calc(14 * var(--u)) 0 0;
   text-wrap: pretty;
 }
 
@@ -75,36 +75,36 @@
   color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
+  text-underline-offset: calc(3 * var(--u));
 }
 
 .hiw-section :is(p, li) a:hover { color: var(--link-hover); }
 
 .hiw-steps {
-  margin: 16px 0 0;
-  padding-left: 22px;
+  margin: calc(16 * var(--u)) 0 0;
+  padding-left: calc(22 * var(--u));
 }
 
-.hiw-steps li { margin: 8px 0; }
+.hiw-steps li { margin: calc(8 * var(--u)) 0; }
 .hiw-page strong { font-weight: 600; }
 
 .hiw-section code {
-  padding: 1px 6px;
+  padding: 1px calc(6 * var(--u));
   border: 1px solid var(--hairline);
-  border-radius: 6px;
+  border-radius: calc(6 * var(--u));
   background: var(--card);
   font-family: var(--font-mono);
   font-size: 0.88em;
 }
 
 .hiw-pre {
-  margin: 16px 0 0;
-  padding: 16px 18px;
+  margin: calc(16 * var(--u)) 0 0;
+  padding: calc(16 * var(--u)) calc(18 * var(--u));
   border-radius: var(--radius-control);
   background: var(--card);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: calc(12.5 * var(--u));
   line-height: 1.7;
   overflow-x: auto;
 }
@@ -113,22 +113,22 @@
   display: block;
   width: 100%;
   height: auto;
-  margin: 28px 0 0;
+  margin: calc(28 * var(--u)) 0 0;
   border: 1px solid var(--hairline-strong);
   border-radius: var(--radius-control);
 }
 
 .hiw-section > .hiw-note {
-  margin-top: 12px;
+  margin-top: calc(12 * var(--u));
   color: var(--muted);
-  font-size: 14px;
+  font-size: calc(14 * var(--u));
 }
 
-.hiw-transcript { margin-top: 12px; }
+.hiw-transcript { margin-top: calc(12 * var(--u)); }
 
 .hiw-transcript summary {
   width: fit-content;
-  padding: 8px 0;
+  padding: calc(8 * var(--u)) 0;
   color: var(--link);
   cursor: pointer;
 }
@@ -138,8 +138,8 @@
 .hiw-diagram {
   display: block;
   width: 100%;
-  max-width: 420px;
-  margin: 28px auto 0;
+  max-width: calc(420 * var(--u));
+  margin: calc(28 * var(--u)) auto 0;
 }
 
 .hiw-box {
@@ -148,6 +148,8 @@
   stroke-width: 1;
 }
 
+/* Text inside the drawing is sized in the drawing's own units, so it stays in
+   px: the drawing as a whole already grows with --u. */
 .hiw-label {
   font-size: 13.5px;
   font-weight: 600;
@@ -179,23 +181,23 @@
 .hiw-arrowhead { fill: var(--muted); }
 
 .hiw-aside {
-  padding: 20px 24px 22px;
+  padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
   border-radius: var(--radius-control);
   background: var(--card);
 }
 
 .hiw-aside-title {
-  margin: 0 0 6px;
+  margin: 0 0 calc(6 * var(--u));
   color: var(--ink);
-  font: 400 24px/1.15 var(--font-serif);
+  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
 }
 
 .hiw-aside p { margin: 0; }
 
-.hiw-footer { padding-block: 0 clamp(40px, 6vw, 72px); }
+.hiw-footer { padding-block: 0 clamp(40 * var(--u), 6vw, 72 * var(--u)); }
 
 /* A link into the page stops below the sticky header. */
-.hiw-section[id] { scroll-margin-top: calc(var(--header-height) + 16px); }
+.hiw-section[id] { scroll-margin-top: calc(var(--header-height) + 16 * var(--u)); }
 
 /* On a phone the photo stands for the name, as it does on the other pages. */
 @media (max-width: 760px) {
@@ -203,6 +205,6 @@
 }
 
 @media (max-width: 640px) {
-  .hiw-tldr { grid-template-columns: 1fr; gap: 20px; }
-  .hiw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+  .hiw-tldr { grid-template-columns: 1fr; gap: calc(20 * var(--u)); }
+  .hiw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(20 * var(--u)) calc(24 * var(--u)); }
 }
