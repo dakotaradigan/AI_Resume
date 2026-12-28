@@ -12,7 +12,7 @@ const homeTitle = document.title;
 // Addresses that are not a page of their own: a place on a page, and the
 // sections of the earlier one-page site, so old links still land well.
 const PLACES = {
-  explore: ["home", "explore"],
+  explore: ["home"],
   projects: ["work", "projects"],
   "work-ai": ["work"],
   mcp: ["agents"],
