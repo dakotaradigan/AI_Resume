@@ -16,40 +16,39 @@
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
+  <meta property="og:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How This Site Works | Dakota Radigan" />
   <meta name="twitter:description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
   <meta name="twitter:image" content="https://www.dakotaradigan.io/share-card.png" />
-  <meta name="twitter:image:alt" content="Dakota Radigan, Applied AI Strategy at Morgan Stanley: a resume you can talk to, set over a palette-knife painting of skiers on a snowy slope." />
+  <meta name="twitter:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fonts/fonts.css" />
+  <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./how-it-works.css" />
 </head>
 <body>
-  <main>
-  <section class="hero hero--band">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header" class="site-header">
+    <a class="brand" href="./index.html" aria-label="Dakota Radigan, home">
+      <span class="brand-photo" aria-hidden="true"><i></i></span>
+      <span class="brand-name"><b>Dakota Radigan</b></span>
+    </a>
+    <nav class="tabs" aria-label="Pages">
+      <a href="./index.html#career">Career</a>
+      <a href="./index.html#work">Work</a>
+      <a href="./index.html#fit">Fit</a>
+      <a href="./index.html#agents">Agents</a>
+      <a href="./index.html#contact">Contact</a>
+    </nav>
+  </header>
 
-    <header id="site-header" class="site-header">
-      <a class="brand" href="./index.html" aria-label="Back to the resume">
-        <span class="av" aria-hidden="true"><i></i></span>
-        <span class="brand-title">Dakota Radigan</span>
-      </a>
-      <nav class="nav-links" aria-label="Page navigation">
-        <a href="./index.html" class="nav-secondary">Home</a>
-        <a href="./index.html#chat">Chat</a>
-        <a href="./index.html#contact">Contact</a>
-      </nav>
-    </header>
-
-    <div class="band-copy">
-      <span class="hero-kicker">Under the hood</span>
-      <h1 class="band-title">How this site works</h1>
-      <p class="band-lede">A plain-English look at how the assistant finds the right context, chooses an answer, checks its work, and handles failures.</p>
+  <main id="main" class="hiw-page" tabindex="-1">
+    <div class="hiw-intro">
+      <h1 class="page-title">How this site works</h1>
+      <p class="lede">A plain-English look at how the assistant finds the right context, chooses an answer, checks its work, and handles failures.</p>
     </div>
-  </section>
 
-  <div class="page hiw-page">
     <section class="hiw-tldr" aria-label="Summary">
       <div class="hiw-point">
         <h2 class="hiw-point-title">Responds in real time</h2>
@@ -78,9 +77,9 @@
       <details class="hiw-transcript">
         <summary>Read the six steps as text</summary>
         <ol class="hiw-steps">
-          <li><strong>Guard.</strong> Before any AI runs, plain code checks the limits and removes characters a person can't see. A message that looks like a trick is logged, not blocked.</li>
+          <li><strong>Guard.</strong> Before any AI runs, plain code checks the limits and removes characters a person can't see. Then a small model called Jev reads the message. A clear trick gets a short fixed reply, and Claude never sees it.</li>
           <li><strong>Find.</strong> My resume and project files are split into short notes. One search matches words, a second matches meaning, and the best four notes go to Claude, plus the best word match if it is not one of them. If neither finds a note, Claude gets the resume text instead.</li>
-          <li><strong>Route.</strong> At the same time, a small model called Jev rates how likely the question is to be complex. Sonnet answers by default. Opus answers from 0.7 up, or when Jev fails or needs more than 2 seconds.</li>
+          <li><strong>Route.</strong> At the same time, Jev rates how likely the question is to be complex. Sonnet answers by default. Opus answers from 0.7 up, or when Jev fails or needs more than 2 seconds.</li>
           <li><strong>Answer.</strong> Claude should not guess dates, so it can call a small Python tool that adds up the real dates on my resume. Then it writes the answer, which reaches the page word by word.</li>
           <li><strong>Save.</strong> The chat is saved so I can review it, under a scrambled ID with no account or email attached. The words are saved as typed. The app deletes the record after 90 days. The services that do the work see the text too: Anthropic (Claude), TypeSafe (Jev), OpenAI (search) and Datadog (my traces).</li>
           <li><strong>Check.</strong> Once the visitor has the answer, plain code checks its form and Jev checks its content. A flag goes to my log. It never blocks or changes the answer.</li>
@@ -239,46 +238,22 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
       </aside>
     </section>
 
-    <section class="hiw-section hiw-cta">
-      <a class="button-primary" href="./index.html#chat">Ask the assistant about any of this
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-      </a>
+    <section class="hiw-section">
+      <a class="button button--main" href="./index.html#chat">Ask my AI about any of this</a>
     </section>
-  </div>
   </main>
 
-  <footer id="contact" class="site-footer">
-    <div class="footer-grid">
-      <div class="footer-intro">
-        <h2 class="footer-heading">Let's talk</h2>
-        <p class="footer-subtitle">Working on one of those problems, or hiring someone who should be? I'd like to hear about it.</p>
-      </div>
-      <div class="footer-links">
-        <a class="footer-link-row" href="mailto:dakotaradigan@gmail.com">
-          <span class="footer-link-label">Email</span>
-          <span class="footer-link-meta">dakotaradigan@gmail.com <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="https://linkedin.com/in/dakota-radigan" target="_blank" rel="noopener">
-          <span class="footer-link-label">LinkedIn</span>
-          <span class="footer-link-meta">View profile <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="https://github.com/dakotaradigan" target="_blank" rel="noopener">
-          <span class="footer-link-label">GitHub</span>
-          <span class="footer-link-meta">dakotaradigan <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-        <a class="footer-link-row" href="./index.html">
-          <span class="footer-link-label">Back to the resume</span>
-          <span class="footer-link-meta">Chat, fit analysis, MCP <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></span>
-        </a>
-      </div>
-    </div>
-    <div class="footer-bottom">
-      <p class="footer-powered">
-        <span class="footer-powered-label">Powered by</span>
-        <span class="footer-powered-stack"><span>Claude</span><span class="footer-powered-plus" aria-hidden="true">+</span><span>Jev</span></span>
-        <span class="footer-powered-note">LLM answers &middot; System One routing</span>
-      </p>
-      <p class="footer-copyright">&copy; Dakota Radigan. All rights reserved.</p>
+  <footer id="contact" class="hiw-footer">
+    <h2 class="section-heading">Let’s talk</h2>
+    <nav class="contact-links" aria-label="Contact">
+      <a href="mailto:dakotaradigan@gmail.com"><b>Email</b><span>dakotaradigan@gmail.com</span></a>
+      <a href="https://linkedin.com/in/dakota-radigan" target="_blank" rel="noopener"><b>LinkedIn</b><span>linkedin.com/in/dakota-radigan</span></a>
+      <a href="https://github.com/dakotaradigan" target="_blank" rel="noopener"><b>GitHub</b><span>github.com/dakotaradigan</span></a>
+      <a href="./index.html"><b>Back to the resume</b><span>Chat, job fit, MCP</span></a>
+    </nav>
+    <div class="fine-print">
+      <p>Powered by Claude + Jev. LLM answers, System One routing.</p>
+      <p>Seattle, Washington. &copy; Dakota Radigan.</p>
     </div>
   </footer>
 </body>

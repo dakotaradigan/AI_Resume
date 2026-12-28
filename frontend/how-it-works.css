@@ -1,120 +1,210 @@
-/* How it works: a reading page in the home page's look (next/styles.css): its paper,
-   ink and blue, the serif for headings and the sans for text. The page loads this
-   file and fonts/fonts.css, and nothing of the classic page's. */
-*, *::before, *::after { box-sizing: border-box; }
-:root {
-  color-scheme: only light;
-  --blue: #0c3a9e; --ink: #17233f; --paper: #f2f0eb; --card: #fbfaf7; --mute: #5b6478;
-  --line: rgba(23, 35, 63, 0.15); --line2: rgba(23, 35, 63, 0.36);
-  --g: clamp(20px, 4vw, 56px);
-  --sans: "Archivo", "Arial Narrow", system-ui, sans-serif;
-  --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-}
-html { background: var(--paper); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body {
-  margin: 0; background: var(--paper); color: var(--ink);
-  font: 420 16.5px/1.62 var(--sans); font-stretch: 94%; -webkit-font-smoothing: antialiased; overflow-x: clip;
-}
-h1, h2, p, ol, ul { margin: 0; }
-strong { font-weight: 640; }
-:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+/* How-it-works page. The tokens, the header, the buttons and the contact links
+   come from styles.css; this file only lays out the reading column. It is a
+   long technical read, so its text is set in the sans. */
 
-/* The top bar, as on the home page's inner views. */
-.site-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  height: 60px; padding: 0 var(--g); box-shadow: 0 1px 0 var(--line); font-size: 14.5px; line-height: 1.25;
+.hiw-page,
+.hiw-footer {
+  width: 100%;
+  max-width: calc(760 * var(--u) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
-.brand { display: flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; }
-/* the home page's small portrait: the middle pose of its sheet of nine */
-.av { position: relative; flex: none; width: 34px; height: 34px; overflow: hidden; border-radius: 50%; background: #fff; }
-.av i { position: absolute; left: -6%; top: 4%; width: 112%; height: 112%; background: url("./next/portrait-cut.webp") 50% 50% / 300% 300% no-repeat; }
-.nav-links { display: flex; }
-.nav-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--ink); text-decoration: none; }
-.nav-links a:last-child { padding-right: 0; }
-.nav-links a:hover { color: var(--blue); }
 
-.band-copy { max-width: calc(760px + 2 * var(--g)); margin-inline: auto; padding: clamp(40px, 7vw, 88px) var(--g) 0; }
-.hero-kicker { display: block; color: var(--mute); font-size: 13.5px; font-weight: 450; }
-.band-title { margin-top: 10px; font: 400 clamp(46px, 9vw, 88px)/1 var(--serif); letter-spacing: -0.012em; text-wrap: balance; }
-.band-lede { max-width: 34em; margin-top: 18px; font-size: 18px; line-height: 1.5; text-wrap: pretty; }
+.hiw-page {
+  padding-top: clamp(32 * var(--u), 6vw, 72 * var(--u));
+  font: 400 calc(16 * var(--u))/1.65 var(--font-sans);
+  font-stretch: 94%;
+}
 
-.hiw-page { padding: clamp(32px, 5vw, 56px) var(--g) clamp(64px, 9vw, 120px); }
-.hiw-page > * { width: 100%; max-width: 760px; margin-inline: auto; }
+.hiw-intro { font-family: var(--font-serif); font-stretch: normal; }
 
 /* The four points, two across. */
 .hiw-tldr {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 44px;
-  margin-bottom: clamp(44px, 6vw, 68px); padding-top: 26px; border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(28 * var(--u)) calc(48 * var(--u));
+  margin: clamp(32 * var(--u), 5vw, 56 * var(--u)) 0 clamp(48 * var(--u), 6vw, 72 * var(--u));
 }
-.hiw-point-title { font: 400 25px/1.1 var(--serif); letter-spacing: -0.008em; }
-.hiw-point p { margin-top: 6px; color: var(--mute); font-size: 15.5px; line-height: 1.5; }
-.hiw-stats { margin: 26px 0 30px; padding-top: 0; border-top: 0; }
-.hiw-point .hiw-stat { margin: 0 0 6px; color: var(--ink); font: 400 40px/1 var(--serif); letter-spacing: -0.012em; }
 
-/* A section: a hairline, then its heading in the serif. */
-.hiw-section { margin-bottom: clamp(44px, 5vw, 64px); }
+.hiw-point {
+  padding-top: calc(14 * var(--u));
+  border-top: 1px solid var(--hairline);
+}
+
+.hiw-point-title {
+  margin: 0 0 calc(6 * var(--u));
+  color: var(--ink);
+  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
+}
+
+.hiw-point p {
+  margin: 0;
+  color: var(--muted);
+  font-size: calc(15 * var(--u));
+  line-height: 1.55;
+}
+
+.hiw-section { margin-bottom: clamp(48 * var(--u), 6vw, 72 * var(--u)); }
+
+.hiw-stats { margin: calc(28 * var(--u)) 0 calc(32 * var(--u)); }
+
+.hiw-point .hiw-stat {
+  margin: 0 0 calc(4 * var(--u));
+  color: var(--ink);
+  font: 400 clamp(32 * var(--u), 4vw, 42 * var(--u))/1.05 var(--font-serif);
+  letter-spacing: -0.012em;
+}
+
+/* The section heading, with a line above it. */
 .hiw-section-title {
-  padding-top: 20px; border-top: 1px solid var(--line2);
-  font: 400 clamp(30px, 4.4vw, 38px)/1.08 var(--serif); letter-spacing: -0.01em; text-wrap: balance;
+  margin: 0;
+  padding-top: calc(18 * var(--u));
+  border-top: 1px solid var(--hairline-strong);
+  color: var(--ink);
+  font: 400 clamp(27 * var(--u), 3vw, 34 * var(--u))/1.12 var(--font-serif);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
-.hiw-section > p { margin-top: 14px; text-wrap: pretty; }
-.hiw-section a { color: var(--blue); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.hiw-steps { margin-top: 14px; padding-left: 22px; }
-.hiw-steps li { margin: 8px 0; }
-.hiw-section code { padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); font: 0.86em var(--mono); }
+
+.hiw-section > p {
+  margin: calc(14 * var(--u)) 0 0;
+  text-wrap: pretty;
+}
+
+.hiw-section :is(p, li) a {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: calc(3 * var(--u));
+}
+
+.hiw-section :is(p, li) a:hover { color: var(--link-hover); }
+
+.hiw-steps {
+  margin: calc(16 * var(--u)) 0 0;
+  padding-left: calc(22 * var(--u));
+}
+
+.hiw-steps li { margin: calc(8 * var(--u)) 0; }
+.hiw-page strong { font-weight: 600; }
+
+.hiw-section code {
+  padding: 1px calc(6 * var(--u));
+  border: 1px solid var(--hairline);
+  border-radius: calc(6 * var(--u));
+  background: var(--card);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+
 .hiw-pre {
-  margin: 16px 0 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--card); font: 12.5px/1.7 var(--mono); overflow-x: auto;
+  margin: calc(16 * var(--u)) 0 0;
+  padding: calc(16 * var(--u)) calc(18 * var(--u));
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: calc(12.5 * var(--u));
+  line-height: 1.7;
+  overflow-x: auto;
 }
-.hiw-video { display: block; width: 100%; height: auto; margin-top: 24px; border: 1px solid var(--line2); border-radius: 10px; }
-.hiw-section > .hiw-note { margin-top: 12px; color: var(--mute); font-size: 14px; }
-.hiw-transcript { margin-top: 10px; }
-.hiw-transcript summary { width: fit-content; padding: 10px 0; color: var(--blue); cursor: pointer; }
 
-.hiw-diagram { display: block; width: 100%; max-width: 420px; margin: 28px auto 0; }
-.hiw-box { fill: var(--card); stroke: var(--line2); stroke-width: 1; }
-.hiw-label { fill: var(--ink); font: 600 13px var(--sans); }
-.hiw-sublabel { fill: var(--mute); font: 420 11px var(--sans); }
-.hiw-line { fill: none; stroke: var(--line2); stroke-width: 1.4; }
-/* Blue is kept for the path the answer takes back. */
-.hiw-line-sse { stroke: var(--blue); stroke-width: 1.8; }
-.hiw-sse-label { fill: var(--blue); font-weight: 600; }
-.hiw-arrowhead { fill: var(--mute); }
-
-.hiw-aside { padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
-.hiw-aside-title { margin-bottom: 8px; font: 400 25px/1.1 var(--serif); letter-spacing: -0.008em; }
-
-.hiw-cta { margin-bottom: 0; }
-.button-primary, .hiw-section a.button-primary {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 22px;
-  border-radius: 24px; background: var(--blue); color: #fbfaf7; font-size: 15.5px; font-weight: 500; line-height: 1.25; text-decoration: none;
+.hiw-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: calc(28 * var(--u)) 0 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-control);
 }
-.button-primary svg { flex: none; }
-.button-primary:hover { background: #0a3187; }
 
-/* The contact rows, as on the home page's Contact view. */
-.site-footer { padding: clamp(40px, 6vw, 72px) var(--g) 28px; border-top: 1px solid var(--line); }
-.footer-grid { display: grid; gap: 28px clamp(32px, 6vw, 80px); max-width: 1100px; margin-inline: auto; }
-.footer-heading { font: 400 clamp(46px, 7vw, 76px)/1 var(--serif); letter-spacing: -0.012em; }
-.footer-subtitle { max-width: 26em; margin-top: 12px; color: var(--mute); }
-.footer-link-row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
-  padding: 14px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none;
+.hiw-section > .hiw-note {
+  margin-top: calc(12 * var(--u));
+  color: var(--muted);
+  font-size: calc(14 * var(--u));
 }
-.footer-link-row:last-child { border-bottom: 1px solid var(--line); }
-.footer-link-label { flex: none; font: 400 23px/1.1 var(--serif); }
-.footer-link-meta { display: inline-flex; align-items: center; gap: 8px; color: var(--mute); font-size: 14px; line-height: 1.3; text-align: right; overflow-wrap: anywhere; }
-.footer-link-meta svg { flex: none; width: 15px; height: 15px; }
-.footer-link-row:hover .footer-link-meta { color: var(--blue); }
-.footer-bottom {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px;
-  max-width: 1100px; margin: 36px auto 0; color: var(--mute); font-size: 13px; line-height: 1.4;
-}
-.footer-powered { display: flex; flex-wrap: wrap; gap: 2px 10px; }
-.footer-powered-stack { display: inline-flex; gap: 6px; color: var(--ink); font-weight: 550; }
 
-@media (min-width: 800px) { .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: start; } }
-@media (max-width: 600px) { .hiw-tldr { grid-template-columns: minmax(0, 1fr); gap: 20px; } }
-/* The name links home, so the narrowest phones can do without the Home link. */
-@media (max-width: 380px) { .nav-secondary { display: none; } }
+.hiw-transcript { margin-top: calc(12 * var(--u)); }
+
+.hiw-transcript summary {
+  width: fit-content;
+  padding: calc(8 * var(--u)) 0;
+  color: var(--link);
+  cursor: pointer;
+}
+
+.hiw-transcript summary:hover { color: var(--link-hover); }
+
+.hiw-diagram {
+  display: block;
+  width: 100%;
+  max-width: calc(420 * var(--u));
+  margin: calc(28 * var(--u)) auto 0;
+}
+
+.hiw-box {
+  fill: var(--card);
+  stroke: var(--hairline-strong);
+  stroke-width: 1;
+}
+
+/* Text inside the drawing is sized in the drawing's own units, so it stays in
+   px: the drawing as a whole already grows with --u. */
+.hiw-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.hiw-sublabel {
+  font-size: 11.5px;
+  fill: var(--muted);
+}
+
+.hiw-line {
+  stroke: var(--hairline-strong);
+  stroke-width: 1.4;
+  fill: none;
+}
+
+/* The accent is reserved for the SSE return path. */
+.hiw-line-sse {
+  stroke: var(--accent);
+  stroke-width: 1.8;
+}
+
+.hiw-sse-label {
+  fill: var(--accent-dk);
+  font-weight: 600;
+}
+
+.hiw-arrowhead { fill: var(--muted); }
+
+.hiw-aside {
+  padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
+  border-radius: var(--radius-control);
+  background: var(--card);
+}
+
+.hiw-aside-title {
+  margin: 0 0 calc(6 * var(--u));
+  color: var(--ink);
+  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
+}
+
+.hiw-aside p { margin: 0; }
+
+.hiw-footer { padding-block: 0 clamp(40 * var(--u), 6vw, 72 * var(--u)); }
+
+/* A link into the page stops below the sticky header. */
+.hiw-section[id] { scroll-margin-top: calc(var(--header-height) + 16 * var(--u)); }
+
+/* On a phone the photo stands for the name, as it does on the other pages. */
+@media (max-width: 760px) {
+  .site-header .brand-name { display: none; }
+}
+
+@media (max-width: 640px) {
+  .hiw-tldr { grid-template-columns: 1fr; gap: calc(20 * var(--u)); }
+  .hiw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(20 * var(--u)) calc(24 * var(--u)); }
+}

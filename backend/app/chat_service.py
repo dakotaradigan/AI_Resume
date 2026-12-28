@@ -82,7 +82,8 @@ EMPTY_REPLY_FALLBACK = (
 )
 UNEXPECTED_ERROR_MESSAGE = "An unexpected error occurred. Please try again."
 
-# Pre-cached responses for starter suggestion chips (populated lazily on first hit).
+# Pre-cached responses for the questions the ask boxes offer (populated lazily on
+# first hit). tests/test_home_pages.py checks that every one on offer is here.
 # Key = lowercased/stripped question text, Value = cached reply string.
 _starter_cache: dict[str, str] = {}
 # Entries must end with "?" to match starter_cache_key's normalization.
@@ -91,6 +92,8 @@ STARTER_QUESTIONS = frozenset({
     "tell me about dakota's ai projects?",
     "what can dakota do for my company?",
     "how was this site built?",
+    "how does dakota's benchmark research agent help with client onboarding?",
+    "how can i reach dakota?",
 })
 
 

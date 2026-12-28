@@ -23,10 +23,8 @@ import asyncio
 import logging
 import re
 import textwrap
-from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from itertools import chain
 from typing import Any
 
 import httpx
@@ -67,7 +65,6 @@ WORK_LABELS: tuple[WorkLabel, ...] = (
     WorkLabel("alongside forward-deployed engineers", "Daily work with FDEs and sales", LEADERSHIP),
     WorkLabel("agentic benchmark research system", "Benchmark research agent", AI),
     WorkLabel("completes RFPs", "RFP and DDQ agent", AI),
-    WorkLabel("directly on the LLM API", "LLM API build and AI gateway", AI),
     WorkLabel("evaluation-driven development", "Evals for both agents", AI),
     WorkLabel("investment integration with a major", "Institutional integration", LEADERSHIP),
     WorkLabel("investment solution from 0 to 1", "0 to 1 investment solution", PRODUCT),
@@ -115,47 +112,6 @@ LINES_PER_REQUEST = 7
 SHAREABLE_MIN_PROBABILITY = 0.5
 TIMEOUT_SECONDS = 8.0
 MAX_ROLE_CHARS = 80
-ROLE_FALLBACK = "Your role"
-# A posting gives its title on a line of its own near the top, after a label
-# ("Job title: ..."), or inside a sentence ("We are looking for a ... to").
-TITLE_LINES = 6
-TITLE_LABEL_LINES = 40
-TITLE_MAX_WORDS = 14
-TITLE_MAX_PLAIN_WORDS = 8
-_TITLE_LABEL_RE = re.compile(
-    r"(?:job title|position title|job|title|position|role|(?:we(?:'|’| a)re |now )?hiring)\s*:\s*(\S.*)", re.I
-)
-_TITLE_LEAD_IN_RE = re.compile(
-    r"(?:\b(?i:looking for|seeking|hiring|searching for|in search of|recruiting|join (?:us|our team|the team) as)"
-    r"|(?:^|(?<=[.!?] ))As)\s+(?i:an?|our(?: next| new| first)?|the)\s+",
-    re.M,
-)
-# A title names a kind of worker. Some words of the second pattern are also
-# ordinary words and names ("lead the roadmap", "Lead Bank", "Principal
-# Financial Group"). They count only in Title Case, and only where a title
-# puts them: last ("Tech Lead"), or before "of", a comma, a dash or a bracket.
-_ROLE_NOUN_RE = re.compile(
-    r"\b(?<!hiring )(?:manager|engineer|director|analyst|designer|developer|scientist|architect|specialist"
-    r"|strategist|consultant|officer|coordinator|administrator|researcher|accountant|advisor|adviser"
-    r"|president|founder)s?\b",
-    re.I,
-)
-_ROLE_WORD_RE = re.compile(
-    r"\b(?:vp|svp|evp|pm|tpm|ceo|cto|cfo|coo|cpo|cio)s?\b"
-    r"|\b(?:lead|head|partner|principal|associate|chief|executive|owner|intern|counsel)s?(?=$|,| of\b| [-–—(/\d])",
-    re.I,
-)
-# It has none of the words of a sentence or of a section heading. "Lead the"
-# and "Partner with" open a duty, "Reports to" names someone else's title, and
-# "1." opens a list.
-_NOT_A_TITLE_RE = re.compile(
-    r"\b(?:we|we're|you|you'll|our|your|are|will|this|that|join|looking|seeking|hiring|about|what|why"
-    r"|responsibilities|duties|requirements|qualifications|summary|overview)\b"
-    r"|^(?:lead|partner) (?:the|with|and|to|on|in|for|at)\b|^report(?:s|ing)? to\b|^\d+[.)]",
-    re.I,
-)
-_TITLE_SMALL_WORDS = frozenset({"of", "and", "the", "for", "in", "at", "to", "on", "with", "or"})
-_TITLE_END_WORDS = frozenset({"to", "who", "with", "that", "for", "on", "in", "at", "as", "by", "from", "or", "i", "you", "we"})
 _EMAIL_RE = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,4}")
 # 555-010-0199, (555) 010 0199, +1 555.010.0199, and +44 20 7946 0958.
 _PHONE_RE = re.compile(
@@ -371,55 +327,11 @@ def _public_text(text: str) -> str:
     return " ".join(text.split())
 
 
-def _reads_as_title(text: str, *, expected: bool = False) -> bool:
-    """Whether `text` is a job title: short, written in Title Case or capitals,
-    with a role word, and not a sentence or a heading. Where a title is
-    `expected` (the first line, after "Job title:"), a few words in plain
-    case will do: "Senior product manager, payments"."""
-    words = text.split()
-    if not words or len(words) > TITLE_MAX_WORDS or len(text) > 2 * MAX_ROLE_CHARS:
-        return False
-    if not text[0].isalnum() or text[-1] in ".;" or any(mark in text for mark in "?!:[") or _NOT_A_TITLE_RE.search(text):
-        return False
-    named = bool(_ROLE_NOUN_RE.search(text))
-    if any(word[0].islower() and word not in _TITLE_SMALL_WORDS for word in words):
-        return expected and named and not text[0].islower() and len(words) <= TITLE_MAX_PLAIN_WORDS
-    return named or bool(_ROLE_WORD_RE.search(text))
-
-
-def _titles_in_sentences(text: str) -> Iterator[str]:
-    """The capitalised words after "looking for a", "As a" and the like."""
-    for lead_in in _TITLE_LEAD_IN_RE.finditer(text):
-        words: list[str] = []
-        described = 0
-        for word in text[lead_in.end():lead_in.end() + 2 * MAX_ROLE_CHARS].split()[:TITLE_MAX_WORDS]:
-            bare = word.strip(",.;:()").lower()
-            if bare in _TITLE_END_WORDS or (word[0].islower() and not (words and bare in ("of", "and"))):
-                # "a highly motivated Senior Product Manager": a few words may come before the title.
-                if words or bare in _TITLE_END_WORDS or described == 3:
-                    break
-                described += 1
-                continue
-            words.append(word)
-            if word[-1] in "?!;:" or (word[-1] == "." and len(bare) > 3):  # "Sr." goes on
-                break
-        while words and (words[-1] in ("of", "and") or not any(char.isalnum() for char in words[-1])):
-            words.pop()
-        yield " ".join(words).rstrip(",.?!;:")
-
-
 def role_title(jd_text: str) -> str:
-    """The job title the posting gives, as a link shows it; ROLE_FALLBACK when
-    it gives none. Never a sentence of the posting: a title is the page's heading."""
-    # Cut each line before reading it: a "line" can be the whole pasted text.
-    lines = [line.strip()[:4 * MAX_ROLE_CHARS] for line in jd_text.splitlines() if line.strip()][:TITLE_LABEL_LINES]
-    labelled = [found.group(1) for found in map(_TITLE_LABEL_RE.fullmatch, lines) if found]
-    expected = len(labelled) + 1  # the values after a label, then the first line
-    for at, candidate in enumerate(chain(labelled, lines[:TITLE_LINES], _titles_in_sentences(jd_text))):
-        title = _public_text(candidate)
-        if _reads_as_title(title, expected=at < expected):
-            return textwrap.shorten(title, MAX_ROLE_CHARS, placeholder="…")
-    return ROLE_FALLBACK
+    """The first line of the posting, as a link shows it."""
+    first_line = next((line.strip() for line in jd_text.splitlines() if line.strip()), "")
+    # Cut before cleaning too: the "line" can be the whole pasted text.
+    return textwrap.shorten(_public_text(first_line[:4 * MAX_ROLE_CHARS]), MAX_ROLE_CHARS, placeholder="…") or "Pasted role"
 
 
 def graph_record(
