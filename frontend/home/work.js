@@ -2,10 +2,12 @@
 import { byId, calm, clamp } from "./util.js";
 
 const steps = [...byId("agent-steps").children];
+const stepMark = window.siteMotion.glideMark(byId("agent-steps"), '[aria-pressed="true"]', "pill");
 
 /** Mark one step of the application and say what happens in it. */
 export function showAgentStep(index) {
   steps.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+  stepMark.move();
   byId("agent-step-text").textContent = steps[index].dataset.step;
 }
 

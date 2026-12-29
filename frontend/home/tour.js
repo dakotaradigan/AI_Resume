@@ -171,7 +171,7 @@ function scrollIntoRoom(element) {
 let stepTimer = 0;
 /** Press the steps of the benchmark research application, one after the other. */
 function walkAgentSteps() {
-  const buttons = byId("agent-steps").children;
+  const buttons = byId("agent-steps").querySelectorAll("button");
   let index = 0;
   const show = () => {
     showAgentStep(index);

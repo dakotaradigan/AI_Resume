@@ -245,11 +245,22 @@ let autoScrollEnabled = true;
 let scrollGlideFrame = 0;
 let programmaticScrollTop = -1; // where the glide last put the log
 
+/** Where the log rests while it follows an answer: at its end, or, while
+ * placeholders still stand below the words, where the words have reached. */
+function chatLogRest() {
+  const end = chatLog.scrollHeight - chatLog.clientHeight;
+  const holder = chatLog.querySelector(".sk-answer:not(.is-leaving)");
+  if (!holder) return end;
+  const top = chatLog.getBoundingClientRect().top - chatLog.scrollTop;
+  const turn = holder.closest(".msg").getBoundingClientRect().top - top - 22;
+  const words = holder.previousElementSibling;
+  if (!words) return Math.min(end, turn);
+  return Math.min(end, Math.max(turn, words.getBoundingClientRect().bottom - top + 28 - chatLog.clientHeight));
+}
+
 function isChatNearBottom(thresholdPx = 80) {
   if (!chatLog) return true;
-  const distance =
-    chatLog.scrollHeight - (chatLog.scrollTop + chatLog.clientHeight);
-  return distance < thresholdPx;
+  return Math.abs(chatLogRest() - chatLog.scrollTop) < thresholdPx || chatLogRest() < chatLog.scrollTop;
 }
 
 // Follow new text with a short eased glide instead of snapping a whole line
@@ -261,10 +272,10 @@ function requestScrollToBottom() {
   const step = (now) => {
     scrollGlideFrame = 0;
     if (!chatLog || !autoScrollEnabled) return;
-    const bottom = chatLog.scrollHeight - chatLog.clientHeight;
+    const bottom = chatLogRest();
     const gap = bottom - chatLog.scrollTop;
     if (gap <= 1 || instant) {
-      chatLog.scrollTop = bottom;
+      if (gap > 0 || instant) chatLog.scrollTop = bottom;
       programmaticScrollTop = chatLog.scrollTop;
       return;
     }
@@ -959,11 +970,12 @@ if (agentSheet && agentOpenBtn) {
     link.href = link.dataset.agentBase + encodeURIComponent(promptText);
   });
 
-  agentOpenBtn.addEventListener("click", () => agentSheet.showModal());
-  document.getElementById("agent-connect-close")?.addEventListener("click", () => agentSheet.close());
+  const sheet = window.siteMotion.growFrom(agentOpenBtn, agentSheet);
+  agentOpenBtn.addEventListener("click", sheet.open);
+  document.getElementById("agent-connect-close")?.addEventListener("click", sheet.close);
   // A tap on the dimmed backdrop (outside the sheet's body) closes it.
   agentSheet.addEventListener("click", (event) => {
-    if (event.target === agentSheet) agentSheet.close();
+    if (event.target === agentSheet) sheet.close();
   });
 
   const agentCopyBtn = document.getElementById("agent-connect-copy");
@@ -1333,6 +1345,8 @@ function endStoppableRequest(controller) {
  */
 function showStopped(steps, answerDiv, host) {
   steps?.collapse("Stopped", null);
+  host?.classList.remove("is-waiting");
+  host?.querySelector(".sk-answer")?.remove();
   if (answerDiv) {
     answerDiv.style.minHeight = "";
     host?.appendChild(el("p", { class: "msg-stopped", text: "Stopped" }));
@@ -2211,24 +2225,26 @@ function buildJDMailto() {
 /** The link to this analysis's fit graph. The card takes its place while the
  * graph is still being scored, so the text below never jumps when it comes. */
 function fitGraphCard() {
-  const url = el("span", { class: "fit-graph-url", text: "Making your link…" });
+  // Each .sk is a line that a placeholder covers until the link is there.
+  const url = el("span", { class: "sk", text: "Making your link…", style: "--n:2" });
   const picture = el("a", { class: "fit-graph-picture", tabindex: "-1", "aria-hidden": "true" });
   const open = el("a", { class: "chip chip--primary", role: "link", "aria-disabled": "true", text: "Open fit graph" });
   let link = "";
   const copy = makeCopyButton("Copy", () => link, "Fit graph link copied");
   copy.disabled = true;
-  const title = el("h4", { class: "fit-graph-title", text: "Drawing your fit graph…" });
+  const title = el("span", { class: "sk", text: "Drawing your fit graph…" });
   const card = el("section", { class: "fit-graph-card", "aria-label": "Fit graph link", "aria-busy": "true" }, [
     picture,
     el("div", { class: "fit-graph-body" }, [
-      title,
-      el("p", { class: "fit-graph-text", text: "Follow each requirement to the work behind it." }),
-      el("div", { class: "fit-graph-link" }, [url, copy]),
+      el("h4", { class: "fit-graph-title" }, title),
+      el("p", { class: "fit-graph-text" }, el("span", { class: "sk", style: "--n:1", text: "Follow each requirement to the work behind it." })),
+      el("div", { class: "fit-graph-link" }, [el("span", { class: "fit-graph-url" }, url), copy]),
       open,
-      el("p", {
-        class: "fit-graph-note",
+      el("p", { class: "fit-graph-note" }, el("span", {
+        class: "sk",
+        style: "--n:4",
         text: "Anyone with this link can open the graph for 30 days. It keeps the role, the requirements and the scores, not the full job description.",
-      }),
+      })),
     ]),
   ]);
 
@@ -2304,7 +2320,10 @@ function renderJDActions(host, { openHeat = null, openLabel = "" } = {}) {
 async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   if (jdBusy || isSending()) return;
   jdBusy = true;
+  const showsMotion = mode === "analysis" && window.siteMotion.isOn();
+  const bar = showsMotion ? window.siteMotion.runBar(chatForm, sendButton) : null;
   setSending(true);
+  bar?.spread();
   removeSuggestions();
   removePreviousFollowups();
   setFileStatus("");
@@ -2340,6 +2359,15 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   let fitMapData = null;
   let graphCard = null;
   let graphPath = "";
+  // Placeholders hold the place of the graph card and the analysis at once,
+  // so the results come into a page that already has its final shape.
+  const placeholder = showsMotion ? window.siteMotion.answerPlaceholder() : null;
+  if (placeholder) {
+    graphCard = fitGraphCard();
+    streamHost.before(graphCard.element);
+    streamHost.append(el("div", { class: "answer-slot" }, placeholder.node));
+    streamHost.classList.add("is-waiting");
+  }
 
   let accumulated = "";
   let answerDiv = null;
@@ -2349,6 +2377,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
 
   function showFailure(detail) {
     const text = detail || "Something went wrong. Please try again.";
+    placeholder?.leave();
+    streamHost.classList.remove("is-waiting");
     steps.collapse("Not finished", null);  // or the orb keeps spinning
     streamHost.append(el("p", { class: "jd-error", text }));
     announceStatus(text);
@@ -2358,7 +2388,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     if (answerDiv) return;
     steps.flush();
     answerDiv = el("div", { class: "step-answer" });
-    streamHost.appendChild(answerDiv);
+    if (placeholder) placeholder.node.before(answerDiv);
+    else streamHost.append(answerDiv);
   }
 
   const reveal = createPacedReveal((visible) => {
@@ -2369,6 +2400,10 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       maxAnswerHeight = height;
       answerDiv.style.minHeight = `${height}px`;
     }
+    placeholder?.written(answerDiv.offsetHeight);
+    // Nobody knows how long the analysis will be, so the bar slows down as it
+    // grows and only the end fills it.
+    bar?.step("Writing the analysis", 0.56 + 0.4 * (1 - Math.exp(-visible.length / 1100)), 250);
     requestScrollToBottom();
   }, () => answerDiv);
   const request = startStoppableRequest(reveal);
@@ -2389,18 +2424,21 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       {
         onStatus(data) {
           if (data.stage === "fit_graph") {
+            if (graphCard) return;
             graphCard = fitGraphCard();
             streamHost.before(graphCard.element);
           } else if (data.stage === "context_load" && data.state === "done") {
             steps.addStep("Reviewing the job description...");
           } else if (data.stage === "generation" && data.state === "start") {
             steps.addStep(mode === "brief" ? "Writing screening brief..." : "Writing fit analysis...");
+            bar?.step("Matching my experience", 0.4, 1100);
           }
         },
         onFitMap(data) {
           fitMapData = data;
           const count = safeArray(data?.requirements).length;
           steps.addStep(`Jev scored ${count} requirement${count === 1 ? "" : "s"} against the resume`);
+          bar?.step(`${count} requirement${count === 1 ? "" : "s"} scored`, 0.55, 700);
         },
         onFitGraph(data) {
           graphPath = data.path;
@@ -2444,16 +2482,23 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     }
     answerDiv.innerHTML = parseMarkdown(finalData.reply ?? "");
     answerDiv.style.minHeight = "";
+    placeholder?.leave();
+    streamHost.classList.remove("is-waiting");
     steps.collapse(mode === "brief" ? "Screening brief ready" : "Analysis complete");
     decorateJDResults(answerDiv);
 
     if (mode === "analysis") {
       jdAnalysisMarkdown = String(finalData.reply || "");
       analysisDone = true;
+      // The map is long and comes in under the words: hold still, so the
+      // visitor keeps their place instead of landing at the end of it.
+      if (showsMotion) autoScrollEnabled = false;
       const fitMap = fitMapData ? renderFitMap(fitMapData, graphPath) : null;
       if (fitMap) msgBody.append(fitMap.section);
       renderJDActions(msgBody, fitMap || {});
+      if (showsMotion) msgBody.querySelectorAll(".fit-map, .jd-actions").forEach((part) => part.classList.add("is-arriving"));
       announceStatus(fitMap ? "Fit analysis and requirement map ready." : "Fit analysis ready.");
+      await bar?.finish("Analysis ready");
     } else {
       const briefMarkdown = String(finalData.reply || "");
       streamHost.append(
@@ -2486,6 +2531,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       if (chatInput.value.trim() === jdText) chatInput.value = "";
       setComposerMode("chat");
     }
+    bar?.leave(autosizeComposer);
     chatInput.focus({ preventScroll: true });
   }
 }
