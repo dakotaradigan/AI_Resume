@@ -2358,6 +2358,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   // is still streaming; it is rendered once the analysis is final.
   let fitMapData = null;
   let graphCard = null;
+  let isGraphComing = false; // the server is drawing one
   let graphPath = "";
   // Placeholders hold the place of the graph card and the analysis at once,
   // so the results come into a page that already has its final shape.
@@ -2387,6 +2388,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   function ensureAnswerDiv() {
     if (answerDiv) return;
     steps.flush();
+    // The server says so before the first words, or the graph is off.
+    if (!isGraphComing) graphCard?.element.remove();
     answerDiv = el("div", { class: "step-answer" });
     if (placeholder) placeholder.node.before(answerDiv);
     else streamHost.append(answerDiv);
@@ -2424,6 +2427,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       {
         onStatus(data) {
           if (data.stage === "fit_graph") {
+            isGraphComing = true;
             if (graphCard) return;
             graphCard = fitGraphCard();
             streamHost.before(graphCard.element);
@@ -2520,7 +2524,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     console.error(err);
     showFailure();
   } finally {
-    graphCard?.settle();
+    if (isGraphComing) graphCard?.settle();
+    else graphCard?.element.remove();
     endStoppableRequest(request);
     jdBusy = false;
     setSending(false);
@@ -2531,7 +2536,13 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       if (chatInput.value.trim() === jdText) chatInput.value = "";
       setComposerMode("chat");
     }
-    bar?.leave(autosizeComposer);
+    const wasFollowing = autoScrollEnabled;
+    bar?.leave(autosizeComposer).then(() => {
+      // The composer can grow back over the last lines, such as an error.
+      if (!wasFollowing) return;
+      autoScrollEnabled = true;
+      requestScrollToBottom();
+    });
     chatInput.focus({ preventScroll: true });
   }
 }

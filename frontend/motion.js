@@ -217,6 +217,7 @@ window.siteMotion = (() => {
     let labelTimer = 0;
     let labelSince = -Infinity;
     let label = "";
+    let opening = [];
 
     function setWords(text, isReady = false) {
       label = text;
@@ -276,9 +277,11 @@ window.siteMotion = (() => {
       spread() {
         const after = form.getBoundingClientRect();
         if (moves()) {
-          form.animate([{ height: px(before.height) }, { height: px(after.height) }], { duration: 420, easing: SOFT });
           const options = { duration: 420, easing: SOFT };
-          bar.animate([place(start, before), place(bar.getBoundingClientRect(), after)], options);
+          opening = [
+            form.animate([{ height: px(before.height) }, { height: px(after.height) }], options),
+            bar.animate([place(start, before), place(bar.getBoundingClientRect(), after)], options),
+          ];
         }
         frame = requestAnimationFrame(tick);
       },
@@ -303,6 +306,7 @@ window.siteMotion = (() => {
         cancelAnimationFrame(frame);
         const box = form.getBoundingClientRect();
         const from = place(bar.getBoundingClientRect(), box);
+        opening.forEach((move) => move.cancel()); // a refusal can come before it ends
         form.classList.remove("is-running");
         resize();
         if (!moves()) return bar.remove();
