@@ -35,7 +35,7 @@ async def fit_graph_page(graph_id: str) -> FileResponse:
 @router.get("/api/fit/{graph_id}")
 async def fit_graph_data(graph_id: str, response: Response) -> dict:
     """The saved scores joined with today's resume. ``sample`` is the invented
-    role from the home page, saved by scripts/build_sample_fitmap.py."""
+    role from the Fit page, saved by scripts/build_sample_fitmap.py."""
     response.headers.update(NOINDEX)
     record = None
     if graph_id == SAMPLE_ID:

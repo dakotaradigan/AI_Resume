@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Build frontend/sample-fitmap.json, the saved analysis behind the
-"See a sample" heat map on the home page and the sample fit graph at
-/fit/sample.
+sample role on the Fit page, its graph and heat map, and /fit/sample.
 
 The sample lets a recruiter see the heat map before uploading anything. The
 role in data/sample_jd.txt is invented and labelled "Sample role" on the
