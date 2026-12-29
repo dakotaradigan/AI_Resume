@@ -30,12 +30,19 @@ TIMEOUT_S = 120
 _http = requests.Session()
 
 
-def _chat_turn(http: requests.Session, message: str, session_id: str | None) -> dict:
+# The site allows 30 messages a minute per address (chat_service.py).
+CHAT_RETRY_WAIT_S = 61
+
+
+def _chat_turn(
+    http: requests.Session, message: str, session_id: str | None, retry: bool = True
+) -> dict:
     """Send one message to the streaming endpoint the web page uses.
 
     The stream's final "done" event carries the reply with the FOLLOWUPS line
     already split off, plus the parsed chips. The plain /api/chat endpoint
-    drops the chips, so it can't grade them.
+    drops the chips, so it can't grade them. Past the per-minute limit it waits
+    a minute and tries once more.
     """
     event = None
     with http.post(
@@ -43,16 +50,21 @@ def _chat_turn(http: requests.Session, message: str, session_id: str | None) -> 
         json={"message": message, "session_id": session_id},
         stream=True, timeout=TIMEOUT_S,
     ) as r:
-        r.raise_for_status()
-        for line in r.iter_lines(decode_unicode=True):
-            if line.startswith("event:"):
-                event = line[6:].strip()
-            elif line.startswith("data:") and event in ("done", "error"):
-                data = json.loads(line[5:].strip())
-                if event == "error":
-                    raise RuntimeError(data.get("detail", "chat error"))
-                return data
-    raise RuntimeError("chat stream ended without a done event")
+        # A daily cap is a 429 too, but waiting a minute does not lift it.
+        wait = retry and r.status_code == 429 and "Rate limit exceeded" in r.text
+        if not wait:
+            r.raise_for_status()
+            for line in r.iter_lines(decode_unicode=True):
+                if line.startswith("event:"):
+                    event = line[6:].strip()
+                elif line.startswith("data:") and event in ("done", "error"):
+                    data = json.loads(line[5:].strip())
+                    if event == "error":
+                        raise RuntimeError(data.get("detail", "chat error"))
+                    return data
+            raise RuntimeError("chat stream ended without a done event")
+    time.sleep(CHAT_RETRY_WAIT_S)
+    return _chat_turn(http, message, session_id, retry=False)
 
 
 def _chat(http: requests.Session, turns: list[str]) -> tuple[str, list[dict]]:
