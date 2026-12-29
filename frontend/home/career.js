@@ -11,7 +11,7 @@ import { byId, calm, clamp, everyFrame, headerHeight, scrollPage } from "./util.
 const STEPS = [
   {
     year: "2026", starts: ["Sep 2026"], label: "Applied AI strategy",
-    number: "2 agents", text: "in production: one for benchmark research, one for RFPs.",
+    number: "2 agentic applications", text: "in production: one for benchmark research, one for RFPs.",
     more: "Owns the Product AI roadmap.",
   },
   {

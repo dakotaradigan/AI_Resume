@@ -36,7 +36,7 @@ const careerStop = (year) => ({
 
 const agentStop = {
   page: "work",
-  name: "Work · Benchmark agent",
+  name: "Work · Benchmark research",
   show() {
     const card = byId("benchmark-agent");
     scrollToElement(card, { gap: 10 });
@@ -46,7 +46,7 @@ const agentStop = {
 
 const agentStepsStop = {
   page: "work",
-  name: "Work · How the agent works",
+  name: "Work · How it works",
   show() {
     scrollToElement(byId("agent-steps"), { gap: 120 });
     return [byId("agent-steps"), byId("agent-step-text")];
@@ -91,7 +91,7 @@ const END = "That is the minute. Email is the fastest way to reach me.";
 const ROUTES = {
   ai: [
     [careerStop("2026"), FIRST],
-    [agentStop, "The first agent in production."],
+    [agentStop, "The first agentic application in production."],
     [agentStepsStop, "Watch it work, step by step.", 10500],
     [projectStop("This resume", 1), "The same skills after hours: this site."],
     [fitStop(1), "A sample AI role. The RAG line leads to three pieces of work."],
@@ -169,7 +169,7 @@ function scrollIntoRoom(element) {
 }
 
 let stepTimer = 0;
-/** Press the steps of the benchmark agent, one after the other. */
+/** Press the steps of the benchmark research application, one after the other. */
 function walkAgentSteps() {
   const buttons = byId("agent-steps").children;
   let index = 0;

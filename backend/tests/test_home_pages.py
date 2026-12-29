@@ -40,9 +40,9 @@ class TestCareerCards(unittest.TestCase):
 
     def test_every_figure_is_in_the_resume(self) -> None:
         source = json.dumps(self.resume, ensure_ascii=False)
-        # "2 agents" counts the two agents by name; every other figure is quoted.
+        # "2 agentic applications" counts the two by name; every other figure is quoted.
         copy = re.sub(r'(year|starts|label|role): (\[[^\]]*\]|"[^"]*")', "", self.steps)
-        copy = copy.replace("2 agents", "")
+        copy = copy.replace("2 agentic applications", "")
         for figure in re.findall(r"\$?\d[\d,]*[MB]?", copy):
             with self.subTest(figure=figure):
                 self.assertRegex(source, rf"(?<![\d,]){re.escape(figure)}(?![\d,]*\d)")

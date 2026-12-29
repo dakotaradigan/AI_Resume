@@ -1,9 +1,9 @@
-// Work: the steps of the benchmark agent, "Read more", and the project cards.
+// Work: the steps of the benchmark research application, "Read more", and the project cards.
 import { byId, calm, clamp } from "./util.js";
 
 const steps = [...byId("agent-steps").children];
 
-/** Mark one step of the agent and say what happens in it. */
+/** Mark one step of the application and say what happens in it. */
 export function showAgentStep(index) {
   steps.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
   byId("agent-step-text").textContent = steps[index].dataset.step;

@@ -92,7 +92,7 @@ STARTER_QUESTIONS = frozenset({
     "tell me about dakota's ai projects?",
     "what can dakota do for my company?",
     "how was this site built?",
-    "how does dakota's benchmark research agent help with client onboarding?",
+    "how does dakota's benchmark research application help with client onboarding?",
     "how can i reach dakota?",
 })
 

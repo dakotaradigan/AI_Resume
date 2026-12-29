@@ -730,9 +730,9 @@
     "links": {
      "Product AI roadmap": 3,
      "Daily work with FDEs and sales": 2,
-     "Benchmark research agent": 2,
-     "RFP and DDQ agent": 2,
-     "Evals for both agents": 2,
+     "Benchmark research application": 2,
+     "RFP and DDQ application": 2,
+     "Evals for both applications": 2,
      "AI Champion task force": 2,
      "OfferBirds": 2,
      "AI Product Management": 2
@@ -752,9 +752,9 @@
      "Product AI roadmap": 3,
      "Governance and controls": 3,
      "Daily work with FDEs and sales": 2,
-     "Benchmark research agent": 2,
-     "RFP and DDQ agent": 2,
-     "Evals for both agents": 2,
+     "Benchmark research application": 2,
+     "RFP and DDQ application": 2,
+     "Evals for both applications": 2,
      "Institutional integration": 2,
      "Mutual fund workflows": 2,
      "AI Champion task force": 2,
@@ -775,9 +775,9 @@
      0
     ],
     "links": {
-     "Benchmark research agent": 2,
-     "RFP and DDQ agent": 2,
-     "Evals for both agents": 2,
+     "Benchmark research application": 2,
+     "RFP and DDQ application": 2,
+     "Evals for both applications": 2,
      "OfferBirds": 2,
      "Resume Assistant": 2
     }
@@ -793,9 +793,9 @@
      1
     ],
     "links": {
-     "Benchmark research agent": 3,
-     "RFP and DDQ agent": 2,
-     "Evals for both agents": 2,
+     "Benchmark research application": 3,
+     "RFP and DDQ application": 2,
+     "Evals for both applications": 2,
      "OfferBirds": 3,
      "Resume Assistant": 3
     }
@@ -833,9 +833,9 @@
      "Product AI roadmap": 3,
      "Governance and controls": 3,
      "Daily work with FDEs and sales": 3,
-     "Benchmark research agent": 3,
-     "RFP and DDQ agent": 3,
-     "Evals for both agents": 2,
+     "Benchmark research application": 3,
+     "RFP and DDQ application": 3,
+     "Evals for both applications": 2,
      "Institutional integration": 3,
      "0 to 1 investment solution": 3,
      "Mutual fund workflows": 3,
@@ -864,7 +864,7 @@
     ],
     "links": {
      "Governance and controls": 3,
-     "Benchmark research agent": 3
+     "Benchmark research application": 3
     }
    },
    {
@@ -895,7 +895,7 @@
     "links": {
      "Governance and controls": 3,
      "Daily work with FDEs and sales": 2,
-     "Benchmark research agent": 2,
+     "Benchmark research application": 2,
      "Institutional integration": 3,
      "0 to 1 investment solution": 2,
      "Mutual fund workflows": 3,
@@ -918,8 +918,8 @@
      2
     ],
     "links": {
-     "Benchmark research agent": 2,
-     "RFP and DDQ agent": 2,
+     "Benchmark research application": 2,
+     "RFP and DDQ application": 2,
      "OfferBirds": 3,
      "Resume Assistant": 3
     }
@@ -949,8 +949,8 @@
      0
     ],
     "links": {
-     "Benchmark research agent": 2,
-     "RFP and DDQ agent": 2,
+     "Benchmark research application": 2,
+     "RFP and DDQ application": 2,
      "Institutional integration": 3,
      "0 to 1 investment solution": 2,
      "Mutual fund workflows": 3,

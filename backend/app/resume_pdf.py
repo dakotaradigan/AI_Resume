@@ -125,7 +125,7 @@ def render_resume_pdf() -> bytes:
                 role_style,
             )
         )
-        for achievement in (job.get("achievements") or [])[:5]:
+        for achievement in job.get("achievements") or []:
             story.append(Paragraph(esc(achievement), bullet_style, bulletText="•"))
 
     section("Current Projects")

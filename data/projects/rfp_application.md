@@ -1,6 +1,6 @@
-# Agentic RFP and DDQ System
+# Agentic RFP and DDQ Application
 ## Overview & Status
-The agentic RFP and DDQ system (internal name: RFP Agentic System) is complex, custom RFP and DDQ tooling Dakota built in his Applied AI Strategy role at Parametric (Morgan Stanley Investment Management): a full-scale solution for the firm's RFP team. The RFP team was the first business team he worked with in this role. He learned their pain points, did some of the RFP work himself to learn fast, then built and iterated. It completes RFPs (requests for proposal) and DDQs (due diligence questionnaires) for existing and prospective clients, and is now live in production. It is an agentic system, not a chatbot: instead of one large prompt, an orchestrator coordinates tools, memory, reusable skills, and a context layer, with separate steps for the opportunity context, approved content, quality checks, and SME review. It sits alongside his agentic benchmark research system, which is also in production.
+The agentic RFP and DDQ application (internal name: RFP Agentic System) is complex, custom RFP and DDQ tooling Dakota built in his Applied AI Strategy role at Parametric (Morgan Stanley Investment Management): a full-scale solution for the firm's RFP team. The RFP team was the first business team he worked with in this role. He learned their pain points, did some of the RFP work himself to learn fast, then built and iterated. It completes RFPs (requests for proposal) and DDQs (due diligence questionnaires) for existing and prospective clients, and is now live in production. It is an agentic application, not a chatbot: instead of one large prompt, an orchestrator coordinates tools, memory, reusable skills, and a context layer, with separate steps for the opportunity context, approved content, quality checks, and SME review. It sits alongside his agentic benchmark research application, which is also in production.
 
 ## How the Orchestrator Works
 The orchestrator treats each RFP or DDQ as a set of coordinated parts rather than a single generation step:
@@ -25,7 +25,7 @@ Evals are central to how Dakota builds. He refined prompts and workflow behavior
 - Consistency
 - Remaining review needs: what still requires an SME
 
-Dakota leads evaluation-driven development for both agentic systems. The evals run continuously alongside each app (on the production traffic of both the RFP system and the benchmark research system) and combine two kinds of grading:
+Dakota leads evaluation-driven development for both agentic applications. The evals run continuously alongside each one (on the production traffic of both the RFP application and the benchmark research application) and combine two kinds of grading:
 - **Human grading**: people grade responses directly
 - **Calibrated LLM-as-judge**: an LLM judge whose verdicts are checked against the human grades, so its scores can be trusted at scale
 
