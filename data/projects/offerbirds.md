@@ -12,7 +12,7 @@ When asked "what is OfferBirds," lead with this vision, then the mechanics.
 
 OfferBirds is a side project Dakota builds in his free time. It is not an employer: his employer is Parametric (Morgan Stanley Investment Management).
 
-It is **live in production** at https://offerbirds.com, running on Railway with Postgres and Redis, in **prelaunch mode**: the landing page is public, sign-up is limited to an early-access list, and it does not charge money yet. Describe it as "live in prelaunch," never as a public launch, and never claim user numbers. It is feature-complete for a closed beta and finishing a Production Readiness v1 milestone before public signup opens.
+It is **live in production** at https://offerbirds.com, in **prelaunch mode**: the landing page is public, sign-up is limited to an early-access list, and it does not charge money yet. Describe it as "live in prelaunch," never as a public launch, and never claim user numbers. It is feature-complete for a closed beta and finishing a Production Readiness v1 milestone before public signup opens.
 
 ## How It Works
 
@@ -24,36 +24,21 @@ A recruiter opening someone's OfferBirds link can chat with an AI grounded in th
 
 - **Onboarding**: sign in with a magic link or Google, upload a resume (PDF, Word, or pasted text), review and edit the AI-extracted profile, pick a handle, and publish an agent at {handle}.offerbirds.com
 - **The agent page**: chat grounded in the person's background, job description fit analysis, an access-code-gated PDF resume, llms.txt, and eight page themes
-- **Recruiter-side agents**: each agent has its own MCP server (get_resume, ask, analyze_fit), so a recruiter can load several candidates' agents into one AI chat and compare them
+- **Recruiter-side agents**: each agent can be reached over MCP, so a recruiter can load several candidates' agents into one AI chat and compare them
 - **Owner dashboard**: visitor analytics and usage, a private "Test your bird" chat to check answers against the draft profile before publishing, profile photo, and settings for personality, look, and privacy
-- **Publishing model**: each publish is an immutable snapshot with its own staged search index, so a half-finished edit never reaches visitors
+- **Publishing**: a half-finished edit never reaches visitors; the page changes only when the owner publishes
 
-## Architecture
+## What Dakota Puts First
 
-- **Multi-tenant RAG**: one deployment and one Qdrant collection serve every user ("tenant"), with tenant filtering enforced inside the retrieval layer on every operation. A cross-tenant leak test suite proves one tenant's data never reaches another's answers. Retrieval is hybrid: vector search fused with BM25 keyword search.
-- **Data**: PostgreSQL with Alembic migrations (run automatically before each deploy), Redis for tenant-scoped sessions, quotas, budgets, and token metering
-- **Synthetic data only in the repo**: real resume data never lands in the codebase
+- **Privacy**: each person's data stays separate, automated tests check that on every change, and deleting an account removes the person's profile and conversations
+- **Cost**: Dakota treats AI cost as a product requirement, with limits on what any one page can spend
+- **Readiness**: before public signup opens, Dakota is running a full program across security, privacy, monitoring and load testing, with 500+ automated tests and accessibility checks
+- **Answer quality**: an eval set for chat and job-fit answers. The first recordings are still pending, so there are no eval results to report yet.
 
-## Cost Controls
+## How It Is Built
 
-Dakota treats AI cost as a product requirement, not an afterthought:
-- Plan-aware model routing: free plans can never reach the most expensive model
-- Prompt caching on every model call site: about 90% fewer repeated input tokens, cutting a chat turn's cost by about 55-60%
-- Per-call token budgets, input-size caps, metered quotas, and an AI policy module with a concurrency ceiling, a circuit breaker, and spend estimates
-
-## Production Readiness
-
-Before opening public signup, Dakota is running a full production-readiness program:
-- Security: a written threat model, CSP hardening, CSRF origin checks, and pip-audit, bandit, gitleaks, and Trivy scans in CI
-- Privacy: a data-retention program with scheduled jobs, plus account deletion that removes a tenant across Postgres, Qdrant, Redis, and caches, with a verification sweep
-- Operations: 14 incident runbooks, metrics and alert thresholds, load testing, failure-injection testing, a log-redaction audit, and an uptime probe
-- Quality: 500+ automated tests, browser tests at phone width with accessibility checks, and a prompt-injection test suite
-- Evals: a golden-set eval harness that records and replays model calls (25 synthetic resumes, 40 chat cases, 20 job-fit cases) with blocking thresholds in CI. The first recordings are still pending, so there are no eval results to report yet.
+How OfferBirds is built is not public: the architecture, vendors, models, prompts, and cost figures. When asked, say that Dakota keeps those private and is glad to talk about the work in person. Do not guess, and do not assume it is built like this resume site.
 
 ## Why It Matters
 
-OfferBirds shows Dakota doing end-to-end product work in his spare time: taking a proven single-user concept, re-architecting it for multi-tenancy, shipping it to production, and treating security, privacy, and cost controls as first-class product requirements. It is product strategy, system design, and hands-on AI engineering in one project.
-
-## Tech Stack
-
-Python, FastAPI, PostgreSQL, Alembic, Redis, Qdrant vector search, hybrid retrieval (vector + BM25), Anthropic Claude models with plan-aware routing and prompt caching, per-tenant MCP servers, Docker, Railway, and GitHub Actions CI.
+OfferBirds shows Dakota doing end-to-end product work in his spare time: taking a proven single-person concept, rebuilding it as a product anyone can use, shipping it to production, and treating security, privacy, and cost controls as first-class product requirements. It is product strategy, system design, and hands-on AI engineering in one project.
