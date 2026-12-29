@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import httpx
 from app.fit_graph import (
+    EARLIER_NAMES,
     LINES_PER_REQUEST,
     LINK_LEVELS,
     WORK_LABELS,
@@ -92,7 +93,7 @@ class TestResumeGraph(unittest.TestCase):
         self.assertEqual(places[0]["under"], "Morgan Stanley Investment Management")
 
     def test_jev_reads_the_employer_and_dates_of_each_piece(self) -> None:
-        evals = next(work for work in WORKS if work["name"] == "Evals for both agents")
+        evals = next(work for work in WORKS if work["name"] == "Evals for both applications")
         self.assertIn("Parametric (Morgan Stanley Investment Management)", evals["judge"])
         self.assertIn("present", evals["judge"])
         self.assertEqual(evals["place"], 0)
@@ -239,14 +240,26 @@ class TestBuildFitGraph(unittest.TestCase):
             self.assertLess(time.perf_counter() - start, 0.1)
 
     def test_the_page_draws_todays_resume(self) -> None:
-        record = graph_record("Lead PM", ["Evals"], {0: {"Evals for both agents": 3, "Since removed": 3}}, {
+        record = graph_record("Lead PM", ["Evals"], {0: {"Evals for both applications": 3, "Since removed": 3}}, {
             "requirements": [{"text": "Evals", "level": 3, "expected": 2.9, "sources": []}],
         })
         view = graph_view(record, REAL_RESUME)
-        at = [work["name"] for work in view["works"]].index("Evals for both agents")
+        at = [work["name"] for work in view["works"]].index("Evals for both applications")
         self.assertEqual(view["needs"][0]["evidence"][at], 3)
         self.assertEqual(sum(view["needs"][0]["evidence"]), 3)
         self.assertNotIn("judge", view["works"][0])
+
+    def test_a_link_saved_before_a_rename_still_draws(self) -> None:
+        names = [work["name"] for work in WORKS]
+        for old, new in EARLIER_NAMES.items():
+            with self.subTest(old=old):
+                self.assertNotIn(old, names)
+                record = graph_record("Lead PM", ["Evals"], {0: {old: 3}}, {
+                    "requirements": [{"text": "Evals", "level": 3, "expected": 2.9, "sources": []}],
+                })
+                evidence = graph_view(record, REAL_RESUME)["needs"][0]["evidence"]
+                self.assertEqual(evidence[names.index(new)], 3)
+                self.assertEqual(sum(evidence), 3)
 
 
 class TestSavedGraphs(unittest.TestCase):

@@ -63,9 +63,11 @@ WORK_LABELS: tuple[WorkLabel, ...] = (
     WorkLabel("Own the Product AI roadmap", "Product AI roadmap", PRODUCT),
     WorkLabel("present ideas, tools", "Governance and controls", LEADERSHIP),
     WorkLabel("alongside forward-deployed engineers", "Daily work with FDEs and sales", LEADERSHIP),
-    WorkLabel("agentic benchmark research system", "Benchmark research agent", AI),
-    WorkLabel("completes RFPs", "RFP and DDQ agent", AI),
-    WorkLabel("evaluation-driven development", "Evals for both agents", AI),
+    WorkLabel("technical discovery and demos", "Discovery, demos and workshops", PRODUCT),
+    WorkLabel("integrate with enterprise systems", "Enterprise system integration", DATA),
+    WorkLabel("agentic benchmark research application", "Benchmark research application", AI),
+    WorkLabel("completes RFPs", "RFP and DDQ application", AI),
+    WorkLabel("evaluation-driven development", "Evals for both applications", AI),
     WorkLabel("investment integration with a major", "Institutional integration", LEADERSHIP),
     WorkLabel("investment solution from 0 to 1", "0 to 1 investment solution", PRODUCT),
     WorkLabel("mutual fund trading workflows", "Mutual fund workflows", PRODUCT),
@@ -97,6 +99,15 @@ WORK_LABELS: tuple[WorkLabel, ...] = (
     WorkLabel("Introduction to Model Context Protocol", "MCP course", AI),
 )
 
+# A saved graph finds its work by name, so a label renamed here would lose
+# its lines on every link already sent out. Old name to today's name. Renamed
+# on 2026-12-29; an entry can go once GRAPH_TTL_DAYS have passed.
+EARLIER_NAMES = {
+    "Benchmark research agent": "Benchmark research application",
+    "RFP and DDQ agent": "RFP and DDQ application",
+    "Evals for both agents": "Evals for both applications",
+}
+
 # fit_map.EVIDENCE_LEVELS in order and label, in a few words each: one request
 # asks this some 250 times, and every word is sent each time.
 LINK_LEVELS = (
@@ -107,7 +118,7 @@ LINK_LEVELS = (
 )
 LINK_MIN_LEVEL = 2
 # Jev reads at most 64k tokens per request (docs.typesafe.ai/models), and one
-# question measured about 160. Seven lines by 35 pieces of work take about 40k.
+# question measured about 160. Seven lines by 37 pieces of work take about 41k.
 LINES_PER_REQUEST = 7
 SHAREABLE_MIN_PROBABILITY = 0.5
 TIMEOUT_SECONDS = 8.0
@@ -362,9 +373,15 @@ def graph_record(
 
 def graph_view(record: dict[str, Any], resume: dict) -> dict[str, Any]:
     """A saved graph joined with the resume as it is now, for the page. A link
-    to work that has since been renamed or removed is left out."""
+    to work that has since been removed is left out; one to work that was
+    renamed is kept while EARLIER_NAMES lists its old name."""
     graph = resume_graph(resume)
     works = [{key: value for key, value in work.items() if key != "judge"} for work in graph["works"]]
+
+    def evidence(links: dict[str, int]) -> list[int]:
+        today = {EARLIER_NAMES.get(name, name): level for name, level in links.items()}
+        return [today.get(work["name"], 0) for work in works]
+
     return {
         **record,
         "areas": list(AREAS),
@@ -374,7 +391,7 @@ def graph_view(record: dict[str, Any], resume: dict) -> dict[str, Any]:
         "needs": [
             {
                 **{key: value for key, value in need.items() if key != "links"},
-                "evidence": [need["links"].get(work["name"], 0) for work in works],
+                "evidence": evidence(need["links"]),
             }
             for need in record["needs"]
         ],

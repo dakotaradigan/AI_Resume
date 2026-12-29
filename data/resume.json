@@ -14,7 +14,7 @@
 
   "about": {
     "working_style": [
-      "Build-first: would rather build something real than write a long document — show, don't tell. Both his benchmark research agent and this resume assistant started as home projects and became production systems.",
+      "Build-first: would rather build something real than write a long document — show, don't tell. Both his agentic benchmark research application and this resume assistant started as home projects and became production systems.",
       "A bridge between worlds: enjoys translating between technical and business people — engineering, operations, sales, and clients — and being the one who keeps them aligned.",
       "Bias for action: ship, learn, iterate rather than wait for perfect information.",
       "Deep-dive learner: when a topic matters, goes deep — courses, certifications, and side projects until it actually makes sense."
@@ -44,9 +44,11 @@
       "achievements": [
         "Own the Product AI roadmap: present ideas, tools, and applications to governance committees, work them through controls with compliance, risk, and engineering, and advise senior leaders and departments on AI.",
         "Work daily alongside forward-deployed engineers (FDEs) and the sales and distribution teams to understand client needs: learn the work hands-on with each business team and its SMEs (the RFP team first, now reporting and other product teams), then turn operational problems and institutional knowledge into reusable skills and agentic applications.",
-        "Built and deployed an agentic benchmark research system that met a latent demand and filled a gap in the first step of client onboarding, finding the right exposure: it has its own tools and plans its calls across a vector database, business rules, and internal data, with S3 storage and a DynamoDB conversation store; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
-        "Built an agentic system, now in production, that completes RFPs and due diligence questionnaires for existing and prospective clients: an orchestrator coordinates tools, memory, reusable skills, and a context layer, with retrieval over approved content, quality checks, and SME review.",
-        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside both agentic systems, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows."
+        "Lead technical discovery and demos with internal teams and external clients, and run client workshops.",
+        "Design solutions that integrate with enterprise systems.",
+        "Built and deployed an agentic benchmark research application that met a latent demand and filled a gap in the first step of client onboarding, finding the right exposure: it has its own tools and plans its calls across a vector database, business rules, and internal data, with S3 storage and a DynamoDB conversation store; supported Morgan Stanley risk and AI Governance Committee (AIGC) review.",
+        "Built an agentic application, now in production, that completes RFPs and due diligence questionnaires for existing and prospective clients: an orchestrator coordinates tools, memory, reusable skills, and a context layer, with retrieval over approved content, quality checks, and SME review.",
+        "Lead evaluation-driven development: human-graded, calibrated LLM-as-judge evals run alongside both agentic applications, tracking precision, recall, F1, pass@k, pass^k to find failure modes and refine prompts and workflows."
       ],
       "technologies": ["AI Roadmap Ownership", "Governance and Risk Partnership", "FDE and Sales Partnership", "Python", "RAG", "GenAI", "AI Evals", "Applied AI Strategy", "Product Strategy", "Cross-functional Leadership"]
     },
