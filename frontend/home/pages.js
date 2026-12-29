@@ -7,6 +7,7 @@ const views = new Map(
   [...document.querySelectorAll(".view")].map((view) => [view.dataset.view, view])
 );
 const tabs = document.querySelectorAll(".tabs a");
+const tabMark = window.siteMotion.glideMark(document.querySelector(".tabs"), '[aria-current="page"]', "line");
 const homeTitle = document.title;
 
 // Addresses that are not a page of their own: a place on a page, and the
@@ -41,6 +42,7 @@ function render(name, { place = "", top = 0, focus = true }) {
     if (tab.hash === `#${name}`) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   });
+  tabMark.move();
   const heading = views.get(name).querySelector("h1");
   document.title = name === "home" ? homeTitle : `${heading.textContent} | Dakota Radigan`;
   scrollPage(top, { smooth: false });

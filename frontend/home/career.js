@@ -56,6 +56,7 @@ const card = byId("career-card");
 const isStacked = window.matchMedia("(max-width: 900px)"); // the card is under the wheel
 
 let selected = 0;
+let yearMark = null;
 let turned = 0; // where the wheel stands now, on its way to `selected`
 let drawnAt = NaN;
 let isPinned = false;
@@ -101,6 +102,7 @@ function select(index) {
   byId("years").querySelectorAll("button").forEach((button, i) => {
     button.setAttribute("aria-current", String(i === index));
   });
+  yearMark.move();
   byId("career-newer").disabled = index === 0;
   byId("career-older").disabled = index === LAST;
 }
@@ -127,6 +129,7 @@ function buildWheel() {
     button.addEventListener("click", () => goToStep(index));
     return button;
   }));
+  yearMark = window.siteMotion.glideMark(byId("years"), '[aria-current="true"]', "line");
   // Two blank cards at each end, so the wheel never shows a gap.
   for (let index = -2; index <= LAST + 2; index++) {
     const step = STEPS[index];
