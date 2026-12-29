@@ -729,7 +729,7 @@ html[data-3d] .headline b { animation: none; }
   .columns { grid-template-columns: minmax(0, 1fr); gap: calc(60 * var(--u)); margin-top: calc(64 * var(--u)); }
   .columns--top { gap: calc(30 * var(--u)); margin-top: calc(6 * var(--u)); }
 
-  /* The portrait stands for the brand, so the five tabs fit beside it. */
+  /* The portrait stands for the brand, so the six tabs fit beside it. */
   html:not([data-view="home"]) .brand-name { display: none; }
   .brand-name small span { display: block; }
   .header-resume-place { display: none; }
