@@ -45,8 +45,6 @@ class SessionStore:
 
     Wraps session messages, metadata, and rate limits with asyncio.Lock()
     to prevent race conditions when multiple coroutines access the same session.
-
-    Migration path: Replace internal dicts with Redis when scaling to multiple workers.
     """
 
     def __init__(self, redis_client=None, session_ttl: int = 3600):

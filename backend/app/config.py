@@ -43,7 +43,7 @@ class Settings:
     typesafe_base_url: str = "https://api.typesafe.ai"
 
     # Scalability settings (configurable via environment variables)
-    rate_limit_requests_per_minute: int = 30  # Max requests per session per minute
+    rate_limit_requests_per_minute: int = 30  # Max chat and fit requests per client IP per minute
     session_max_age_seconds: int = 3600  # 1 hour - sessions older than this are cleaned up
     api_timeout_seconds: float = 30.0  # Anthropic API timeout in seconds
     max_user_message_chars: int = 2000  # Prevent token exhaustion / abuse
@@ -127,7 +127,7 @@ class Settings:
     mcp_caller_hash_secret: str = ""  # HMAC key for the caller's IP; rotate monthly
     mcp_owner_token: str = ""  # X-Auth-Token value that marks the owner's own calls
 
-    # RAG settings (Phase 3)
+    # RAG settings
     openai_api_key: str = ""  # For embeddings
     qdrant_url: str | None = None  # Required when USE_RAG=true
     qdrant_api_key: str = ""  # Qdrant Cloud API key (optional, depending on cluster)

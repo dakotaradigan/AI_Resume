@@ -4,20 +4,10 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
-from pathlib import Path
 
 from app.config import get_settings
 from app.constants import SITE_URL
 from app.private_config import JD_MATCH_PROMPT_ENV, SYSTEM_PROMPT_ENV, load_prompt
-
-
-def _read_text(path: Path) -> str:
-    try:
-        return path.read_text(encoding="utf-8")
-    except FileNotFoundError as exc:
-        raise RuntimeError(f"File not found: {path}") from exc
-    except OSError as exc:
-        raise RuntimeError(f"Unable to read file: {path}") from exc
 
 
 def _format_resume_context(data: dict) -> str:
