@@ -31,7 +31,6 @@ from rag.keyword_index import (
     KeywordIndexState,
     bm25_rank,
     build_keyword_index,
-    tokenize,
 )
 
 logger = logging.getLogger(__name__)
@@ -262,10 +261,6 @@ class RAGPipeline:
             self._generation_version += 1
             self._corpus_current = True
         logger.info(f"Indexed {len(points)} chunks into Qdrant")
-
-    @staticmethod
-    def _tokenize(text: str) -> list[str]:
-        return tokenize(text)
 
     @property
     def keyword_documents_count(self) -> int:

@@ -31,6 +31,7 @@ from rag import (
     chunk_project_docs,
     initialize_rag_pipeline,
 )
+from rag.keyword_index import tokenize
 from rag.pipeline import QUERY_EMBED_TIMEOUT_SECONDS, QUERY_EMBED_WARM_SECONDS
 
 from evals.scripts.run_retrieval_eval import (
@@ -124,7 +125,7 @@ This results section is also intentionally longer than three hundred characters.
 class TestHybridRetrieval(unittest.TestCase):
     def test_tokenizer_keeps_internal_periods_but_drops_punctuation(self) -> None:
         self.assertEqual(
-            RAGPipeline._tokenize("Qdrant. Node.js, C++ and C#."),
+            tokenize("Qdrant. Node.js, C++ and C#."),
             ["qdrant", "node.js", "c++", "and", "c#"],
         )
 

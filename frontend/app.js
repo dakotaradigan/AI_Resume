@@ -1280,7 +1280,7 @@ function reportStop({ kind, answerDiv, received, finished, startedAt }) {
  * queue (real data, gated presentation). The queue flushes the moment the
  * first answer token arrives; the answer is never delayed.
  */
-function createStatusSteps(container, orbState = "working") {
+function createStatusSteps(container, orbState) {
   container.replaceChildren();
   container.classList.add("has-steps");
   // One live status row — active orb + a single line that updates in
@@ -1288,7 +1288,7 @@ function createStatusSteps(container, orbState = "working") {
   // collapse; motion means "working right now".
   const live = document.createElement("div");
   live.className = "status-live";
-  const orb = window.createThinkingOrb?.(orbState, 20) ?? null;
+  const orb = window.createThinkingOrb?.(orbState) ?? null;
   if (orb) {
     orb.classList.add("thinking-orb");
     live.appendChild(orb);
@@ -1311,10 +1311,9 @@ function createStatusSteps(container, orbState = "working") {
   let timer = null;
   let flushed = false;
 
-  function renderStep({ text, items, announce }) {
+  function renderStep(text) {
     if (!stepsWrap.isConnected) return;
-    // Single live line: each stage replaces the previous one. Item lists
-    // are not shown live — they surface in the post-answer disclosure.
+    // Single live line: each stage replaces the previous one.
     stepEls.forEach((el) => el.remove());
     stepEls.length = 0;
     const step = document.createElement("div");
@@ -1327,7 +1326,7 @@ function createStatusSteps(container, orbState = "working") {
     stepsWrap.appendChild(step);
     requestAnimationFrame(() => step.classList.add("is-visible"));
     // Screen readers: announce stage completions only, never per-token.
-    if (announce && announcer) announcer.textContent = announce;
+    if (announcer) announcer.textContent = text;
     stepEls.push(step);
     lastRenderAt = Date.now();
   }
@@ -1340,16 +1339,15 @@ function createStatusSteps(container, orbState = "working") {
         : Math.max(0, MIN_STEP_INTERVAL_MS - (Date.now() - lastRenderAt));
     timer = setTimeout(() => {
       timer = null;
-      const next = queue.shift();
-      if (next) renderStep(next);
+      if (queue.length) renderStep(queue.shift());
       pump();
     }, wait);
   }
 
   return {
-    addStep(text, { items = null, announce = null } = {}) {
-      history.push({ text, items });
-      queue.push({ text, items, announce: announce ?? text });
+    addStep(text) {
+      history.push(text);
+      queue.push(text);
       pump();
     },
     /** First delta arrived: render all remaining queued steps in one frame. */
@@ -1383,10 +1381,10 @@ function createStatusSteps(container, orbState = "working") {
       details.appendChild(summary);
       const body = document.createElement("div");
       body.className = "status-details-body";
-      history.forEach((entry) => {
+      history.forEach((text) => {
         const line = document.createElement("div");
         line.className = "status-history-line";
-        line.textContent = entry.text;
+        line.textContent = text;
         body.appendChild(line);
       });
       if (sourceItems && sourceItems.length) {
@@ -1547,11 +1545,8 @@ async function sendMessage(message) {
             steps?.addStep("Stopped by the safety check");
           } else if (data.stage === "rag_search" && data.state === "done") {
             if (data.used_rag && data.sources?.length) {
-              const items = sourceItemsFrom(data.sources);
-              steps?.addStep(
-                `Found ${items.length} relevant section${items.length > 1 ? "s" : ""}`,
-                { items }
-              );
+              const count = sourceItemsFrom(data.sources).length;
+              steps?.addStep(`Found ${count} relevant section${count > 1 ? "s" : ""}`);
             } else {
               steps?.addStep("Using full resume context");
             }
