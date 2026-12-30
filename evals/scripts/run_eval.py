@@ -23,7 +23,7 @@ import requests
 BASE_URL = "https://www.dakotaradigan.io"
 CHAT_ENDPOINT = f"{BASE_URL}/api/chat"
 
-# Rate limit: 20 req/min on production. Stay under with 4s between requests.
+# The site allows 30 requests a minute per address by default. 4s apart stays under it.
 DELAY_BETWEEN_REQUESTS = 4.0
 
 SCRIPT_DIR = Path(__file__).parent
@@ -43,7 +43,7 @@ def run_eval(dataset_path: Path, output_path: Path) -> None:
     results = []
     for i, case in enumerate(test_cases):
         query = case["query"]
-        # Fresh session per query to avoid chat limit
+        # Fresh session per query, so no case sees another one's history
         session_id = str(uuid.uuid4())
 
         print(f"[{i+1}/{len(test_cases)}] {case['category']:12s} | {query[:60]}...")

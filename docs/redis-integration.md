@@ -65,6 +65,7 @@ What each feature maps to in Redis:
 | Chat history | `LIST` (`RPUSH`/`LRANGE`) per session, `EXPIRE` for TTL | Ordered append-only turns |
 | Conversation metadata (created, last access, fit analysis done) | `HASH` per conversation | Multiple small fields updated together |
 | Rate limits | `INCR` on a time-bucketed key + `EXPIRE` | Fixed-window counter in two commands |
+| Saved fit graphs | JSON string (`SET` with an expiry) per graph id | One value, read whole, gone after 30 days |
 | Analytics logs (chats, feedback) | `ZSET` scored by time (`analytics/analytics.py`) | Pruning by age is one atomic command, and adding a line twice keeps it once |
 | Daily budget and per-address daily limits | Lua script: GET → compare → `INCR` | Check-and-increment must be one atomic step |
 

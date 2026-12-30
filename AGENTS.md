@@ -49,6 +49,7 @@ Frontend:
 - `frontend/app.js`: chat UX, resume rendering, feedback UI, markdown rendering, job-description upload (PDF/TXT read in the browser), requirement map and heat-map dialog.
 - `frontend/motion.js`, `motion.css`: the motion that goes with the pages: the mark that glides to the current tab, year or step, the progress bar and placeholders of a fit analysis, and the agent sheet growing out of its button. `app.js` and `home/` call it as `window.siteMotion`, so it loads before them. With reduced motion each change just happens.
 - `frontend/still-log.js`: the chat log holds still while an answer is written (`window.stillLog`, loaded before `app.js`). A new question goes to the top once and its answer fills the room under it; a longer one goes on under the edge, with a button. Don't make the log scroll after the text: an iPhone puts such a log back to its top.
+- `frontend/thinking-orb.js`, `vendor/thinking-orbs.js`: the small moving orb beside the status line while an answer is on its way (vendored engine, MIT, and our plain-JS wrapper).
 - `frontend/vendor/pdfjs/`: vendored pdf.js (Apache-2.0), loaded on demand to read an uploaded job-description PDF in the browser. The file is never uploaded; only its text goes to `/api/jd-match`. Vendored because the CSP allows scripts from `'self'` only.
 - `frontend/styles.css`: visual system (tokens, type, header, buttons) and the layers over a page: chat, fit map, resume drawer, dialogs.
 - Sizes in `styles.css`, `home/home.css` and `how-it-works.css` are multiples of `--u`, written `calc(N * var(--u))`. `--u` is 1px up to a 1440 by 720 window and grows on a larger one (to 1.5px at most), so a big screen shows the laptop layout larger. Write new sizes the same way. Hairlines under 2px, and sizes inside an SVG drawing, stay in px.
@@ -150,6 +151,7 @@ Optional infrastructure and controls:
 - `TRUST_PROXY_HEADERS` / `ALLOW_UNTRUSTED_CLIENT_IPS` (a production box refuses to boot with proxy headers untrusted unless the override says it has no proxy in front; Railway only switches traffic to a deployment that answers `/health`, per `railway.json`)
 - `CLIENT_IP_HEADER` (the header the proxy sets to the visitor's address; default `x-real-ip` on Railway, elsewhere `x-forwarded-for`, read at its right-most entry, and any other name such as `x-real-ip` is read as one address. Every per-IP limit keys on it, so measure with `GET /admin/client-ip` before changing it)
 - `RATE_LIMIT_REQUESTS_PER_MINUTE`
+- `DAILY_CONVERSATION_LIMIT` (site-wide cap on model calls per day, default 1000)
 - `SESSION_MAX_AGE_SECONDS`
 - `API_TIMEOUT_SECONDS`
 - `MAX_USER_MESSAGE_CHARS`
@@ -211,7 +213,7 @@ Simple wins over complex:
 Code quality:
 - Use clear names and specific error messages.
 - Add comments only to explain non-obvious reasons, not obvious behavior.
-- Keep frontend dependency-free unless there is a strong reason to change that. Two exceptions, both vendored and loaded only when needed: pdf.js and three.js.
+- Keep frontend dependency-free unless there is a strong reason to change that. Three exceptions, all vendored: pdf.js and three.js, loaded only when needed, and the small thinking-orbs engine.
 - Use type hints in Python where they improve clarity.
 - Keep changes reviewable and closely scoped.
 
@@ -278,7 +280,7 @@ Production-deployed portfolio app with:
 - Configurable Anthropic chat model.
 - Optional Qdrant/OpenAI RAG pipeline with static-context fallback.
 - Session handling, message compaction, rate limiting, daily limits, and analytics export.
-- Evals framework with judge prompts and historical result artifacts.
+- Evals: a promptfoo suite that runs weekly on GitHub, judge prompts, and code checks on every live web reply.
 - Uptime probe (`.github/workflows/uptime.yml`): scheduled every 30 minutes,
   but GitHub starts it only every few hours. It checks
   `/health`, the home page, and that HSTS is present (production-mode drift),
