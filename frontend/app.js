@@ -16,6 +16,8 @@ const jdFileStatus = document.getElementById("jd-file-status");
 const chatInputLabel = document.getElementById("chat-input-label");
 const suggestionsEl = document.getElementById("suggestions");
 const chatPanel = document.getElementById("chat-panel");
+// The log holds still while an answer is written (still-log.js).
+const still = window.stillLog(chatLog, document.getElementById("chat-log-edge"));
 
 const resumePaper = document.getElementById("resume-paper");
 const resumeDrawer = document.getElementById("resume-drawer");
@@ -235,114 +237,8 @@ function addMessage(text, role) {
 
   div.append(body);
   chatLog.appendChild(div);
-  requestScrollToBottom();
+  still.showNewest();
   return div;
-}
-
-// --- Chat autoscroll (robust, low-tech-debt) ---
-// We only stick to bottom when the user is already near the bottom.
-let autoScrollEnabled = true;
-let scrollGlideFrame = 0;
-let programmaticScrollTop = -1; // where the glide last put the log
-
-/** Where the log rests while it follows an answer: at its end, or, while
- * placeholders still stand below the words, where the words have reached. */
-function chatLogRest() {
-  const end = chatLog.scrollHeight - chatLog.clientHeight;
-  const holder = chatLog.querySelector(".sk-answer:not(.is-leaving)");
-  if (!holder) return end;
-  const top = chatLog.getBoundingClientRect().top - chatLog.scrollTop;
-  const turn = holder.closest(".msg").getBoundingClientRect().top - top - 22;
-  const words = holder.previousElementSibling;
-  if (!words) return Math.min(end, turn);
-  return Math.min(end, Math.max(turn, words.getBoundingClientRect().bottom - top + 28 - chatLog.clientHeight));
-}
-
-function isChatNearBottom(thresholdPx = 80) {
-  if (!chatLog) return true;
-  return Math.abs(chatLogRest() - chatLog.scrollTop) < thresholdPx || chatLogRest() < chatLog.scrollTop;
-}
-
-// Follow new text with a short eased glide instead of snapping a whole line
-// at a time, so the log drifts down smoothly as the answer grows.
-function requestScrollToBottom() {
-  if (!chatLog || !autoScrollEnabled || scrollGlideFrame) return;
-  const instant = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  let last = 0;
-  const step = (now) => {
-    scrollGlideFrame = 0;
-    if (!chatLog || !autoScrollEnabled) return;
-    const bottom = chatLogRest();
-    const gap = bottom - chatLog.scrollTop;
-    if (gap <= 1 || instant) {
-      if (gap > 0 || instant) chatLog.scrollTop = bottom;
-      programmaticScrollTop = chatLog.scrollTop;
-      return;
-    }
-    const dt = last ? Math.min(now - last, 50) : 16;
-    last = now;
-    chatLog.scrollTop += Math.ceil(gap * (1 - Math.exp(-dt / 200)));
-    programmaticScrollTop = chatLog.scrollTop;
-    scrollGlideFrame = requestAnimationFrame(step);
-  };
-  scrollGlideFrame = requestAnimationFrame(step);
-}
-
-// --- Room for the answer ---
-// When a question is sent, the bubble that will hold its answer reserves the
-// rest of the log's height. Scrolling to the bottom then rests the question
-// at the top of the log, and the answer grows into empty space below it: the
-// page holds still while it streams. Only an answer taller than the log makes
-// the log follow it down. The newest turn keeps its room until the next
-// question, so nothing snaps shut when the answer ends.
-let roomedTurn = null; // { question, answer }
-
-function sizeAnswerRoom() {
-  if (!chatLog || !roomedTurn?.answer.isConnected) return;
-  const { question, answer } = roomedTurn;
-  const style = getComputedStyle(chatLog);
-  const inner =
-    chatLog.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const above = question?.isConnected ? question.offsetHeight + (parseFloat(style.rowGap) || 0) : 0;
-  answer.style.minHeight = `${Math.max(0, Math.floor(inner - above))}px`;
-}
-
-/** Reserve the log's height below `question` for `answer` (see above). */
-function reserveAnswerRoom(question, answer) {
-  if (roomedTurn?.answer && roomedTurn.answer !== answer) roomedTurn.answer.style.minHeight = "";
-  roomedTurn = { question, answer };
-  sizeAnswerRoom();
-  // Releasing the old room can clamp the scroll position; that scroll event
-  // is not the visitor scrolling away, so mark it as our own.
-  programmaticScrollTop = chatLog ? chatLog.scrollTop : -1;
-  // The visitor just asked: bring the new turn into view even if they had
-  // scrolled up to reread something.
-  autoScrollEnabled = true;
-  requestScrollToBottom();
-}
-
-function initChatAutoScroll() {
-  if (!chatLog) return;
-
-  // The room must track the log's height (rotating a phone, the on-screen
-  // keyboard opening or closing).
-  if (window.ResizeObserver) new ResizeObserver(() => sizeAnswerRoom()).observe(chatLog);
-
-  autoScrollEnabled = true;
-
-  chatLog.addEventListener(
-    "scroll",
-    () => {
-      // The glide's own scrolls say nothing about where the visitor wants to be.
-      if (Math.abs(chatLog.scrollTop - programmaticScrollTop) < 2) return;
-      autoScrollEnabled = isChatNearBottom();
-    },
-    { passive: true }
-  );
-
-  // Covers both appends and "Thinking…" -> full reply replacements.
-  const mo = new MutationObserver(() => requestScrollToBottom());
-  mo.observe(chatLog, { childList: true, subtree: true, characterData: true });
 }
 
 function el(tag, attrs = {}, children = []) {
@@ -530,7 +426,7 @@ function openChatPanel() {
   chatPanel.showModal();
   document.body.classList.add("chat-open");
   autosizeComposer();
-  chatLog.scrollTop = chatLog.scrollHeight;
+  still.showTurn();
 }
 
 function closeChatPanel() {
@@ -1337,6 +1233,7 @@ function startStoppableRequest(reveal) {
 
 function endStoppableRequest(controller) {
   if (activeRequest === controller) activeRequest = null;
+  still.settle();
 }
 
 /**
@@ -1351,7 +1248,6 @@ function showStopped(steps, answerDiv, host) {
     answerDiv.style.minHeight = "";
     host?.appendChild(el("p", { class: "msg-stopped", text: "Stopped" }));
   }
-  requestScrollToBottom();
 }
 
 /**
@@ -1554,7 +1450,7 @@ async function sendMessage(message) {
   const thinkingEl = addMessage("Thinking...", "bot");
   const thinkingBody = thinkingEl.querySelector(".msg-body");
   thinkingEl.classList.add("is-thinking");
-  reserveAnswerRoom(questionEl, thinkingEl);
+  still.startTurn(questionEl, thinkingEl);
   setSending(true);
 
   const steps = thinkingBody ? createStatusSteps(thinkingBody, "searching") : null;
@@ -1605,13 +1501,12 @@ async function sendMessage(message) {
     if (!answerDiv) return;
     answerDiv.innerHTML = parseMarkdown(streamRenderText(visible));
     // Height ratchet: rendered content only grows during streaming, so the
-    // bubble never bounces and autoscroll stays stable.
+    // bubble never bounces.
     const height = answerDiv.offsetHeight;
     if (height > maxAnswerHeight) {
       maxAnswerHeight = height;
       answerDiv.style.minHeight = `${height}px`;
     }
-    requestScrollToBottom();
   }, () => answerDiv);
   const request = startStoppableRequest(reveal);
   const reportStopped = () => reportStop({
@@ -1687,14 +1582,12 @@ async function sendMessage(message) {
       reveal.cancel();
       const errorData = await result.res.json().catch(() => ({}));
       showFailure(errorData.detail);
-      requestScrollToBottom();
       return;
     }
 
     if (streamError || !finalData) {
       reveal.cancel();
       showFailure(streamError?.detail);
-      requestScrollToBottom();
       return;
     }
 
@@ -1755,8 +1648,6 @@ async function sendMessage(message) {
       firstResponseFeedbackShown = true;
       addFeedbackUI(thinkingEl, "first_response");
     }
-
-    requestScrollToBottom();
   } catch (err) {
     reveal.cancel();
     if (request.signal.aborted) {
@@ -1766,7 +1657,6 @@ async function sendMessage(message) {
       return;
     }
     showFailure();
-    requestScrollToBottom();
     console.error(err);
   } finally {
     endStoppableRequest(request);
@@ -1824,9 +1714,6 @@ const introMsg = addMessage(
   "bot"
 );
 introMsg.classList.add("intro");
-
-// Robust chat stick-to-bottom behavior.
-initChatAutoScroll();
 
 // ===== Chat panel: close =====
 chatPanel?.addEventListener("close", () => document.body.classList.remove("chat-open"));
@@ -2334,7 +2221,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   // lives in the conversation.
   const msg = addMessage("", "bot");
   msg.classList.add("jd-analysis");
-  reserveAnswerRoom(null, msg);
+  still.startTurn(msg, msg);
   const msgBody = msg.querySelector(".msg-body");
   if (mode === "analysis") {
     const roleLabel = jdText
@@ -2398,6 +2285,8 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
   const reveal = createPacedReveal((visible) => {
     if (!answerDiv) return;
     answerDiv.innerHTML = parseMarkdown(stabilizeStreamingMarkdown(visible));
+    // Styled as they come in: doing it after the answer would move it.
+    decorateJDResults(answerDiv);
     const height = answerDiv.offsetHeight;
     if (height > maxAnswerHeight) {
       maxAnswerHeight = height;
@@ -2407,7 +2296,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     // Nobody knows how long the analysis will be, so the bar slows down as it
     // grows and only the end fills it.
     bar?.step("Writing the analysis", 0.56 + 0.4 * (1 - Math.exp(-visible.length / 1100)), 250);
-    requestScrollToBottom();
   }, () => answerDiv);
   const request = startStoppableRequest(reveal);
   const startedAt = Date.now();
@@ -2494,9 +2382,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
     if (mode === "analysis") {
       jdAnalysisMarkdown = String(finalData.reply || "");
       analysisDone = true;
-      // The map is long and comes in under the words: hold still, so the
-      // visitor keeps their place instead of landing at the end of it.
-      if (showsMotion) autoScrollEnabled = false;
       const fitMap = fitMapData ? renderFitMap(fitMapData, graphPath) : null;
       if (fitMap) msgBody.append(fitMap.section);
       renderJDActions(msgBody, fitMap || {});
@@ -2512,7 +2397,6 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       );
       announceStatus("Screening brief ready.");
     }
-    requestScrollToBottom();
   } catch (err) {
     reveal.cancel();
     if (request.signal.aborted) {
@@ -2536,13 +2420,7 @@ async function sendJDMatch(jdText, { mode = "analysis" } = {}) {
       if (chatInput.value.trim() === jdText) chatInput.value = "";
       setComposerMode("chat");
     }
-    const wasFollowing = autoScrollEnabled;
-    bar?.leave(autosizeComposer).then(() => {
-      // The composer can grow back over the last lines, such as an error.
-      if (!wasFollowing) return;
-      autoScrollEnabled = true;
-      requestScrollToBottom();
-    });
+    bar?.leave(autosizeComposer);
     chatInput.focus({ preventScroll: true });
   }
 }
@@ -2587,7 +2465,6 @@ function renderJDInterstitial(text) {
     );
   }
   // The interstitial sends nothing until a choice is made.
-  requestScrollToBottom();
 }
 
 // ===== Requirement map (Jev) =====

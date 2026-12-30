@@ -546,6 +546,39 @@ body.chat-open { overflow: hidden; }
   border-radius: 999px;
   background: var(--hairline-strong);
 }
+.chat-log:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+
+/* Where the log goes on under its lower edge (still-log.js): the text fades
+   out, and the button goes on. It takes no room of its own, so nothing moves
+   when it comes and goes. */
+.log-edge { position: relative; z-index: 1; flex: none; height: 0; }
+.log-edge[hidden] { display: none; }
+.log-edge::before {
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(52 * var(--u));
+  background: linear-gradient(transparent, var(--card) 90%);
+  content: "";
+  pointer-events: none;
+}
+.log-edge button {
+  position: absolute;
+  bottom: calc(8 * var(--u));
+  left: 50%;
+  display: grid;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  place-items: center;
+  margin-left: calc(-18 * var(--u));
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.log-edge button:hover { border-color: var(--ink); }
+.log-edge svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
 
 .msg {
   display: flex;
