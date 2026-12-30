@@ -110,6 +110,24 @@ def render_resume_pdf() -> bytes:
         section("Summary")
         story.append(Paragraph(esc(personal["summary"]), body_style))
 
+    if data.get("education"):
+        section("Education")
+        for entry in data["education"]:
+            story.append(
+                Paragraph(
+                    f"{esc(entry.get('degree', ''))} — {esc(entry.get('school', ''))}"
+                    f" <font color='{_PDF_MUTED}' size='8.5'>({esc(entry.get('graduation', ''))})</font>",
+                    body_style,
+                )
+            )
+
+    section("Certifications")
+    for cert in data.get("certifications", []):
+        line = f"{esc(cert.get('name', ''))} — {esc(cert.get('issuer', ''))}"
+        if cert.get("date"):
+            line += f" ({esc(cert['date'])})"
+        story.append(Paragraph(line, bullet_style, bulletText="•"))
+
     section("Experience")
     employer = None
     for job in data.get("experience", []):
@@ -146,24 +164,6 @@ def render_resume_pdf() -> bytes:
         story.append(
             Paragraph(f"<b>{esc(label)}:</b> {esc(', '.join(items))}", body_style)
         )
-
-    if data.get("education"):
-        section("Education")
-        for entry in data["education"]:
-            story.append(
-                Paragraph(
-                    f"{esc(entry.get('degree', ''))} — {esc(entry.get('school', ''))}"
-                    f" <font color='{_PDF_MUTED}' size='8.5'>({esc(entry.get('graduation', ''))})</font>",
-                    body_style,
-                )
-            )
-
-    section("Certifications")
-    for cert in data.get("certifications", []):
-        line = f"{esc(cert.get('name', ''))} — {esc(cert.get('issuer', ''))}"
-        if cert.get("date"):
-            line += f" ({esc(cert['date'])})"
-        story.append(Paragraph(line, bullet_style, bulletText="•"))
 
     buffer = io.BytesIO()
     SimpleDocTemplate(
