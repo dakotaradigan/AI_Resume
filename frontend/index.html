@@ -404,7 +404,12 @@
           <span class="composer-mode-title">Check fit for a role</span>
           <button id="back-to-chat" class="composer-back" type="button">Back to chat</button>
         </div>
-        <div id="chat-log" class="chat-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
+        <div id="chat-log" class="chat-log" role="log" tabindex="0" aria-live="polite" aria-label="Chat messages"></div>
+        <div id="chat-log-edge" class="log-edge" hidden>
+          <button type="button" aria-label="Scroll down" title="Scroll down">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>
+          </button>
+        </div>
         <div id="step-announcer" class="sr-only" role="status" aria-live="polite"></div>
         <div id="suggestions" class="chat-suggestions">
           <div class="chips">
@@ -514,6 +519,7 @@
   <script src="./vendor/thinking-orbs.js"></script>
   <script src="./thinking-orb.js"></script>
   <script src="./motion.js"></script>
+  <script src="./still-log.js"></script>
   <script src="./app.js"></script>
   <script type="module" src="./home/main.js"></script>
 </body>
