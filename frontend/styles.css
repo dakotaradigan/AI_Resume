@@ -2085,13 +2085,20 @@ body.chat-open { overflow: hidden; }
 @media (max-width: 760px) {
   :root { --header-height: calc(56 * var(--u)); --gutter: calc(22 * var(--u)); }
   body { font-size: calc(18 * var(--u)); }
-  .site-header { padding: 0 calc(14 * var(--u)); }
+  .site-header { gap: calc(6 * var(--u)); padding: 0 calc(14 * var(--u)); }
   .tabs { flex: 1; justify-content: flex-end; }
   .page-title { font-size: calc(44 * var(--u)); }
   .section-heading { font-size: calc(34 * var(--u)); }
   .lede { margin-top: 0.7em; font-size: calc(20 * var(--u)); }
   .contact-links { margin-top: calc(30 * var(--u)); }
   .contact-links > * { padding: calc(15 * var(--u)) 0; }
+}
+
+/* The narrowest phones have no room for the portrait beside six tabs. Home is
+   one of them, so nothing is lost. The landing page has no tabs and keeps it. */
+@media (max-width: 359px) {
+  html:not([data-view="home"]) .brand { display: none; }
+  .tabs { justify-content: space-between; margin: 0 calc(-6 * var(--u)); }
 }
 
 @media (max-width: 600px) {
