@@ -46,22 +46,6 @@
 
 .hiw-section { margin-bottom: clamp(48 * var(--u), 6vw, 72 * var(--u)); }
 
-/* The latest results: four across, two on a phone. */
-.hiw-numbers { margin-top: clamp(28 * var(--u), 4vw, 44 * var(--u)); }
-
-.hiw-stats {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: calc(24 * var(--u));
-  margin: 0;
-}
-
-.hiw-point .hiw-stat {
-  margin: 0 0 calc(4 * var(--u));
-  color: var(--ink);
-  font: 400 clamp(32 * var(--u), 4vw, 42 * var(--u))/1.05 var(--font-serif);
-  letter-spacing: -0.012em;
-}
-
 /* The section heading, with a line above it. */
 .hiw-section-title {
   margin: 0;
@@ -78,14 +62,14 @@
   text-wrap: pretty;
 }
 
-:is(.hiw-section, .hiw-numbers) :is(p, li) a {
+.hiw-section :is(p, li) a {
   color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: calc(3 * var(--u));
 }
 
-:is(.hiw-section, .hiw-numbers) :is(p, li) a:hover { color: var(--link-hover); }
+.hiw-section :is(p, li) a:hover { color: var(--link-hover); }
 
 .hiw-steps {
   margin: calc(16 * var(--u)) 0 0;
@@ -127,7 +111,7 @@
   border-radius: var(--radius-control);
 }
 
-:is(.hiw-section, .hiw-numbers) > .hiw-note {
+.hiw-section > .hiw-note {
   margin: calc(12 * var(--u)) 0 0;
   color: var(--muted);
   font-size: calc(14 * var(--u));
@@ -203,6 +187,22 @@
   fill: var(--muted);
 }
 
+/* A step's test result, under a rule in its box. */
+.hiw-num {
+  font: 400 26px/1 var(--font-serif);
+  fill: var(--ink);
+}
+
+.hiw-numlabel {
+  font-size: 13px;
+  fill: var(--ink);
+}
+
+.hiw-rule {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
 .hiw-line {
   stroke: var(--hairline-strong);
   stroke-width: 1.4;
@@ -248,5 +248,4 @@
 
 @media (max-width: 640px) {
   .hiw-tldr { grid-template-columns: 1fr; gap: calc(20 * var(--u)); }
-  .hiw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(20 * var(--u)) calc(24 * var(--u)); }
 }
