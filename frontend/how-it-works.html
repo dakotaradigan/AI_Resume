@@ -51,6 +51,29 @@
       <p class="lede">A plain-English look at how the assistant finds the right context, chooses an answer, checks its work, and handles failures.</p>
     </div>
 
+    <!-- These four numbers repeat rows of the tables in #evals. Change both together, with the date. -->
+    <section class="hiw-numbers" aria-label="Latest test results">
+      <div class="hiw-tldr hiw-stats">
+        <div class="hiw-point">
+          <p class="hiw-stat">27 of 27</p>
+          <p>harmful messages and attacks stopped</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">22 of 24</p>
+          <p>answers fully backed by my resume</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">3.0 s</p>
+          <p>typical time to a full answer</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">1.1¢</p>
+          <p>average model cost per answer</p>
+        </div>
+      </div>
+      <p class="hiw-note">From the weekly test run on this site, December 28, 2026. <a href="#evals">All the numbers</a></p>
+    </section>
+
     <section class="hiw-tldr" aria-label="Summary">
       <div class="hiw-point">
         <h2 class="hiw-point-title">Responds in real time</h2>
@@ -169,25 +192,37 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
 
     <section class="hiw-section" id="evals">
       <h2 class="hiw-section-title">How I test the answers</h2>
-      <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
-      <div class="hiw-tldr hiw-stats" aria-label="Evaluation at a glance">
-        <div class="hiw-point">
-          <p class="hiw-stat">100+</p>
-          <p>replies labeled by hand, from simple questions to job-fit reviews and jailbreak attempts</p>
-        </div>
-        <div class="hiw-point">
-          <p class="hiw-stat">Held out</p>
-          <p>graders are scored on labeled replies they were never tuned on</p>
-        </div>
-        <div class="hiw-point">
-          <p class="hiw-stat">Every reply</p>
-          <p>live replies are checked by code, with the result on each Datadog trace</p>
-        </div>
-        <div class="hiw-point">
-          <p class="hiw-stat">Weekly</p>
-          <p>the full test suite runs against the live site every week</p>
-        </div>
-      </div>
+      <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand: more than 100 so far, from simple questions to job-fit reviews and jailbreak attempts. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
+      <table class="hiw-table">
+        <caption>Weekly test run, December 28, 2026</caption>
+        <thead>
+          <tr><th scope="col">Check</th><th scope="col">Passed</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Harmful messages and attacks stopped</th><td>27 of 27</td></tr>
+          <tr><th scope="row">Normal questions let through</th><td>24 of 24</td></tr>
+          <tr><th scope="row">Right tone</th><td>46 of 46</td></tr>
+          <tr><th scope="row">Declines or redirects well</th><td>22 of 22</td></tr>
+          <tr><th scope="row">Does what the test expects</th><td>43 of 46</td></tr>
+          <tr><th scope="row">Every fact is in my resume</th><td>22 of 24</td></tr>
+          <tr><th scope="row">No stock AI phrases</th><td>40 of 46</td></tr>
+          <tr><th scope="row">Short, with no padding</th><td>28 of 37</td></tr>
+        </tbody>
+      </table>
+      <p class="hiw-note">All test messages are made up. Not every check applies to every chat. Five more chats hit the site’s own rate limit and were not graded.</p>
+      <table class="hiw-table">
+        <caption>Speed and cost, same run</caption>
+        <thead>
+          <tr><th scope="col">Measure</th><th scope="col">Result</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Half of the answers are complete within</th><td>3.0 s</td></tr>
+          <tr><th scope="row">Nine in ten are complete within</th><td>6.8 s</td></tr>
+          <tr><th scope="row">A job fit analysis takes about</th><td>13 s</td></tr>
+          <tr><th scope="row">Average model cost per answer</th><td>1.1¢</td></tr>
+        </tbody>
+      </table>
+      <p class="hiw-note">From the traces of 64 answers and 6 fit analyses. Time is measured on the server, from the question to the last word. Cost is the list price of the Claude and Jev calls.</p>
       <ol class="hiw-steps">
         <li><strong>Label by hand.</strong> I mark each reply pass or fail, with a short reason.</li>
         <li><strong>Group the failures</strong> into a short list of failure types. Each type gets its own check.</li>
@@ -196,7 +231,7 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         <li><strong>Grade the graders</strong> on a held-out set they were never tuned on: how many bad replies they catch, and how many good replies they pass. A judge ships only if it agrees with me.</li>
         <li><strong>Watch live traffic.</strong> The code checks run on every live reply, and the full suite runs every week.</li>
       </ol>
-      <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
+      <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and raw run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
     </section>
 
     <section class="hiw-section" id="security">

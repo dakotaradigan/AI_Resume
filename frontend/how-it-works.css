@@ -46,7 +46,14 @@
 
 .hiw-section { margin-bottom: clamp(48 * var(--u), 6vw, 72 * var(--u)); }
 
-.hiw-stats { margin: calc(28 * var(--u)) 0 calc(32 * var(--u)); }
+/* The latest results: four across, two on a phone. */
+.hiw-numbers { margin-top: clamp(28 * var(--u), 4vw, 44 * var(--u)); }
+
+.hiw-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(24 * var(--u));
+  margin: 0;
+}
 
 .hiw-point .hiw-stat {
   margin: 0 0 calc(4 * var(--u));
@@ -71,19 +78,21 @@
   text-wrap: pretty;
 }
 
-.hiw-section :is(p, li) a {
+:is(.hiw-section, .hiw-numbers) :is(p, li) a {
   color: var(--link);
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: calc(3 * var(--u));
 }
 
-.hiw-section :is(p, li) a:hover { color: var(--link-hover); }
+:is(.hiw-section, .hiw-numbers) :is(p, li) a:hover { color: var(--link-hover); }
 
 .hiw-steps {
   margin: calc(16 * var(--u)) 0 0;
   padding-left: calc(22 * var(--u));
 }
+
+.hiw-note + .hiw-steps { margin-top: calc(28 * var(--u)); }
 
 .hiw-steps li { margin: calc(8 * var(--u)) 0; }
 .hiw-page strong { font-weight: 600; }
@@ -118,8 +127,41 @@
   border-radius: var(--radius-control);
 }
 
-.hiw-section > .hiw-note {
-  margin-top: calc(12 * var(--u));
+:is(.hiw-section, .hiw-numbers) > .hiw-note {
+  margin: calc(12 * var(--u)) 0 0;
+  color: var(--muted);
+  font-size: calc(14 * var(--u));
+}
+
+.hiw-table {
+  width: 100%;
+  margin-top: calc(28 * var(--u));
+  border-collapse: collapse;
+}
+
+.hiw-table caption {
+  padding-bottom: calc(8 * var(--u));
+  color: var(--ink);
+  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
+  text-align: left;
+}
+
+.hiw-table :is(th, td) {
+  padding: calc(8 * var(--u)) 0;
+  border-top: 1px solid var(--hairline);
+  font-weight: 400;
+  text-align: left;
+}
+
+.hiw-table :is(th, td):last-child {
+  padding-left: calc(16 * var(--u));
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hiw-table td { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.hiw-table thead th {
   color: var(--muted);
   font-size: calc(14 * var(--u));
 }
