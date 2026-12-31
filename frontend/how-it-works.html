@@ -91,16 +91,20 @@
 
     <section class="hiw-section">
       <h2 class="hiw-section-title">Architecture</h2>
-      <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE.</p>
+      <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE. Each chat is also recorded as one OpenTelemetry trace and stored in Datadog, where I check the answers.</p>
       <!-- The four numbers repeat rows of the tables in #evals. Change both together, with the date. -->
-      <svg class="hiw-diagram" viewBox="0 0 360 770" role="img" aria-labelledby="diag-title diag-desc">
+      <svg class="hiw-diagram" viewBox="0 0 360 1060" role="img" aria-labelledby="diag-title diag-desc">
         <title id="diag-title">Architecture diagram</title>
-        <desc id="diag-desc">The browser connects to the application, which stopped 27 of 27 harmful messages and attacks. It searches for exact words and related ideas while choosing the right Claude model. 22 of 24 answers have every fact in my resume, at an average model cost of 1.1 cents per answer. The answer streams back, and the typical time to a full answer is 3.0 seconds.</desc>
+        <desc id="diag-desc">The browser connects to the application, which stopped 27 of 27 harmful messages and attacks. It searches for exact words and related ideas while choosing the right Claude model. 22 of 24 answers have every fact in my resume, at an average model cost of 1.1 cents per answer. The answer streams back, and the typical time to a full answer is 3.0 seconds. Each chat is recorded as one OpenTelemetry trace and stored in Datadog, with the time, tokens and cost of each step. There, code marks each reply on this site pass or fail, Jev marks answers I should review, replies I graded by hand test the AI judges, and the weekly test chats leave traces too, which give the speed and cost.</desc>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" class="hiw-arrowhead"/>
           </marker>
         </defs>
+        <!-- Everything inside the dashed frame is one trace. -->
+        <rect x="8" y="90" width="344" height="516" rx="16" class="hiw-trace"/>
+        <text x="22" y="107" class="hiw-sublabel hiw-trace-label">OpenTelemetry trace</text>
+
         <rect x="90" y="16" width="180" height="56" rx="12" class="hiw-box"/>
         <text x="180" y="40" text-anchor="middle" class="hiw-label">Browser</text>
         <text x="180" y="58" text-anchor="middle" class="hiw-sublabel">vanilla JS · no framework</text>
@@ -154,6 +158,25 @@
         <text x="68" y="734" class="hiw-num">3.0 s</text>
         <text x="156" y="724" class="hiw-numlabel">typical time to</text>
         <text x="156" y="740" class="hiw-numlabel">a full answer</text>
+
+        <line x1="325" y1="606" x2="325" y2="804" class="hiw-line hiw-line-trace" marker-end="url(#arrow)"/>
+
+        <rect x="20" y="806" width="320" height="242" rx="12" class="hiw-box"/>
+        <text x="180" y="832" text-anchor="middle" class="hiw-label">Datadog: traces and evals</text>
+        <text x="180" y="850" text-anchor="middle" class="hiw-sublabel">stores each step: time, tokens, cost</text>
+        <line x1="20" y1="864" x2="340" y2="864" class="hiw-rule"/>
+        <text x="38" y="896" class="hiw-num">Checks</text>
+        <text x="126" y="886" class="hiw-numlabel">code marks each reply on</text>
+        <text x="126" y="902" class="hiw-numlabel">this site pass or fail</text>
+        <text x="38" y="940" class="hiw-num">Flags</text>
+        <text x="126" y="930" class="hiw-numlabel">Jev marks answers</text>
+        <text x="126" y="946" class="hiw-numlabel">I should review</text>
+        <text x="38" y="984" class="hiw-num">Labels</text>
+        <text x="126" y="974" class="hiw-numlabel">replies I graded by hand,</text>
+        <text x="126" y="990" class="hiw-numlabel">to test the AI judges</text>
+        <text x="38" y="1028" class="hiw-num">Weekly</text>
+        <text x="126" y="1018" class="hiw-numlabel">test chats leave traces too,</text>
+        <text x="126" y="1034" class="hiw-numlabel">which give speed and cost</text>
       </svg>
       <p class="hiw-note">The numbers are from the weekly test run on this site, December 28, 2026. <a href="#evals">All the numbers</a></p>
     </section>

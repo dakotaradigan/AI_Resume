@@ -203,10 +203,29 @@
   stroke-width: 1;
 }
 
+/* What is recorded: the frame around the steps, and its way to Datadog. */
+.hiw-trace {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.hiw-trace-label {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
 .hiw-line {
   stroke: var(--hairline-strong);
   stroke-width: 1.4;
   fill: none;
+}
+
+.hiw-line-trace {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
 }
 
 /* The accent is reserved for the SSE return path. */
