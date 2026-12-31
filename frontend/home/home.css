@@ -596,6 +596,26 @@ html[data-3d] .headline b { animation: none; }
 .mcp-card details p { margin: calc(8 * var(--u)) 0 0; }
 .mcp-card strong { font: 500 0.78em var(--font-sans); }
 
+/* ===== Contact ===== */
+/* The one navy page: ink and paper change places. The body takes the colour
+   too, so it reaches the foot of any window; the section keeps its own for a
+   visitor without JavaScript, who sees it below the other pages. */
+#page-contact {
+  --ink: var(--bg);
+  --muted: #b4bccd;
+  --hairline: rgba(242, 240, 235, 0.2);
+  --accent: #9db2de;
+  --focus-ring: var(--accent);
+  background: #17233f;
+  color: var(--ink);
+}
+
+html[data-view="contact"] body { background: var(--ink); }
+
+/* Cobalt does not show on navy, so what is drawn over the page goes lighter. */
+html[data-view="contact"] .ask--dock:focus-within { outline-color: #9db2de; }
+html[data-view="contact"] .tour-frame { --accent: #9db2de; }
+
 /* ===== The 60-second tour ===== */
 .tour {
   position: fixed;

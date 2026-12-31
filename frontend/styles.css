@@ -3,7 +3,7 @@
    where you are and what acts. Two typefaces and no more: Instrument Serif for
    every heading and for text you read, Archivo for labels, buttons and dense
    text such as the chat. Thin lines take the place of filled blocks. The page
-   is light only.
+   is light only; Contact alone is solid navy (home/home.css).
    This file holds the tokens, what every page shares, and the layers that open
    over a page (chat, fit map, resume, dialogs). home/home.css lays out the
    pages themselves. */
