@@ -58,7 +58,7 @@ const projectStop = (name, index) => ({
   page: "work",
   name: `Work · ${name}`,
   show() {
-    scrollToElement(byId("projects"), { gap: 6 });
+    scrollIntoRoom(byId("project-cards"));
     return [goToProject(index)];
   },
 });

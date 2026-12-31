@@ -451,13 +451,15 @@ html[data-3d] .headline b { animation: none; }
 .agent-steps button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #ffffff; }
 .agent-step-text { min-height: 1.3em; margin: calc(10 * var(--u)) 0 0; font-size: clamp(18.5 * var(--u), 1.5vw, 20 * var(--u)); line-height: 1.25; }
 
+#projects { scroll-margin-top: calc(var(--header-height) + 14 * var(--u)); }
 .project-pager { display: none; }
+.project-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(12 * var(--u)); margin: calc(6 * var(--u)) 0 0; }
 
 .project-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(16 * var(--u));
-  margin: calc(22 * var(--u)) 0 calc(14 * var(--u));
+  margin: calc(14 * var(--u)) 0;
 }
 
 .project { display: flex; flex-direction: column; padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u)); }
