@@ -14,7 +14,6 @@ const homeTitle = document.title;
 // sections of the earlier one-page site, so old links still land well.
 const PLACES = {
   explore: ["home"],
-  projects: ["work", "projects"],
   "work-ai": ["work"],
   mcp: ["agents"],
   what: ["fit", "strengths"],

@@ -2120,6 +2120,8 @@ body.chat-open { overflow: hidden; }
   body { font-size: calc(18 * var(--u)); }
   .site-header { gap: calc(6 * var(--u)); padding: 0 calc(14 * var(--u)); }
   .tabs { flex: 1; justify-content: flex-end; }
+  /* A phone has room for six. The landing page and Work link to this one. */
+  .tabs .tab-wide { display: none; }
   .page-title { font-size: calc(44 * var(--u)); }
   .section-heading { font-size: calc(34 * var(--u)); }
   .lede { margin-top: 0.7em; font-size: calc(20 * var(--u)); }

@@ -1,4 +1,4 @@
-// Work: the steps of the benchmark research application, "Read more", and the project cards.
+// Work: the steps of the benchmark research application and "Read more". Side projects: the cards.
 import { byId, calm, clamp } from "./util.js";
 
 const steps = [...byId("agent-steps").children];
@@ -65,7 +65,6 @@ function startProjects() {
     for (const card of cards.children) {
       card.hidden = !projects.some((project) => project.name?.startsWith(card.dataset.project));
     }
-    byId("projects").hidden = cards.hidden = !shownProjects().length;
   }).catch(() => {});
 }
 
