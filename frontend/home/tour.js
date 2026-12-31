@@ -55,8 +55,8 @@ const agentStepsStop = {
 };
 
 const projectStop = (name, index) => ({
-  page: "work",
-  name: `Work · ${name}`,
+  page: "projects",
+  name: `Side projects · ${name}`,
   show() {
     scrollIntoRoom(byId("project-cards"));
     return [goToProject(index)];

@@ -14,7 +14,6 @@ const homeTitle = document.title;
 // sections of the earlier one-page site, so old links still land well.
 const PLACES = {
   explore: ["home"],
-  projects: ["work", "projects"],
   "work-ai": ["work"],
   mcp: ["agents"],
   what: ["fit", "strengths"],
@@ -56,7 +55,6 @@ function render(name, { place = "", top = 0, focus = true }) {
 export function showPage(name, options = {}) {
   if (name === current) {
     if (options.place) scrollToElement(document.getElementById(options.place));
-    else if ("top" in options) scrollPage(0); // the address went from a place on this page to the page
     return Promise.resolve();
   }
   if (!current || calm.matches || !document.startViewTransition) {

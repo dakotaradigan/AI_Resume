@@ -16,8 +16,6 @@
   gap: calc(6 * var(--u)) calc(20 * var(--u));
 }
 
-.heading-row--later { margin-top: clamp(40 * var(--u), 6vw, 84 * var(--u)); }
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -257,9 +255,10 @@ html[data-3d] body { background: none; }
 html[data-3d] .headline { visibility: hidden; }
 html[data-3d] .headline b { animation: none; }
 
-/* Four doors, each named as the page it opens: a ruled row, side by side on a
-   wide screen. With them the landing page is one screen, with nothing below. */
-.doors ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 calc(40 * var(--u)); margin: 0; padding: 0; list-style: none; }
+/* Five doors, each named as the page it opens: a ruled row, side by side on a
+   wide screen, each as wide as its name asks. With them the landing page is
+   one screen, with nothing below. */
+.doors ul { display: grid; grid-template-columns: repeat(5, auto); gap: 0 calc(32 * var(--u)); margin: 0; padding: 0; list-style: none; }
 .doors li { border-top: 1px solid var(--hairline-strong); }
 
 .doors a {
@@ -451,15 +450,16 @@ html[data-3d] .headline b { animation: none; }
 .agent-steps button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: #ffffff; }
 .agent-step-text { min-height: 1.3em; margin: calc(10 * var(--u)) 0 0; font-size: clamp(18.5 * var(--u), 1.5vw, 20 * var(--u)); line-height: 1.25; }
 
-#projects { scroll-margin-top: calc(var(--header-height) + 14 * var(--u)); }
+/* ===== Side projects ===== */
+.project-bar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(20 * var(--u)); margin-top: calc(8 * var(--u)); }
+.project-bar .lede { margin: 0; }
 .project-pager { display: none; }
-.project-note { display: flex; flex-wrap: wrap; align-items: center; column-gap: calc(12 * var(--u)); margin: calc(6 * var(--u)) 0 0; }
 
 .project-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(16 * var(--u));
-  margin: calc(14 * var(--u)) 0;
+  margin-top: calc(14 * var(--u));
 }
 
 .project { display: flex; flex-direction: column; padding: calc(18 * var(--u)) calc(18 * var(--u)) calc(10 * var(--u)); }
@@ -726,9 +726,10 @@ html[data-view="contact"] .tour-frame { --accent: #9db2de; }
 @keyframes tap { from { opacity: 0.95; transform: scale(0.15); } to { opacity: 0; transform: scale(1.7); } }
 
 /* ===== Narrow screens ===== */
-/* Four doors in one row would break their names: two rows of two. */
+/* Five doors in one row would break their names: two to a row, and the last alone. */
 @media (max-width: 1140px) {
   .doors ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .doors li:last-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 900px) {
@@ -747,11 +748,10 @@ html[data-view="contact"] .tour-frame { --accent: #9db2de; }
   .card-text { margin-top: calc(16 * var(--u)); }
   .big-number b { font-size: calc(64 * var(--u)); }
   .big-number span { font-size: calc(18.5 * var(--u)); }
-  .heading-row--later { flex-wrap: nowrap; align-items: center; margin-top: calc(64 * var(--u)); }
   .columns { grid-template-columns: minmax(0, 1fr); gap: calc(60 * var(--u)); margin-top: calc(64 * var(--u)); }
   .columns--top { gap: calc(30 * var(--u)); margin-top: calc(6 * var(--u)); }
 
-  /* The portrait stands for the brand, so the six tabs fit beside it. */
+  /* The portrait stands for the brand, so six tabs fit beside it. */
   html:not([data-view="home"]) .brand-name { display: none; }
   .brand-name small span { display: block; }
   .header-resume-place { display: none; }
@@ -762,7 +762,7 @@ html[data-view="contact"] .tour-frame { --accent: #9db2de; }
   .poster .ask { --ask-height: calc(52 * var(--u)); margin-top: calc(18 * var(--u)); }
   .doors ul { grid-template-columns: minmax(0, 1fr); }
   .doors li:last-child { border-bottom: 1px solid var(--hairline-strong); }
-  .doors a { min-height: calc(54 * var(--u)); font-size: calc(25 * var(--u)); }
+  .doors a { min-height: calc(48 * var(--u)); font-size: calc(25 * var(--u)); }
   .hero-foot { grid-template-columns: auto auto; justify-content: space-between; }
   .hero-foot .button { grid-column: 1; }
   .hero-more { grid-column: 2; }
@@ -773,6 +773,8 @@ html[data-view="contact"] .tour-frame { --accent: #9db2de; }
   .years button { min-width: 0; flex: 1; }
 
   .agents-at-work { grid-template-columns: minmax(0, 1fr); gap: calc(18 * var(--u)); margin-top: calc(30 * var(--u)); }
+  .project-bar { align-items: center; }
+  .project-bar .lede { width: 100%; }
   .project-pager { display: inline-flex; flex: none; }
 
   /* The projects are one row that scrolls sideways, edge to edge. */
@@ -791,6 +793,11 @@ html[data-view="contact"] .tour-frame { --accent: #9db2de; }
   .project-cards::-webkit-scrollbar { display: none; }
   .project { scroll-snap-align: start; }
   .mcp-row code { font-size: calc(12.5 * var(--u)); }
+}
+
+/* A short phone with its browser bars showing: the five doors still fit. */
+@media (max-width: 760px) and (max-height: 600px) {
+  .doors a { min-height: calc(44 * var(--u)); }
 }
 
 /* The narrowest phones: the word is the link, without its arrow. */
