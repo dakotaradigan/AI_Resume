@@ -93,7 +93,7 @@ const ROUTES = {
     [careerStop("2026"), FIRST],
     [agentStop, "The first agentic application in production."],
     [agentStepsStop, "Watch it work, step by step.", 10500],
-    [projectStop("This resume", 1), "The same skills after hours: this site."],
+    [projectStop("This resume", 2), "The same skills after hours: this site."],
     [fitStop(1), "A sample AI role. The RAG line leads to three pieces of work."],
     [emailStop, END],
   ],
