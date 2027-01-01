@@ -92,17 +92,17 @@
     <section class="hiw-section">
       <h2 class="hiw-section-title">Architecture</h2>
       <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE. Each chat is also recorded as one OpenTelemetry trace and stored in Datadog, where I check the answers.</p>
-      <!-- The four numbers repeat rows of the tables in #evals. Change both together, with the date. -->
-      <svg class="hiw-diagram" viewBox="0 0 360 1060" role="img" aria-labelledby="diag-title diag-desc">
+      <!-- The two numbers repeat rows of the table in #evals. Change both together, with the date. -->
+      <svg class="hiw-diagram" viewBox="0 0 360 954" role="img" aria-labelledby="diag-title diag-desc">
         <title id="diag-title">Architecture diagram</title>
-        <desc id="diag-desc">The browser connects to the application, which stopped 27 of 27 harmful messages and attacks. It searches for exact words and related ideas while choosing the right Claude model. 22 of 24 answers have every fact in my resume, at an average model cost of 1.1 cents per answer. The answer streams back, and the typical time to a full answer is 3.0 seconds. Each chat is recorded as one OpenTelemetry trace and stored in Datadog, with the time, tokens and cost of each step. There, code marks each reply on this site pass or fail, Jev marks answers I should review, replies I graded by hand test the AI judges, and the weekly test chats leave traces too, which give the speed and cost.</desc>
+        <desc id="diag-desc">The browser connects to the application, which stopped 27 of 27 harmful messages and attacks. It searches for exact words and related ideas while choosing the right Claude model. 22 of 24 answers have every fact in my resume. The answer streams back. Each chat is recorded as one OpenTelemetry trace, and Datadog stores every step of it. There, code marks each reply on this site pass or fail, Jev marks answers I should review, replies I graded by hand test the AI judges, and the weekly test chats go through the same checks.</desc>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" class="hiw-arrowhead"/>
           </marker>
         </defs>
         <!-- Everything inside the dashed frame is one trace. -->
-        <rect x="8" y="90" width="344" height="516" rx="16" class="hiw-trace"/>
+        <rect x="8" y="90" width="344" height="472" rx="16" class="hiw-trace"/>
         <text x="22" y="107" class="hiw-sublabel hiw-trace-label">OpenTelemetry trace</text>
 
         <rect x="90" y="16" width="180" height="56" rx="12" class="hiw-box"/>
@@ -138,47 +138,40 @@
         <line x1="97" y1="384" x2="97" y2="434" class="hiw-line" marker-end="url(#arrow)"/>
         <line x1="267" y1="384" x2="267" y2="434" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="50" y="436" width="260" height="154" rx="12" class="hiw-box"/>
+        <rect x="50" y="436" width="260" height="110" rx="12" class="hiw-box"/>
         <text x="180" y="462" text-anchor="middle" class="hiw-label">Answer assembly</text>
         <text x="180" y="480" text-anchor="middle" class="hiw-sublabel">grounded reply · sources · follow-ups</text>
         <line x1="50" y1="494" x2="310" y2="494" class="hiw-rule"/>
         <text x="68" y="526" class="hiw-num">22 of 24</text>
         <text x="156" y="516" class="hiw-numlabel">answers with every</text>
         <text x="156" y="532" class="hiw-numlabel">fact in my resume</text>
-        <text x="68" y="570" class="hiw-num">1.1¢</text>
-        <text x="156" y="560" class="hiw-numlabel">average model cost</text>
-        <text x="156" y="576" class="hiw-numlabel">per answer</text>
 
-        <path d="M 180 590 C 180 624, 180 634, 180 664" class="hiw-line hiw-line-sse" marker-end="url(#arrow)"/>
-        <text x="196" y="634" class="hiw-sublabel hiw-sse-label">SSE stream back</text>
+        <path d="M 180 546 C 180 580, 180 590, 180 620" class="hiw-line hiw-line-sse" marker-end="url(#arrow)"/>
+        <text x="196" y="590" class="hiw-sublabel hiw-sse-label">SSE stream back</text>
 
-        <rect x="50" y="666" width="260" height="88" rx="12" class="hiw-box"/>
-        <text x="180" y="689" text-anchor="middle" class="hiw-sublabel">tokens render live</text>
-        <line x1="50" y1="702" x2="310" y2="702" class="hiw-rule"/>
-        <text x="68" y="734" class="hiw-num">3.0 s</text>
-        <text x="156" y="724" class="hiw-numlabel">typical time to</text>
-        <text x="156" y="740" class="hiw-numlabel">a full answer</text>
+        <rect x="120" y="622" width="120" height="30" rx="12" class="hiw-box"/>
+        <text x="180" y="641" text-anchor="middle" class="hiw-sublabel">tokens render live</text>
 
-        <line x1="325" y1="606" x2="325" y2="804" class="hiw-line hiw-line-trace" marker-end="url(#arrow)"/>
+        <line x1="325" y1="562" x2="325" y2="698" class="hiw-line hiw-line-trace" marker-end="url(#arrow)"/>
 
-        <rect x="20" y="806" width="320" height="242" rx="12" class="hiw-box"/>
-        <text x="180" y="832" text-anchor="middle" class="hiw-label">Datadog: traces and evals</text>
-        <text x="180" y="850" text-anchor="middle" class="hiw-sublabel">stores each step: time, tokens, cost</text>
-        <line x1="20" y1="864" x2="340" y2="864" class="hiw-rule"/>
-        <text x="38" y="896" class="hiw-num">Checks</text>
-        <text x="126" y="886" class="hiw-numlabel">code marks each reply on</text>
-        <text x="126" y="902" class="hiw-numlabel">this site pass or fail</text>
-        <text x="38" y="940" class="hiw-num">Flags</text>
-        <text x="126" y="930" class="hiw-numlabel">Jev marks answers</text>
-        <text x="126" y="946" class="hiw-numlabel">I should review</text>
-        <text x="38" y="984" class="hiw-num">Labels</text>
-        <text x="126" y="974" class="hiw-numlabel">replies I graded by hand,</text>
-        <text x="126" y="990" class="hiw-numlabel">to test the AI judges</text>
-        <text x="38" y="1028" class="hiw-num">Weekly</text>
-        <text x="126" y="1018" class="hiw-numlabel">test chats leave traces too,</text>
-        <text x="126" y="1034" class="hiw-numlabel">which give speed and cost</text>
+        <rect x="20" y="700" width="320" height="242" rx="12" class="hiw-box"/>
+        <text x="180" y="726" text-anchor="middle" class="hiw-label">Datadog: traces and evals</text>
+        <text x="180" y="744" text-anchor="middle" class="hiw-sublabel">stores every step of each chat</text>
+        <line x1="20" y1="758" x2="340" y2="758" class="hiw-rule"/>
+        <text x="38" y="790" class="hiw-num">Checks</text>
+        <text x="126" y="780" class="hiw-numlabel">code marks each reply on</text>
+        <text x="126" y="796" class="hiw-numlabel">this site pass or fail</text>
+        <text x="38" y="834" class="hiw-num">Flags</text>
+        <text x="126" y="824" class="hiw-numlabel">Jev marks answers</text>
+        <text x="126" y="840" class="hiw-numlabel">I should review</text>
+        <text x="38" y="878" class="hiw-num">Labels</text>
+        <text x="126" y="868" class="hiw-numlabel">replies I graded by hand,</text>
+        <text x="126" y="884" class="hiw-numlabel">to test the AI judges</text>
+        <text x="38" y="922" class="hiw-num">Weekly</text>
+        <text x="126" y="912" class="hiw-numlabel">test chats go through</text>
+        <text x="126" y="928" class="hiw-numlabel">the same checks</text>
       </svg>
-      <p class="hiw-note">The numbers are from the weekly test run on this site, December 28, 2026. <a href="#evals">All the numbers</a></p>
+      <p class="hiw-note">The numbers are from the weekly test run on this site, December 28, 2026. <a href="#evals">All the test scores</a></p>
     </section>
 
     <section class="hiw-section">
@@ -227,19 +220,6 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         </tbody>
       </table>
       <p class="hiw-note">All test messages are made up. Not every check applies to every chat. Five more chats hit the site’s own rate limit and were not graded.</p>
-      <table class="hiw-table">
-        <caption>Speed and cost, same run</caption>
-        <thead>
-          <tr><th scope="col">Measure</th><th scope="col">Result</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Half of the answers are complete within</th><td>3.0 s</td></tr>
-          <tr><th scope="row">Nine in ten are complete within</th><td>6.8 s</td></tr>
-          <tr><th scope="row">A job fit analysis takes about</th><td>13 s</td></tr>
-          <tr><th scope="row">Average model cost per answer</th><td>1.1¢</td></tr>
-        </tbody>
-      </table>
-      <p class="hiw-note">From the traces of 64 answers and 6 fit analyses. Time is measured on the server, from the question to the last word. Cost is the list price of the Claude and Jev calls.</p>
       <ol class="hiw-steps">
         <li><strong>Label by hand.</strong> I mark each reply pass or fail, with a short reason.</li>
         <li><strong>Group the failures</strong> into a short list of failure types. Each type gets its own check.</li>

@@ -56,9 +56,9 @@ Frontend:
 - `frontend/sample-fitmap.json`: the saved analysis behind the Fit page, its graph and heat map, and `/fit/sample`, for the invented role in `data/sample_jd.txt`. Build it with `scripts/build_sample_fitmap.py` (needs `TYPESAFE_API_KEY`; real Jev answers, never hand-written scores) and rebuild after changing the resume, the sample role, the evidence levels, `MATRIX_COLUMNS` or `WORK_LABELS`. Without its `fitmap` or `graph` the Fit page hides the sample.
 - `frontend/fit-graph.js`, `fit-view.js`, `fit.css`: the fit graph. `fit-graph.js` is the drawing engine (canvas, springs, layout), `fit-view.js` the words beside it. Two places show it: the first tab of the job fit dialog (`heatGraphPanel` in `app.js`, in a shadow root), and the page behind each link (`fit.html`, `fit-page.css`, `fit.js`; one static set for every `/fit/<id>`, absolute paths). Everything from the saved graph is written with `textContent`.
 - `frontend/how-it-works.html`: the test numbers in the architecture diagram (its
-  `desc` too) and in the two tables under "How I test the answers" are typed in
-  by hand from one weekly promptfoo run and its Datadog traces. To refresh them,
-  change all of them and both dates together, from the same run.
+  `desc` too) and in the table under "How I test the answers" are typed in by
+  hand from one weekly promptfoo run. To refresh them, change all of them and
+  both dates together, from the same run.
 - `frontend/how-it-works.mp4`: the explainer video on the How it works page
   (`how-it-works-poster.webp` is its still). It is a picture of the code, so it
   goes out of date on its own: remake it, and the text version below it, when
