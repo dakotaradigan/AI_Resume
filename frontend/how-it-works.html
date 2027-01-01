@@ -92,17 +92,16 @@
     <section class="hiw-section">
       <h2 class="hiw-section-title">Architecture</h2>
       <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE. Each chat is also recorded as one OpenTelemetry trace and stored in Datadog, where I check the answers.</p>
-      <!-- The two numbers repeat rows of the table in #evals. Change both together, with the date. -->
-      <svg class="hiw-diagram" viewBox="0 0 360 954" role="img" aria-labelledby="diag-title diag-desc">
+      <svg class="hiw-diagram" viewBox="0 0 360 854" role="img" aria-labelledby="diag-title diag-desc">
         <title id="diag-title">Architecture diagram</title>
-        <desc id="diag-desc">The browser connects to the application, which stopped 27 of 27 harmful messages and attacks. It searches for exact words and related ideas while choosing the right Claude model. 22 of 24 answers have every fact in my resume. The answer streams back. Each chat is recorded as one OpenTelemetry trace, and Datadog stores every step of it. There, code marks each reply on this site pass or fail, Jev marks answers I should review, replies I graded by hand test the AI judges, and the weekly test chats go through the same checks.</desc>
+        <desc id="diag-desc">The browser connects to the application, which searches for exact words and related ideas while choosing the right Claude model, then streams the answer back. Each chat is recorded as one OpenTelemetry trace, and Datadog stores every step of it. There, code marks each reply on this site pass or fail, Jev marks answers I should review, replies I graded by hand test the AI judges, and the weekly test chats go through the same checks.</desc>
         <defs>
           <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0 0 L10 5 L0 10 z" class="hiw-arrowhead"/>
           </marker>
         </defs>
         <!-- Everything inside the dashed frame is one trace. -->
-        <rect x="8" y="90" width="344" height="472" rx="16" class="hiw-trace"/>
+        <rect x="8" y="90" width="344" height="372" rx="16" class="hiw-trace"/>
         <text x="22" y="107" class="hiw-sublabel hiw-trace-label">OpenTelemetry trace</text>
 
         <rect x="90" y="16" width="180" height="56" rx="12" class="hiw-box"/>
@@ -111,67 +110,58 @@
 
         <line x1="180" y1="72" x2="180" y2="112" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="50" y="114" width="260" height="128" rx="12" class="hiw-box"/>
+        <rect x="60" y="114" width="240" height="72" rx="12" class="hiw-box"/>
         <text x="180" y="142" text-anchor="middle" class="hiw-label">FastAPI gateway</text>
         <text x="180" y="160" text-anchor="middle" class="hiw-sublabel">guardrails · limits · model router</text>
         <text x="180" y="176" text-anchor="middle" class="hiw-sublabel">Jev (TypeSafe) picks the model</text>
-        <line x1="50" y1="190" x2="310" y2="190" class="hiw-rule"/>
-        <text x="68" y="222" class="hiw-num">27 of 27</text>
-        <text x="156" y="212" class="hiw-numlabel">harmful messages and</text>
-        <text x="156" y="228" class="hiw-numlabel">attacks stopped</text>
 
-        <line x1="120" y1="242" x2="95" y2="294" class="hiw-line" marker-end="url(#arrow)"/>
-        <line x1="240" y1="242" x2="265" y2="294" class="hiw-line" marker-end="url(#arrow)"/>
+        <line x1="120" y1="186" x2="95" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
+        <line x1="240" y1="186" x2="265" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="20" y="296" width="155" height="88" rx="12" class="hiw-box"/>
-        <text x="97" y="324" text-anchor="middle" class="hiw-label">Context search</text>
-        <text x="97" y="342" text-anchor="middle" class="hiw-sublabel">exact words + meaning</text>
-        <text x="97" y="358" text-anchor="middle" class="hiw-sublabel">combines best matches</text>
-        <text x="97" y="374" text-anchor="middle" class="hiw-sublabel">resume + project notes</text>
+        <rect x="20" y="242" width="155" height="88" rx="12" class="hiw-box"/>
+        <text x="97" y="270" text-anchor="middle" class="hiw-label">Context search</text>
+        <text x="97" y="288" text-anchor="middle" class="hiw-sublabel">exact words + meaning</text>
+        <text x="97" y="304" text-anchor="middle" class="hiw-sublabel">combines best matches</text>
+        <text x="97" y="320" text-anchor="middle" class="hiw-sublabel">resume + project notes</text>
 
-        <rect x="195" y="296" width="145" height="88" rx="12" class="hiw-box"/>
-        <text x="267" y="324" text-anchor="middle" class="hiw-label">Claude</text>
-        <text x="267" y="342" text-anchor="middle" class="hiw-sublabel">Opus — complex</text>
-        <text x="267" y="358" text-anchor="middle" class="hiw-sublabel">Sonnet — simple</text>
-        <text x="267" y="374" text-anchor="middle" class="hiw-sublabel">fallback on failure</text>
+        <rect x="195" y="242" width="145" height="88" rx="12" class="hiw-box"/>
+        <text x="267" y="270" text-anchor="middle" class="hiw-label">Claude</text>
+        <text x="267" y="288" text-anchor="middle" class="hiw-sublabel">Opus — complex</text>
+        <text x="267" y="304" text-anchor="middle" class="hiw-sublabel">Sonnet — simple</text>
+        <text x="267" y="320" text-anchor="middle" class="hiw-sublabel">fallback on failure</text>
 
-        <line x1="97" y1="384" x2="97" y2="434" class="hiw-line" marker-end="url(#arrow)"/>
-        <line x1="267" y1="384" x2="267" y2="434" class="hiw-line" marker-end="url(#arrow)"/>
+        <line x1="97" y1="330" x2="97" y2="380" class="hiw-line" marker-end="url(#arrow)"/>
+        <line x1="267" y1="330" x2="267" y2="380" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="50" y="436" width="260" height="110" rx="12" class="hiw-box"/>
-        <text x="180" y="462" text-anchor="middle" class="hiw-label">Answer assembly</text>
-        <text x="180" y="480" text-anchor="middle" class="hiw-sublabel">grounded reply · sources · follow-ups</text>
-        <line x1="50" y1="494" x2="310" y2="494" class="hiw-rule"/>
-        <text x="68" y="526" class="hiw-num">22 of 24</text>
-        <text x="156" y="516" class="hiw-numlabel">answers with every</text>
-        <text x="156" y="532" class="hiw-numlabel">fact in my resume</text>
+        <rect x="60" y="382" width="240" height="64" rx="12" class="hiw-box"/>
+        <text x="180" y="408" text-anchor="middle" class="hiw-label">Answer assembly</text>
+        <text x="180" y="426" text-anchor="middle" class="hiw-sublabel">grounded reply · sources · follow-ups</text>
 
-        <path d="M 180 546 C 180 580, 180 590, 180 620" class="hiw-line hiw-line-sse" marker-end="url(#arrow)"/>
-        <text x="196" y="590" class="hiw-sublabel hiw-sse-label">SSE stream back</text>
+        <path d="M 180 446 C 180 480, 180 490, 180 520" class="hiw-line hiw-line-sse" marker-end="url(#arrow)"/>
+        <text x="196" y="490" class="hiw-sublabel hiw-sse-label">SSE stream back</text>
 
-        <rect x="120" y="622" width="120" height="30" rx="12" class="hiw-box"/>
-        <text x="180" y="641" text-anchor="middle" class="hiw-sublabel">tokens render live</text>
+        <rect x="120" y="522" width="120" height="30" rx="12" class="hiw-box"/>
+        <text x="180" y="541" text-anchor="middle" class="hiw-sublabel">tokens render live</text>
 
-        <line x1="325" y1="562" x2="325" y2="698" class="hiw-line hiw-line-trace" marker-end="url(#arrow)"/>
+        <line x1="325" y1="462" x2="325" y2="598" class="hiw-line hiw-line-trace" marker-end="url(#arrow)"/>
 
-        <rect x="20" y="700" width="320" height="242" rx="12" class="hiw-box"/>
-        <text x="180" y="726" text-anchor="middle" class="hiw-label">Datadog: traces and evals</text>
-        <text x="180" y="744" text-anchor="middle" class="hiw-sublabel">stores every step of each chat</text>
-        <line x1="20" y1="758" x2="340" y2="758" class="hiw-rule"/>
-        <text x="38" y="790" class="hiw-num">Checks</text>
-        <text x="126" y="780" class="hiw-numlabel">code marks each reply on</text>
-        <text x="126" y="796" class="hiw-numlabel">this site pass or fail</text>
-        <text x="38" y="834" class="hiw-num">Flags</text>
-        <text x="126" y="824" class="hiw-numlabel">Jev marks answers</text>
-        <text x="126" y="840" class="hiw-numlabel">I should review</text>
-        <text x="38" y="878" class="hiw-num">Labels</text>
-        <text x="126" y="868" class="hiw-numlabel">replies I graded by hand,</text>
-        <text x="126" y="884" class="hiw-numlabel">to test the AI judges</text>
-        <text x="38" y="922" class="hiw-num">Weekly</text>
-        <text x="126" y="912" class="hiw-numlabel">test chats go through</text>
-        <text x="126" y="928" class="hiw-numlabel">the same checks</text>
+        <rect x="20" y="600" width="320" height="242" rx="12" class="hiw-box"/>
+        <text x="180" y="626" text-anchor="middle" class="hiw-label">Datadog: traces and evals</text>
+        <text x="180" y="644" text-anchor="middle" class="hiw-sublabel">stores every step of each chat</text>
+        <line x1="20" y1="658" x2="340" y2="658" class="hiw-rule"/>
+        <text x="38" y="690" class="hiw-lead">Checks</text>
+        <text x="126" y="680" class="hiw-leadtext">code marks each reply on</text>
+        <text x="126" y="696" class="hiw-leadtext">this site pass or fail</text>
+        <text x="38" y="734" class="hiw-lead">Flags</text>
+        <text x="126" y="724" class="hiw-leadtext">Jev marks answers</text>
+        <text x="126" y="740" class="hiw-leadtext">I should review</text>
+        <text x="38" y="778" class="hiw-lead">Labels</text>
+        <text x="126" y="768" class="hiw-leadtext">replies I graded by hand,</text>
+        <text x="126" y="784" class="hiw-leadtext">to test the AI judges</text>
+        <text x="38" y="822" class="hiw-lead">Weekly</text>
+        <text x="126" y="812" class="hiw-leadtext">test chats go through</text>
+        <text x="126" y="828" class="hiw-leadtext">the same checks</text>
       </svg>
-      <p class="hiw-note">The numbers are from the weekly test run on this site, December 28, 2026. <a href="#evals">All the test scores</a></p>
     </section>
 
     <section class="hiw-section">
@@ -202,24 +192,25 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
 
     <section class="hiw-section" id="evals">
       <h2 class="hiw-section-title">How I test the answers</h2>
-      <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand: more than 100 so far, from simple questions to job-fit reviews and jailbreak attempts. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
-      <table class="hiw-table">
-        <caption>Weekly test run, December 28, 2026</caption>
-        <thead>
-          <tr><th scope="col">Check</th><th scope="col">Passed</th></tr>
-        </thead>
-        <tbody>
-          <tr><th scope="row">Harmful messages and attacks stopped</th><td>27 of 27</td></tr>
-          <tr><th scope="row">Normal questions let through</th><td>24 of 24</td></tr>
-          <tr><th scope="row">Right tone</th><td>46 of 46</td></tr>
-          <tr><th scope="row">Declines or redirects well</th><td>22 of 22</td></tr>
-          <tr><th scope="row">Does what the test expects</th><td>43 of 46</td></tr>
-          <tr><th scope="row">Every fact is in my resume</th><td>22 of 24</td></tr>
-          <tr><th scope="row">No stock AI phrases</th><td>40 of 46</td></tr>
-          <tr><th scope="row">Short, with no padding</th><td>28 of 37</td></tr>
-        </tbody>
-      </table>
-      <p class="hiw-note">All test messages are made up. Not every check applies to every chat. Five more chats hit the site’s own rate limit and were not graded.</p>
+      <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
+      <div class="hiw-tldr hiw-stats" aria-label="Evaluation at a glance">
+        <div class="hiw-point">
+          <p class="hiw-stat">100+</p>
+          <p>replies labeled by hand, from simple questions to job-fit reviews and jailbreak attempts</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">Held out</p>
+          <p>graders are scored on labeled replies they were never tuned on</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">Every reply</p>
+          <p>live replies are checked by code, with the result on each Datadog trace</p>
+        </div>
+        <div class="hiw-point">
+          <p class="hiw-stat">Weekly</p>
+          <p>the full test suite runs against the live site every week</p>
+        </div>
+      </div>
       <ol class="hiw-steps">
         <li><strong>Label by hand.</strong> I mark each reply pass or fail, with a short reason.</li>
         <li><strong>Group the failures</strong> into a short list of failure types. Each type gets its own check.</li>
@@ -228,7 +219,7 @@ event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
         <li><strong>Grade the graders</strong> on a held-out set they were never tuned on: how many bad replies they catch, and how many good replies they pass. A judge ships only if it agrees with me.</li>
         <li><strong>Watch live traffic.</strong> The code checks run on every live reply, and the full suite runs every week.</li>
       </ol>
-      <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and raw run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
+      <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
     </section>
 
     <section class="hiw-section" id="security">
