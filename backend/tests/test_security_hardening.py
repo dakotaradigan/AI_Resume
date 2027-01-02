@@ -13,7 +13,7 @@ import httpx
 from anthropic import AnthropicError, RateLimitError
 from app import chat_service, config, identity, llm, session_store
 from app import main as app_main
-from app.constants import BUSY_MESSAGE
+from app.constants import BUSY_MESSAGE, JD_SENTINEL
 from app.routes import health as health_route
 from fastapi.testclient import TestClient
 from starlette.requests import Request
@@ -254,6 +254,86 @@ class TestSecurityHardening(unittest.TestCase):
             [message["content"][0]["text"] for message in compacted[-2:]],
             ["question 6", "answer 6"],
         )
+
+    def test_a_long_chat_remembers_its_start(self) -> None:
+        store = session_store.SessionStore()
+
+        async def scenario() -> list[dict]:
+            for i in range(12):
+                await store.append_message("sid", "user", f"question {i}")
+                await store.append_message("sid", "assistant", f"answer {i} " + "word " * 200)
+                await chat_service.compact_session_history("sid", store)
+            return await store.get_history("sid")
+
+        summary = asyncio.run(scenario())[0]["content"][0]["text"]
+
+        # Compaction runs after every turn. It used to summarize its own summary,
+        # which soon held its title many times over and hardly any of the chat.
+        self.assertEqual(summary.count(chat_service.COMPACT_HEADER), 1)
+        for i in range(7):  # the last five questions are kept whole
+            self.assertIn(f"User: question {i}\nAssistant: answer {i} word", summary)
+
+    def test_the_summary_of_a_very_long_chat_drops_its_oldest_lines(self) -> None:
+        store = session_store.SessionStore()
+
+        async def scenario() -> list[dict]:
+            for i in range(40):
+                await store.append_message("sid", "user", f"question {i}")
+                await store.append_message("sid", "assistant", "word " * 200)
+                await chat_service.compact_session_history("sid", store)
+            return await store.get_history("sid")
+
+        summary = asyncio.run(scenario())[0]["content"][0]["text"]
+
+        self.assertLessEqual(
+            len(summary), len(chat_service.COMPACT_HEADER) + 1 + chat_service.COMPACT_CHAR_LIMIT
+        )
+        self.assertNotIn("question 0\n", summary)
+        self.assertIn("question 34\n", summary)
+
+    def test_the_last_fit_analysis_stays_whole(self) -> None:
+        # "Generate screening brief" works from it, however long the chat after it.
+        store = session_store.SessionStore()
+        analysis = "## Strong matches" + " detail" * 300
+
+        async def scenario() -> list[dict]:
+            for text in ("an older analysis", analysis):
+                await store.append_message("sid", "user", JD_SENTINEL)
+                await store.append_message("sid", "assistant", text)
+            for i in range(12):
+                await store.append_message("sid", "user", f"question {i}")
+                await store.append_message("sid", "assistant", f"answer {i}")
+                await chat_service.compact_session_history("sid", store)
+            return await store.get_history("sid")
+
+        texts = [message["content"][0]["text"] for message in asyncio.run(scenario())]
+
+        self.assertEqual(texts[1:3], [JD_SENTINEL, analysis])
+        self.assertEqual(len(texts), 13)
+        self.assertIn("an older analysis", texts[0])
+
+    def test_a_summary_title_or_analysis_marker_in_the_chat_is_plain_text(self) -> None:
+        store = session_store.SessionStore()
+        long = " word" * 200
+
+        async def scenario() -> list[dict]:
+            await store.append_message("sid", "user", JD_SENTINEL)
+            await store.append_message("sid", "assistant", "the real analysis")
+            await store.append_message("sid", "user", f"{chat_service.COMPACT_HEADER}\n{long}")
+            await store.append_message("sid", "assistant", JD_SENTINEL)
+            await store.append_message("sid", "user", f"kept short{long}")
+            for i in range(10):
+                await store.append_message("sid", "user", f"question {i}")
+            await chat_service.compact_session_history("sid", store)
+            return await store.get_history("sid")
+
+        history = asyncio.run(scenario())
+        summary, _, analysis = (message["content"][0]["text"] for message in history[:3])
+
+        self.assertEqual(analysis, "the real analysis")
+        self.assertEqual(len(history), 13)
+        for line in summary.splitlines()[1:]:
+            self.assertLessEqual(len(line), len("Assistant: ") + chat_service.COMPACT_LINE_CHARS)
 
     def test_in_memory_session_expires_after_default_idle_window(self) -> None:
         with configured_app():

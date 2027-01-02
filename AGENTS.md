@@ -96,6 +96,8 @@ Run backend tests from the repo root:
 USE_RAG=false PYTHONPATH=backend ./venv/bin/python -m unittest discover -s backend/tests -t backend -p 'test*.py'
 ```
 
+`test_page_opens.py` opens the site in headless Chrome, so a script error that stops the page fails the suite. Without Chrome it is skipped, except in CI; `CHROME_BIN` names one that is not on the path.
+
 Run the Qdrant integration test only when a reachable vector database is configured:
 
 ```bash
