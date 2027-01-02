@@ -312,6 +312,29 @@ class TestSecurityHardening(unittest.TestCase):
         self.assertEqual(len(texts), 13)
         self.assertIn("an older analysis", texts[0])
 
+    def test_a_summary_title_or_analysis_marker_in_the_chat_is_plain_text(self) -> None:
+        store = session_store.SessionStore()
+        long = " word" * 200
+
+        async def scenario() -> list[dict]:
+            await store.append_message("sid", "user", JD_SENTINEL)
+            await store.append_message("sid", "assistant", "the real analysis")
+            await store.append_message("sid", "user", f"{chat_service.COMPACT_HEADER}\n{long}")
+            await store.append_message("sid", "assistant", JD_SENTINEL)
+            await store.append_message("sid", "user", f"kept short{long}")
+            for i in range(10):
+                await store.append_message("sid", "user", f"question {i}")
+            await chat_service.compact_session_history("sid", store)
+            return await store.get_history("sid")
+
+        history = asyncio.run(scenario())
+        summary, _, analysis = (message["content"][0]["text"] for message in history[:3])
+
+        self.assertEqual(analysis, "the real analysis")
+        self.assertEqual(len(history), 13)
+        for line in summary.splitlines()[1:]:
+            self.assertLessEqual(len(line), len("Assistant: ") + chat_service.COMPACT_LINE_CHARS)
+
     def test_in_memory_session_expires_after_default_idle_window(self) -> None:
         with configured_app():
             store = session_store.SessionStore()

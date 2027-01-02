@@ -248,6 +248,8 @@ async def run_chat_guardrails(
         ))
     # The model only ever sees the visible text (prompt_injection.py).
     message = strip_invisible_text(raw_message).strip()
+    # Only the server may write this marker: compact_session_history trusts it.
+    message = message.replace(JD_SENTINEL, "jd analysis")
     if not message:
         await _reject(
             "empty_message", HTTPException(status_code=400, detail="Message cannot be empty.")
@@ -336,13 +338,16 @@ async def compact_session_history(conversation_key: str, store: SessionStore) ->
     recent = history[-COMPACT_KEEP_RECENT:]
 
     # A screening brief is written from the last fit analysis, so that one stays whole.
-    marks = [i for i, msg in enumerate(history) if _message_text(msg) == JD_SENTINEL]
+    marks = [
+        i for i, msg in enumerate(history)
+        if msg["role"] == "user" and _message_text(msg) == JD_SENTINEL
+    ]
     analysis = early[marks[-1]:marks[-1] + 2] if marks else []
 
     lines: list[str] = []
-    for msg in early:
+    for i, msg in enumerate(early):
         text = _message_text(msg)
-        if text.startswith(COMPACT_HEADER):
+        if i == 0 and text.startswith(COMPACT_HEADER):
             lines += text.splitlines()[1:]
         elif text and msg not in analysis:
             lines.append(f"{msg['role'].capitalize()}: {' '.join(text.split())[:COMPACT_LINE_CHARS]}")

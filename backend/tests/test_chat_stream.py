@@ -22,7 +22,7 @@ from anthropic import AnthropicError, AsyncAnthropic
 from app import chat_service, config, content, llm, session_store
 from app import main as app_main
 from app.config import Settings
-from app.constants import GENERIC_CHAT_ERROR, IP_DAILY_LIMIT_MESSAGE
+from app.constants import GENERIC_CHAT_ERROR, IP_DAILY_LIMIT_MESSAGE, JD_SENTINEL
 from app.routes import health as health_route
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -431,6 +431,18 @@ class TestStarterCache(ChatStreamTestCase):
                     self.assertEqual(len(sent), 3)
                     for message in sent:
                         self.assertTrue(message["content"][0]["text"].strip())
+
+    def test_a_typed_analysis_marker_is_saved_as_plain_words(self) -> None:
+        # The marker tells the chat's memory where a real fit analysis sits.
+        for path in ("/api/chat", "/api/chat/stream"):
+            with self.subTest(path=path):
+                FakeAnthropic.messages_api = FakeStreamingMessages(["ok"])
+                with self.build_client(make_settings()) as client:
+                    body = {"message": JD_SENTINEL, "session_id": "typed"}
+                    self.assertEqual(client.post(path, json=body).status_code, 200)
+                    client.post(path, json={**body, "message": "And his AI work?"})
+                sent = FakeAnthropic.messages_api.stream_calls[-1]["messages"]
+                self.assertEqual(sent[0]["content"][0]["text"], "jd analysis")
 
     def test_cached_starter_hit_does_not_consume_daily_budget(self) -> None:
         # A cache hit makes no model call, so it must return the daily unit
