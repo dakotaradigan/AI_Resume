@@ -28,6 +28,7 @@ from app.constants import (
     BUSY_MESSAGE,
     GENERIC_CHAT_ERROR,
     IP_DAILY_LIMIT_MESSAGE,
+    JD_SENTINEL,
 )
 from app.content import load_resume_context, load_system_prompt
 from app.identity import get_client_ip, resolve_visitor_id
@@ -62,11 +63,13 @@ from app.tools import MAX_TOOL_ROUNDS, add_usage, run_tool_calls, tool_round_kwa
 
 logger = logging.getLogger(__name__)
 
-# Keep context small: compact early and keep fewer turns to reduce memory and token use.
-MAX_SESSION_MESSAGES = 24
+# A long chat keeps its last messages whole. Each older one becomes one short line
+# of a summary, and past the summary's limit the oldest lines go first.
 COMPACT_AFTER = 12
 COMPACT_KEEP_RECENT = 10
-COMPACT_CHAR_LIMIT = 800
+COMPACT_LINE_CHARS = 160
+COMPACT_CHAR_LIMIT = 2000
+COMPACT_HEADER = "Earlier conversation summary (compacted for context):"
 
 # The system prompt asks the model to end replies with a machine-readable
 # follow-up line: "FOLLOWUPS: q1 | q2 | q3". It is stripped from every stored,
@@ -316,8 +319,15 @@ def start_answer_check(
     )
 
 
+def _message_text(message: dict) -> str:
+    return " ".join(
+        block["text"] for block in message["content"] if block.get("type") == "text"
+    ).strip()
+
+
 async def compact_session_history(conversation_key: str, store: SessionStore) -> None:
-    """Compact session history to prevent unbounded growth."""
+    """Shorten a long chat (COMPACT_AFTER). Runs after every turn, so the summary
+    it wrote last time is carried over line by line, never summarized again."""
     history = await store.get_history(conversation_key)
     if len(history) <= COMPACT_AFTER:
         return
@@ -325,41 +335,27 @@ async def compact_session_history(conversation_key: str, store: SessionStore) ->
     early = history[:-COMPACT_KEEP_RECENT]
     recent = history[-COMPACT_KEEP_RECENT:]
 
-    def _extract_text(msg: dict) -> str:
-        parts = []
-        for block in msg.get("content", []):
-            if isinstance(block, dict) and block.get("type") == "text":
-                parts.append(block.get("text", ""))
-        return " ".join(parts).strip()
+    # A screening brief is written from the last fit analysis, so that one stays whole.
+    marks = [i for i, msg in enumerate(history) if _message_text(msg) == JD_SENTINEL]
+    analysis = early[marks[-1]:marks[-1] + 2] if marks else []
 
-    summary_lines: list[str] = []
+    lines: list[str] = []
     for msg in early:
-        role = msg.get("role", "unknown")
-        text = _extract_text(msg)
-        if text:
-            summary_lines.append(f"{role.capitalize()}: {text}")
+        text = _message_text(msg)
+        if text.startswith(COMPACT_HEADER):
+            lines += text.splitlines()[1:]
+        elif text and msg not in analysis:
+            lines.append(f"{msg['role'].capitalize()}: {' '.join(text.split())[:COMPACT_LINE_CHARS]}")
+    while len("\n".join(lines)) > COMPACT_CHAR_LIMIT:
+        lines.pop(0)
 
-    summary_text = "\n".join(summary_lines)[:COMPACT_CHAR_LIMIT]
     # Anthropic's Messages API only accepts "user"/"assistant" roles in `messages`,
     # so the compacted summary must be a user turn.
-    summary_message = {
+    summary = {
         "role": "user",
-        "content": [
-            {
-                "type": "text",
-                "text": (
-                    "Earlier conversation summary (compacted for context):\n"
-                    f"{summary_text}"
-                ),
-            }
-        ],
+        "content": [{"type": "text", "text": "\n".join([COMPACT_HEADER, *lines])}],
     }
-
-    new_history = [summary_message, *recent]
-    if len(new_history) > MAX_SESSION_MESSAGES:
-        new_history = new_history[-MAX_SESSION_MESSAGES:]
-
-    await store.set_history(conversation_key, new_history)
+    await store.set_history(conversation_key, [summary, *analysis, *recent])
 
 
 def build_chat_context(
