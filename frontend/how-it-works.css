@@ -1,107 +1,45 @@
-/* How-it-works page. The tokens, the header, the buttons and the contact links
-   come from styles.css; this file only lays out the reading column. It is a
-   long technical read, so its text is set in the sans. */
+/* The How it works page. The tokens, the header, the block of colour and the
+   ruled rows come from styles.css. */
 
-.hiw-page,
-.hiw-footer {
-  width: 100%;
-  max-width: calc(760 * var(--u) + 2 * var(--gutter));
-  margin-inline: auto;
-  padding-inline: var(--gutter);
-}
-
-.hiw-page {
-  padding-top: clamp(32 * var(--u), 6vw, 72 * var(--u));
-  font: 400 calc(16 * var(--u))/1.65 var(--font-sans);
-  font-stretch: 94%;
-}
-
-.hiw-intro { font-family: var(--font-serif); font-stretch: normal; }
-
-/* The four points, two across. */
-.hiw-tldr {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: calc(28 * var(--u)) calc(48 * var(--u));
-  margin: clamp(32 * var(--u), 5vw, 56 * var(--u)) 0 clamp(48 * var(--u), 6vw, 72 * var(--u));
-}
-
-.hiw-point {
-  padding-top: calc(14 * var(--u));
-  border-top: 1px solid var(--hairline);
-}
-
-.hiw-point-title {
-  margin: 0 0 calc(6 * var(--u));
-  color: var(--ink);
-  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
-}
-
-.hiw-point p {
-  margin: 0;
-  color: var(--muted);
-  font-size: calc(15 * var(--u));
-  line-height: 1.55;
-}
-
-.hiw-section { margin-bottom: clamp(48 * var(--u), 6vw, 72 * var(--u)); }
-
-.hiw-stats { margin: calc(28 * var(--u)) 0 calc(32 * var(--u)); }
-
-.hiw-point .hiw-stat {
-  margin: 0 0 calc(4 * var(--u));
-  color: var(--ink);
-  font: 400 clamp(32 * var(--u), 4vw, 42 * var(--u))/1.05 var(--font-serif);
-  letter-spacing: -0.012em;
-}
-
-/* The section heading, with a line above it. */
-.hiw-section-title {
-  margin: 0;
-  padding-top: calc(18 * var(--u));
-  border-top: 1px solid var(--hairline-strong);
-  color: var(--ink);
-  font: 400 clamp(27 * var(--u), 3vw, 34 * var(--u))/1.12 var(--font-serif);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-
-.hiw-section > p {
-  margin: calc(14 * var(--u)) 0 0;
-  text-wrap: pretty;
-}
-
-.hiw-section :is(p, li) a {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: calc(3 * var(--u));
-}
-
-.hiw-section :is(p, li) a:hover { color: var(--link-hover); }
-
-.hiw-steps {
-  margin: calc(16 * var(--u)) 0 0;
-  padding-left: calc(22 * var(--u));
-}
-
-.hiw-steps li { margin: calc(8 * var(--u)) 0; }
+.hiw-page { line-height: 1.6; }
 .hiw-page strong { font-weight: 600; }
 
-.hiw-section code {
+/* ===== The video, and its steps as text ===== */
+.hiw-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: calc(22 * var(--u));
+  border-radius: calc(12 * var(--u));
+}
+
+.fold { margin-top: calc(14 * var(--u)); }
+.fold .hiw-steps { max-width: 44em; margin-top: calc(4 * var(--u)); }
+.hiw-note { max-width: 44em; margin: calc(14 * var(--u)) 0 0; font-size: var(--t-label); }
+
+.hiw-steps { margin: 0; padding-left: calc(22 * var(--u)); }
+.hiw-steps li { margin: calc(8 * var(--u)) 0; }
+
+/* ===== The rows ===== */
+/* A link into the page stops below the sticky header. */
+.hiw-rows details[id] { scroll-margin-top: calc(var(--header-height) + 10 * var(--u)); }
+
+.row-body { max-width: 46em; padding-bottom: calc(26 * var(--u)); }
+.row-body > :is(p, .hiw-steps) { margin: 0 0 calc(14 * var(--u)); }
+.row-body a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.row-body code {
   padding: 1px calc(6 * var(--u));
-  border: 1px solid var(--hairline);
   border-radius: calc(6 * var(--u));
-  background: var(--card);
+  background: var(--mist);
   font-family: var(--font-mono);
   font-size: 0.88em;
 }
 
 .hiw-pre {
-  margin: calc(16 * var(--u)) 0 0;
+  margin: 0 0 calc(16 * var(--u));
   padding: calc(16 * var(--u)) calc(18 * var(--u));
-  border-radius: var(--radius-control);
-  background: var(--card);
+  border-radius: calc(12 * var(--u));
+  background: var(--mist);
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: calc(12.5 * var(--u));
@@ -109,102 +47,42 @@
   overflow-x: auto;
 }
 
-.hiw-video {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin: calc(28 * var(--u)) 0 0;
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-control);
+/* Four facts about the tests, two across. */
+.hiw-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: calc(28 * var(--u)) calc(48 * var(--u));
+  margin: calc(22 * var(--u)) 0;
+}
+.hiw-point { padding-top: calc(14 * var(--u)); border-top: 1px solid var(--hairline); }
+.hiw-point p { margin: 0; color: var(--muted); font-size: calc(15 * var(--u)); line-height: 1.55; }
+.hiw-point .hiw-stat {
+  margin-bottom: calc(4 * var(--u));
+  color: var(--ink);
+  font: 400 var(--t-heading)/1.05 var(--font-serif);
+  letter-spacing: -0.028em;
 }
 
-.hiw-section > .hiw-note {
-  margin-top: calc(12 * var(--u));
-  color: var(--muted);
-  font-size: calc(14 * var(--u));
-}
-
-.hiw-transcript { margin-top: calc(12 * var(--u)); }
-
-.hiw-transcript summary {
-  width: fit-content;
-  padding: calc(8 * var(--u)) 0;
-  color: var(--link);
-  cursor: pointer;
-}
-
-.hiw-transcript summary:hover { color: var(--link-hover); }
-
-.hiw-diagram {
-  display: block;
-  width: 100%;
-  max-width: calc(420 * var(--u));
-  margin: calc(28 * var(--u)) auto 0;
-}
-
-.hiw-box {
-  fill: var(--card);
-  stroke: var(--hairline-strong);
-  stroke-width: 1;
-}
+/* ===== The architecture drawing ===== */
+.hiw-diagram { display: block; width: 100%; max-width: calc(420 * var(--u)); margin: calc(10 * var(--u)) 0 calc(20 * var(--u)); }
 
 /* Text inside the drawing is sized in the drawing's own units, so it stays in
    px: the drawing as a whole already grows with --u. */
-.hiw-label {
-  font-size: 13.5px;
-  font-weight: 600;
-  fill: var(--ink);
-}
+.hiw-label { font-size: 13.5px; font-weight: 600; fill: var(--ink); }
+.hiw-sublabel { font-size: 11.5px; fill: var(--muted); }
+.hiw-sse-label { font-weight: 600; fill: var(--ink); }
 
-.hiw-sublabel {
-  font-size: 11.5px;
-  fill: var(--muted);
-}
+.hiw-box { fill: #ffffff; stroke: var(--ink); stroke-width: 1.5; }
+.hiw-line { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+.hiw-arrowhead { fill: var(--ink); }
+/* Blue is only for the way back: the answer, as it streams. */
+.hiw-line-sse { stroke: #2f7fd6; stroke-width: 2.4; }
 
-.hiw-line {
-  stroke: var(--hairline-strong);
-  stroke-width: 1.4;
-  fill: none;
-}
-
-/* The accent is reserved for the SSE return path. */
-.hiw-line-sse {
-  stroke: var(--accent);
-  stroke-width: 1.8;
-}
-
-.hiw-sse-label {
-  fill: var(--accent-dk);
-  font-weight: 600;
-}
-
-.hiw-arrowhead { fill: var(--muted); }
-
-.hiw-aside {
-  padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u));
-  border-radius: var(--radius-control);
-  background: var(--card);
-}
-
-.hiw-aside-title {
-  margin: 0 0 calc(6 * var(--u));
-  color: var(--ink);
-  font: 400 calc(24 * var(--u))/1.15 var(--font-serif);
-}
-
-.hiw-aside p { margin: 0; }
-
-.hiw-footer { padding-block: 0 clamp(40 * var(--u), 6vw, 72 * var(--u)); }
-
-/* A link into the page stops below the sticky header. */
-.hiw-section[id] { scroll-margin-top: calc(var(--header-height) + 16 * var(--u)); }
-
-/* On a phone the photo stands for the name, as it does on the other pages. */
 @media (max-width: 760px) {
-  .site-header .brand-name { display: none; }
+  .panel#video { padding: calc(22 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u)); }
+  .panel#video > :is(h2, .line, .fold) { margin-inline: calc(8 * var(--u)); }
 }
 
 @media (max-width: 640px) {
-  .hiw-tldr { grid-template-columns: 1fr; gap: calc(20 * var(--u)); }
-  .hiw-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(20 * var(--u)) calc(24 * var(--u)); }
+  .hiw-stats { gap: calc(20 * var(--u)) calc(24 * var(--u)); }
 }

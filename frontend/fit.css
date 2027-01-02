@@ -3,28 +3,28 @@
    the tab lives in a shadow root. */
 :root, :host {
   color-scheme: only light;
-  --ink: #17233f;
-  --text: #17233f;
-  --muted: #4c566b;
-  --label: #5b6478;
-  --bg: #f2f0eb;
-  --card: #fbfaf7;
-  --hairline: rgba(23, 35, 63, 0.16);
-  /* One colour for each area: bay, ultramarine, fir, pool. */
-  --area-0: #1377c3;
-  --area-1: #2f4583;
-  --area-2: #395d36;
-  --area-3: #11929b;
+  --ink: #0b1328;
+  --text: #0b1328;
+  --muted: #5d6473;
+  --label: #5d6473;
+  --bg: #ffffff;
+  --card: #ffffff;
+  --hairline: rgba(11, 19, 40, 0.14);
+  /* One colour for each area: blue, brick, navy, green. */
+  --area-0: #0f56a8;
+  --area-1: #a13a26;
+  --area-2: #0b1b36;
+  --area-3: #2c8263;
   --serif: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --sans: "Archivo", "Arial Narrow", system-ui, sans-serif;
+  --sans: "Inter", system-ui, sans-serif;
 }
 #page, #page * { box-sizing: border-box; min-width: 0; }
 #page {
   display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--bg);
-  color: var(--text); font: 15px/1.5 var(--sans); font-stretch: 92%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+  color: var(--text); font: 15px/1.5 var(--sans); -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 [hidden] { display: none !important; }
-button { font: inherit; font-stretch: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 #window { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-height: 250px; overflow: hidden; }
@@ -43,8 +43,8 @@ button { font: inherit; font-stretch: inherit; color: inherit; cursor: pointer; 
 /* What a whole place backs stands in the middle, where there is width for it. */
 .fg-label--need.is-whole { max-width: 124px; }
 .fg-label--place { max-width: 156px; color: var(--ink); font: 400 18px/1.1 var(--serif); }
-.fg-label--place small { display: block; color: var(--muted); margin-top: 2px; font: 450 12px/1.25 var(--sans); font-stretch: 92%; }
-.fg-label--area, .fg-label--caption { max-width: none; color: var(--label); font: 500 13.5px/1.3 var(--sans); font-stretch: 92%; }
+.fg-label--place small { display: block; color: var(--muted); margin-top: 2px; font: 450 12px/1.25 var(--sans); }
+.fg-label--area, .fg-label--caption { max-width: none; color: var(--label); font: 500 13.5px/1.3 var(--sans); }
 .fg-label--area { color: var(--ink); }
 .fg-label--area::before, .dot { content: ""; display: inline-block; flex: none; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--dot); }
 .dot { margin: 0; }

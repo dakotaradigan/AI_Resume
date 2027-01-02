@@ -2,12 +2,11 @@
 // opens the pages, frames one thing at each stop, and says one line about it.
 // Every line is written here, from the facts in data/resume.json; no model
 // answers, so a tour costs nothing and always says the same.
-import { goToStep, isCareerPinned, setDockSpace, stepIndex } from "./career.js";
+import { careerStep, setDockSpace } from "./career.js";
 import { needButton, pickNeed } from "./fit.js";
-import { rippleAt } from "./landing.js";
 import { currentPage, goToPage, onPageChange } from "./pages.js";
 import { byId, calm, everyFrame, headerHeight, isCovered, scrollPage, scrollToElement } from "./util.js";
-import { goToProject, showAgentStep } from "./work.js";
+import { projectCard, showAgentStep } from "./work.js";
 
 const STOP_MS = 8500;
 const AGENT_STEP_MS = 1250;
@@ -26,11 +25,9 @@ const careerStop = (year) => ({
   page: "career",
   name: `Career · ${year}`,
   show() {
-    const index = stepIndex(year);
-    press(byId("years").children[index]);
-    goToStep(index);
-    if (!isCareerPinned()) scrollIntoRoom(byId("career-card"));
-    return [byId("career-card")];
+    const step = careerStep(year);
+    scrollIntoRoom(step);
+    return [step];
   },
 });
 
@@ -58,8 +55,9 @@ const projectStop = (name, index) => ({
   page: "projects",
   name: `Side projects · ${name}`,
   show() {
-    scrollIntoRoom(byId("project-cards"));
-    return [goToProject(index)];
+    const card = projectCard(index);
+    scrollIntoRoom(card);
+    return [card];
   },
 });
 
@@ -116,8 +114,7 @@ const ROUTES = {
 };
 
 // ===== Pointing at things =====
-/** Two rings where the tour presses something. On the landing page the sheet
- * takes the press as well. */
+/** Two rings where the tour presses something. */
 function press(element) {
   const box = element?.getBoundingClientRect();
   if (!box?.width || box.bottom < 0 || box.top > window.innerHeight) return;
@@ -127,7 +124,6 @@ function press(element) {
   tap.classList.remove("is-on");
   void tap.offsetWidth; // so the rings start again
   tap.classList.add("is-on");
-  rippleAt(x, y);
 }
 
 let framed = []; // the elements inside the frame

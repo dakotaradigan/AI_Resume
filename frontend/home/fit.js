@@ -8,22 +8,21 @@ const STRONG = 3; // the top one of Jev's four levels
 const LINE_GAP = 7; // pixels between two lines that meet at the same box
 const SVG = "http://www.w3.org/2000/svg";
 
-// The six requirements to show, by a phrase in the saved sample, with a name
+// The requirements to show, by a phrase in the saved sample, with a name
 // short enough for a phone.
 const NEEDS = [
   ["own the roadmap", "Own the AI platform roadmap"],
   ["retrieval-augmented generation", "RAG, vector databases, evals"],
   ["model risk", "Model risk and AI governance"],
   ["Model Context Protocol", "MCP or agent frameworks"],
-  ["institutional clients", "Launches to institutional clients"],
-  ["MBA or CFA", "An MBA or CFA"],
 ];
-const SHORT_WORK = { "Resume Assistant": "This resume", "MBA (Finance)": "MBA in finance" };
+const SHORT_WORK = { "Resume Assistant": "This resume" };
 
 const lines = byId("weave-lines");
 let needs = []; // { button, workIndexes }
 let works = []; // the boxes on the right
 let picked = -1;
+let drawing = 0;
 
 /** The needs above that the sample still has, each with its strong matches. */
 function strongMatches(graph) {
@@ -51,7 +50,13 @@ function build(matches) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
-    button.addEventListener("click", () => pickNeed(picked === index ? -1 : index));
+    button.addEventListener("click", () => {
+      pickNeed(picked === index ? -1 : index);
+      // The lines of a requirement the visitor picks draw themselves.
+      lines.classList.add("is-drawing");
+      clearTimeout(drawing);
+      drawing = setTimeout(() => lines.classList.remove("is-drawing"), 800);
+    });
     return { button, workIndexes: work.map((name) => names.indexOf(name)) };
   });
   byId("weave-needs").replaceChildren(...needs.map(({ button }) => item(button)));
@@ -76,6 +81,7 @@ function drawLines() {
     const to = (middle(works[link.work]) + fan(link, "work")).toFixed(1);
     const half = box.width / 2;
     const path = document.createElementNS(SVG, "path");
+    path.setAttribute("pathLength", "1"); // so that it can be drawn on
     path.setAttribute("d", `M0 ${from}C${half} ${from} ${half} ${to} ${box.width} ${to}`);
     if (picked >= 0) path.setAttribute("class", link.need === picked ? "is-picked" : "is-faint");
     return path;
@@ -106,6 +112,6 @@ export function startFit() {
     pickNeed(0);
   }).catch(() => {
     byId("weave").hidden = true;
-    document.querySelector(".weave-note").hidden = true;
+    byId("weave-note").hidden = true;
   });
 }

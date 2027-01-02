@@ -52,7 +52,7 @@ class TestPageOpens(unittest.TestCase):
 
     def test_the_site_starts(self) -> None:
         page = self.open("/#career")
-        self.assertIn("thanks for stopping by", page)  # the chat (app.js)
+        self.assertIn("What do you want to know?", page)  # the chat (app.js)
         self.assertRegex(page, r'<html[^>]* data-view="career"')  # the pages (home/)
         self.assertIn("Own the AI platform roadmap", page)  # the saved sample role
 

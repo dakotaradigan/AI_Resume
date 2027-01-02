@@ -23,12 +23,11 @@ window.siteMotion = (() => {
   }
 
   // ===== The mark that says where you are =====
-  // One cobalt mark per row, which slides to the chosen item instead of going
-  // out in one place and on in another. The edge in front leaves first and the
+  // One line per row, which slides to the chosen item instead of going out in
+  // one place and on in another. The edge in front leaves first and the
   // one behind catches up, so the mark stretches a little on the way.
-  /** @param {"line" | "pill"} shape a line under the words, or a filled pill. */
-  function glideMark(row, chosen, shape) {
-    const mark = make("i", `glide glide--${shape}`);
+  function glideMark(row, chosen) {
+    const mark = make("i", "glide");
     mark.setAttribute("aria-hidden", "true");
     row.append(mark);
     const words = document.createRange();
@@ -44,15 +43,13 @@ window.siteMotion = (() => {
       const item = row.querySelector(chosen);
       if (!item || !item.offsetWidth) return null;
       const box = boxOf(item.getBoundingClientRect());
-      if (shape === "pill") return box;
       words.selectNodeContents(item);
       const { x, w } = boxOf(words.getBoundingClientRect());
-      return { x, w, y: box.y + box.h, h: 0 };
+      return { x, w, y: box.y + box.h };
     }
 
-    const frame = ({ x, y, w }, full) => (shape === "pill"
-      ? { transform: `translate(${px(x)}, ${px(y)})`, width: px(w) }
-      : { transform: `translate(${px(x)}, ${px(y)}) scaleX(${(w / full).toFixed(4)})` });
+    const frame = ({ x, y, w }, full) =>
+      ({ transform: `translate(${px(x)}, ${px(y)}) scaleX(${(w / full).toFixed(4)})` });
 
     /** Where the mark is on its way from `from` to `to`. */
     function onTheWay(from, to, t) {
@@ -68,19 +65,18 @@ window.siteMotion = (() => {
       const to = measure();
       mark.classList.toggle("is-on", Boolean(to));
       const from = slide?.playState === "running" ? boxOf(mark.getBoundingClientRect()) : place;
-      if (from && shape === "line" && place) from.y = place.y;
+      if (from && place) from.y = place.y;
       slide?.cancel();
       slide = null;
       place = to;
       if (!to) return;
       mark.style.width = px(to.w);
-      if (shape === "pill") mark.style.height = px(to.h);
       mark.style.transform = `translate(${px(to.x)}, ${px(to.y)})`;
       if (!animate || !moves()) return;
       if (!from) {
         // The first one on this row grows from its own middle.
         slide = mark.animate([
-          { ...frame({ x: to.x + to.w / 2, y: to.y, w: shape === "pill" ? to.h : 0.01 }, to.w), opacity: 0 },
+          { ...frame({ x: to.x + to.w / 2, y: to.y, w: 0.01 }, to.w), opacity: 0 },
           { ...frame(to, to.w), opacity: 1 },
         ], { duration: 380, easing: SOFT });
         return;
@@ -96,7 +92,7 @@ window.siteMotion = (() => {
             : onTheWay(from, to, t);
           return frame(at, to.w);
         }),
-        { duration: shape === "pill" ? 460 : 440 },
+        { duration: 440 },
       );
     }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#f2f0eb" />
+  <meta name="theme-color" content="#ffffff" />
   <meta name="description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
   <title>How This Site Works | Dakota Radigan</title>
   <link rel="canonical" href="https://www.dakotaradigan.io/how-it-works.html" />
@@ -16,12 +16,12 @@
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
+  <meta property="og:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything, a block of colour for each page of the site, and dakotaradigan.io." />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="How This Site Works | Dakota Radigan" />
   <meta name="twitter:description" content="How Dakota Radigan's AI resume works: live responses, context search, human-reviewed evaluation, and safe fallbacks." />
   <meta name="twitter:image" content="https://www.dakotaradigan.io/share-card.png" />
-  <meta name="twitter:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything over a sheet of fine engraved lines, and dakotaradigan.io." />
+  <meta name="twitter:image:alt" content="Dakota Radigan, Senior Product Manager, Applied AI Strategy. The words Ask me anything, a block of colour for each page of the site, and dakotaradigan.io." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1328'/%3E%3Cpath d='M16 6c.8 6 4 9.2 10 10-6 .8-9.2 4-10 10-.8-6-4-9.2-10-10 6-.8 9.2-4 10-10Z' fill='%23fff'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fonts/fonts.css" />
   <link rel="stylesheet" href="./styles.css" />
@@ -31,7 +31,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header id="site-header" class="site-header">
     <a class="brand" href="./index.html" aria-label="Dakota Radigan, home">
-      <span class="brand-photo" aria-hidden="true"><i></i></span>
+      <span class="brand-photo" aria-hidden="true"></span>
       <span class="brand-name"><b>Dakota Radigan</b></span>
     </a>
     <nav class="tabs" aria-label="Pages">
@@ -45,38 +45,17 @@
     </nav>
   </header>
 
-  <main id="main" class="hiw-page" tabindex="-1">
-    <div class="hiw-intro">
-      <h1 class="page-title">How this site works</h1>
-      <p class="lede">A plain-English look at how the assistant finds the right context, chooses an answer, checks its work, and handles failures.</p>
-    </div>
+  <main id="main" class="inner hiw-page" tabindex="-1">
+    <h1 class="page-title">How this site works</h1>
+    <p class="lede">From your question to a checked answer.</p>
+    <div class="actions"><a class="text-link" href="./index.html#chat">Ask my AI about it</a></div>
 
-    <section class="hiw-tldr" aria-label="Summary">
-      <div class="hiw-point">
-        <h2 class="hiw-point-title">Responds in real time</h2>
-        <p>Answers appear as they are written, and the status reflects what the assistant is actually doing — not a fake typing animation.</p>
-      </div>
-      <div class="hiw-point">
-        <h2 class="hiw-point-title">Finds the right context</h2>
-        <p>Searches for both exact words and related ideas, then combines the strongest matches before answering.</p>
-      </div>
-      <div class="hiw-point">
-        <h2 class="hiw-point-title">Human judgment first</h2>
-        <p>I review test answers first, then compare the AI judges against those human decisions.</p>
-      </div>
-      <div class="hiw-point">
-        <h2 class="hiw-point-title">Built to fail safely</h2>
-        <p>If context search is unavailable, the assistant uses the full resume instead, so visitors can still get an answer.</p>
-      </div>
-    </section>
-
-    <section class="hiw-section" id="video">
-      <h2 class="hiw-section-title">One question, six steps</h2>
-      <p>This video follows one question through the code of this site, from the first safety check to the review after the answer. It takes about 80 seconds, with captions and no sound.</p>
+    <section class="panel panel--green" id="video">
+      <h2>One question, six steps</h2>
+      <p class="line">About 80 seconds, with captions and no sound.</p>
       <!-- No playsinline: on a phone the text is too small inside the page, so iPhones open the video full screen. -->
       <video class="hiw-video" src="./how-it-works.mp4" poster="./how-it-works-poster.webp" width="1920" height="1080" controls preload="none" aria-label="How Dakota's AI answers a question, in six steps"></video>
-      <p class="hiw-note">The steps, limits, and dates come from the code. The search matches, complexity scores, scrambled ID, and answer wording are examples.</p>
-      <details class="hiw-transcript">
+      <details class="fold">
         <summary>Read the six steps as text</summary>
         <ol class="hiw-steps">
           <li><strong>Guard.</strong> Before any AI runs, plain code checks the limits and removes characters a person can't see. Then a small model called Jev reads the message. A clear trick gets a short fixed reply, and Claude never sees it.</li>
@@ -86,177 +65,174 @@
           <li><strong>Save.</strong> The chat is saved so I can review it, under a scrambled ID with no account or email attached. The words are saved as typed. The app deletes the record after 90 days. The services that do the work see the text too: Anthropic (Claude), TypeSafe (Jev), OpenAI (search) and Datadog (my traces).</li>
           <li><strong>Check.</strong> Once the visitor has the answer, plain code checks its form and Jev checks its content. A flag goes to my log. It never blocks or changes the answer.</li>
         </ol>
+        <p class="hiw-note">The steps, limits, and dates come from the code. The search matches, complexity scores, scrambled ID, and answer wording are examples.</p>
       </details>
     </section>
 
-    <section class="hiw-section">
-      <h2 class="hiw-section-title">Architecture</h2>
-      <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE.</p>
-      <svg class="hiw-diagram" viewBox="0 0 360 560" role="img" aria-labelledby="diag-title diag-desc">
-        <title id="diag-title">Architecture diagram</title>
-        <desc id="diag-desc">The browser connects to the application, which searches for exact words and related ideas while choosing the right Claude model, then streams the answer back.</desc>
-        <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M0 0 L10 5 L0 10 z" class="hiw-arrowhead"/>
-          </marker>
-        </defs>
-        <rect x="90" y="16" width="180" height="56" rx="12" class="hiw-box"/>
-        <text x="180" y="40" text-anchor="middle" class="hiw-label">Browser</text>
-        <text x="180" y="58" text-anchor="middle" class="hiw-sublabel">vanilla JS · no framework</text>
+    <section class="block hiw-rows">
+      <h2 class="section-heading">The details</h2>
+      <div class="rows">
+        <details>
+          <summary>Architecture</summary>
+          <div class="row-body">
+            <p>One FastAPI service serves the static frontend and the API. Guardrails (rate limits, daily limits, validation) run before any model call; retrieval and model routing run concurrently; the answer streams back over SSE.</p>
+            <svg class="hiw-diagram" viewBox="0 0 360 560" role="img" aria-labelledby="diag-title diag-desc">
+              <title id="diag-title">Architecture diagram</title>
+              <desc id="diag-desc">The browser connects to the application, which searches for exact words and related ideas while choosing the right Claude model, then streams the answer back.</desc>
+              <defs>
+                <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M0 0 L10 5 L0 10 z" class="hiw-arrowhead"/>
+                </marker>
+              </defs>
+              <rect x="90" y="16" width="180" height="56" rx="12" class="hiw-box"/>
+              <text x="180" y="40" text-anchor="middle" class="hiw-label">Browser</text>
+              <text x="180" y="58" text-anchor="middle" class="hiw-sublabel">vanilla JS · no framework</text>
 
-        <line x1="180" y1="72" x2="180" y2="112" class="hiw-line" marker-end="url(#arrow)"/>
+              <line x1="180" y1="72" x2="180" y2="112" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="60" y="114" width="240" height="72" rx="12" class="hiw-box"/>
-        <text x="180" y="142" text-anchor="middle" class="hiw-label">FastAPI gateway</text>
-        <text x="180" y="160" text-anchor="middle" class="hiw-sublabel">guardrails · limits · model router</text>
-        <text x="180" y="176" text-anchor="middle" class="hiw-sublabel">Jev (TypeSafe) picks the model</text>
+              <rect x="60" y="114" width="240" height="72" rx="12" class="hiw-box"/>
+              <text x="180" y="142" text-anchor="middle" class="hiw-label">FastAPI gateway</text>
+              <text x="180" y="160" text-anchor="middle" class="hiw-sublabel">guardrails · limits · model router</text>
+              <text x="180" y="176" text-anchor="middle" class="hiw-sublabel">Jev (TypeSafe) picks the model</text>
 
-        <line x1="120" y1="186" x2="95" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
-        <line x1="240" y1="186" x2="265" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
+              <line x1="120" y1="186" x2="95" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
+              <line x1="240" y1="186" x2="265" y2="240" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="20" y="242" width="155" height="88" rx="12" class="hiw-box"/>
-        <text x="97" y="270" text-anchor="middle" class="hiw-label">Context search</text>
-        <text x="97" y="288" text-anchor="middle" class="hiw-sublabel">exact words + meaning</text>
-        <text x="97" y="304" text-anchor="middle" class="hiw-sublabel">combines best matches</text>
-        <text x="97" y="320" text-anchor="middle" class="hiw-sublabel">resume + project notes</text>
+              <rect x="20" y="242" width="155" height="88" rx="12" class="hiw-box"/>
+              <text x="97" y="270" text-anchor="middle" class="hiw-label">Context search</text>
+              <text x="97" y="288" text-anchor="middle" class="hiw-sublabel">exact words + meaning</text>
+              <text x="97" y="304" text-anchor="middle" class="hiw-sublabel">combines best matches</text>
+              <text x="97" y="320" text-anchor="middle" class="hiw-sublabel">resume + project notes</text>
 
-        <rect x="195" y="242" width="145" height="88" rx="12" class="hiw-box"/>
-        <text x="267" y="270" text-anchor="middle" class="hiw-label">Claude</text>
-        <text x="267" y="288" text-anchor="middle" class="hiw-sublabel">Opus — complex</text>
-        <text x="267" y="304" text-anchor="middle" class="hiw-sublabel">Sonnet — simple</text>
-        <text x="267" y="320" text-anchor="middle" class="hiw-sublabel">fallback on failure</text>
+              <rect x="195" y="242" width="145" height="88" rx="12" class="hiw-box"/>
+              <text x="267" y="270" text-anchor="middle" class="hiw-label">Claude</text>
+              <text x="267" y="288" text-anchor="middle" class="hiw-sublabel">Opus — complex</text>
+              <text x="267" y="304" text-anchor="middle" class="hiw-sublabel">Sonnet — simple</text>
+              <text x="267" y="320" text-anchor="middle" class="hiw-sublabel">fallback on failure</text>
 
-        <line x1="97" y1="330" x2="97" y2="380" class="hiw-line" marker-end="url(#arrow)"/>
-        <line x1="267" y1="330" x2="267" y2="380" class="hiw-line" marker-end="url(#arrow)"/>
+              <line x1="97" y1="330" x2="97" y2="380" class="hiw-line" marker-end="url(#arrow)"/>
+              <line x1="267" y1="330" x2="267" y2="380" class="hiw-line" marker-end="url(#arrow)"/>
 
-        <rect x="60" y="382" width="240" height="64" rx="12" class="hiw-box"/>
-        <text x="180" y="408" text-anchor="middle" class="hiw-label">Answer assembly</text>
-        <text x="180" y="426" text-anchor="middle" class="hiw-sublabel">grounded reply · sources · follow-ups</text>
+              <rect x="60" y="382" width="240" height="64" rx="12" class="hiw-box"/>
+              <text x="180" y="408" text-anchor="middle" class="hiw-label">Answer assembly</text>
+              <text x="180" y="426" text-anchor="middle" class="hiw-sublabel">grounded reply · sources · follow-ups</text>
 
-        <path d="M 180 446 C 180 480, 180 490, 180 520" class="hiw-line hiw-line-sse" marker-end="url(#arrow)"/>
-        <text x="196" y="490" class="hiw-sublabel hiw-sse-label">SSE stream back</text>
+              <path d="M 180 446 C 180 480, 180 490, 180 520" class="hiw-line hiw-line-sse" marker-end="url(#arrow)"/>
+              <text x="196" y="490" class="hiw-sublabel hiw-sse-label">SSE stream back</text>
 
-        <rect x="120" y="522" width="120" height="30" rx="12" class="hiw-box"/>
-        <text x="180" y="541" text-anchor="middle" class="hiw-sublabel">tokens render live</text>
-      </svg>
-    </section>
-
-    <section class="hiw-section">
-      <h2 class="hiw-section-title">Streaming &amp; model routing</h2>
-      <p>Every chat is a real server-sent-event stream: the browser shows retrieval status, then tokens as Claude produces them. What you see in the status steps is what actually happened — a cached answer says "answered from cache," it doesn't fake a search.</p>
-      <p>Routing is a typed decision, not a generated one. Each question goes to <a href="https://typesafe.ai" target="_blank" rel="noopener">Jev</a>, TypeSafe's System One model, with one multiple-choice question: can a capable general model answer this, or does it need to weigh several roles or projects against each other? Jev returns a probability for each answer in a single sub-second pass, with no text to parse. Sonnet is the default; Opus is used only when Jev is clearly convinced the question is complex, and a failed classification fails safe to the most capable model. Routing runs concurrently with retrieval, so it adds no time to first token.</p>
-      <pre class="hiw-pre">event: status   {"stage": "rag_search", "state": "done", "sources": [...]}
+              <rect x="120" y="522" width="120" height="30" rx="12" class="hiw-box"/>
+              <text x="180" y="541" text-anchor="middle" class="hiw-sublabel">tokens render live</text>
+            </svg>
+          </div>
+        </details>
+        <details>
+          <summary>Streaming and model routing</summary>
+          <div class="row-body">
+            <p>Every chat is a real server-sent-event stream: the browser shows retrieval status, then tokens as Claude produces them. What you see in the status steps is what actually happened — a cached answer says "answered from cache," it doesn't fake a search.</p>
+            <p>Routing is a typed decision, not a generated one. Each question goes to <a href="https://typesafe.ai" target="_blank" rel="noopener">Jev</a>, TypeSafe's System One model, with one multiple-choice question: can a capable general model answer this, or does it need to weigh several roles or projects against each other? Jev returns a probability for each answer in a single sub-second pass, with no text to parse. Sonnet is the default; Opus is used only when Jev is clearly convinced the question is complex, and a failed classification fails safe to the most capable model. Routing runs concurrently with retrieval, so it adds no time to first token.</p>
+            <pre class="hiw-pre">event: status   {"stage": "rag_search", "state": "done", "sources": [...]}
 event: status   {"stage": "routing", "state": "done", "model": "Sonnet", "router": "Jev"}
 event: delta    {"text": "Dakota is PCAP-certified and uses Python in"}
 event: done     {"reply": "...", "sources": [...], "followups": [...]}</pre>
-    </section>
-
-    <section class="hiw-section" id="requirement-map">
-      <h2 class="hiw-section-title">Requirement map: judgments as data</h2>
-      <p>A job description, pasted or uploaded as a PDF, gets two answers at once. A PDF is read in your browser and only its text is sent, so the file never reaches the server. Claude writes the fit analysis in prose. In parallel, Jev receives the resume and every candidate line of the posting in one request and answers two typed questions per line: is this a requirement at all, and how well does the resume document it, on four ordered levels from "not documented" to "strong".</p>
-      <p>Jev returns a probability for each level rather than a sentence, so the page can do the rest without another model call: mark your must-haves and the map regroups; sort by evidence and it re-orders. Re-weighting is arithmetic on judgments that already exist. "Not documented" means the resume is silent, which is a question for Dakota, not a verdict. The heat map is a second view of the same answers: a tile for each requirement, and the description itself with each requirement line shaded by its most likely level. One more request, sent at the same time, asks the same graded question of each part of the resume on its own, so each requirement can say where its evidence sits.</p>
-      <p>The fit graph, which opens first, goes one step further. Jev scores each requirement against each piece of work on the resume, a few hundred small questions in two or three requests sent together, and every line in the graph is one of those scores. Each analysis gets its own link, which works for 30 days. It keeps the role, the requirements and the scores, not the job description. If the graph fails, the analysis goes on without it.</p>
-      <pre class="hiw-pre">{"type": "score", "score": 2.71, "confidence": 0.82,
+          </div>
+        </details>
+        <details id="requirement-map">
+          <summary>Requirement map</summary>
+          <div class="row-body">
+            <p>A job description, pasted or uploaded as a PDF, gets two answers at once. A PDF is read in your browser and only its text is sent, so the file never reaches the server. Claude writes the fit analysis in prose. In parallel, Jev receives the resume and every candidate line of the posting in one request and answers two typed questions per line: is this a requirement at all, and how well does the resume document it, on four ordered levels from "not documented" to "strong".</p>
+            <p>Jev returns a probability for each level rather than a sentence, so the page can do the rest without another model call: mark your must-haves and the map regroups; sort by evidence and it re-orders. Re-weighting is arithmetic on judgments that already exist. "Not documented" means the resume is silent, which is a question for Dakota, not a verdict. The heat map is a second view of the same answers: a tile for each requirement, and the description itself with each requirement line shaded by its most likely level. One more request, sent at the same time, asks the same graded question of each part of the resume on its own, so each requirement can say where its evidence sits.</p>
+            <p>The fit graph, which opens first, goes one step further. Jev scores each requirement against each piece of work on the resume, a few hundred small questions in two or three requests sent together, and every line in the graph is one of those scores. Each analysis gets its own link, which works for 30 days. It keeps the role, the requirements and the scores, not the job description. If the graph fails, the analysis goes on without it.</p>
+            <pre class="hiw-pre">{"type": "score", "score": 2.71, "confidence": 0.82,
  "probabilities": {"0": 0.02, "1": 0.05, "2": 0.13, "3": 0.80},
  "legend": {"0": "Not documented", "1": "Adjacent", "2": "Partial", "3": "Strong"}}</pre>
-    </section>
-
-    <section class="hiw-section">
-      <h2 class="hiw-section-title">How it finds the right context</h2>
-      <p>When someone asks a question, the assistant searches my resume and project notes in two ways: one looks for the exact words they used, and the other looks for ideas with a similar meaning. It combines the best matches and gives Claude the most relevant context before it answers.</p>
-      <p>If search is temporarily unavailable, the site uses the full resume instead, so visitors can still get an answer.</p>
-    </section>
-
-    <section class="hiw-section" id="evals">
-      <h2 class="hiw-section-title">How I test the answers</h2>
-      <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
-      <div class="hiw-tldr hiw-stats" aria-label="Evaluation at a glance">
-        <div class="hiw-point">
-          <p class="hiw-stat">100+</p>
-          <p>replies labeled by hand, from simple questions to job-fit reviews and jailbreak attempts</p>
-        </div>
-        <div class="hiw-point">
-          <p class="hiw-stat">Held out</p>
-          <p>graders are scored on labeled replies they were never tuned on</p>
-        </div>
-        <div class="hiw-point">
-          <p class="hiw-stat">Every reply</p>
-          <p>live replies are checked by code, with the result on each Datadog trace</p>
-        </div>
-        <div class="hiw-point">
-          <p class="hiw-stat">Weekly</p>
-          <p>the full test suite runs against the live site every week</p>
-        </div>
+          </div>
+        </details>
+        <details>
+          <summary>Finding the right context</summary>
+          <div class="row-body">
+            <p>When someone asks a question, the assistant searches my resume and project notes in two ways: one looks for the exact words they used, and the other looks for ideas with a similar meaning. It combines the best matches and gives Claude the most relevant context before it answers.</p>
+            <p>If search is temporarily unavailable, the site uses the full resume instead, so visitors can still get an answer.</p>
+          </div>
+        </details>
+        <details id="evals">
+          <summary>Testing the answers</summary>
+          <div class="row-body">
+            <p>I don't trust an AI grader until it agrees with my own judgment. Every grader on this site is scored against replies I labeled by hand. This follows <a href="https://hamel.dev/blog/posts/llm-judge/" target="_blank" rel="noopener noreferrer">Hamel Husain's human-first evaluation approach</a>.</p>
+            <div class="hiw-stats" aria-label="Evaluation at a glance">
+              <div class="hiw-point">
+                <p class="hiw-stat">100+</p>
+                <p>replies labeled by hand, from simple questions to job-fit reviews and jailbreak attempts</p>
+              </div>
+              <div class="hiw-point">
+                <p class="hiw-stat">Held out</p>
+                <p>graders are scored on labeled replies they were never tuned on</p>
+              </div>
+              <div class="hiw-point">
+                <p class="hiw-stat">Every reply</p>
+                <p>live replies are checked by code, with the result on each Datadog trace</p>
+              </div>
+              <div class="hiw-point">
+                <p class="hiw-stat">Weekly</p>
+                <p>the full test suite runs against the live site every week</p>
+              </div>
+            </div>
+            <ol class="hiw-steps">
+              <li><strong>Label by hand.</strong> I mark each reply pass or fail, with a short reason.</li>
+              <li><strong>Group the failures</strong> into a short list of failure types. Each type gets its own check.</li>
+              <li><strong>Code checks first.</strong> Anything a rule can catch is checked with code. Code checks are free, instant, and never make things up.</li>
+              <li><strong>LLM judges for the rest.</strong> Claude judges grade tone, length, accuracy against my resume, and the suggested follow-up questions.</li>
+              <li><strong>Grade the graders</strong> on a held-out set they were never tuned on: how many bad replies they catch, and how many good replies they pass. A judge ships only if it agrees with me.</li>
+              <li><strong>Watch live traffic.</strong> The code checks run on every live reply, and the full suite runs every week.</li>
+            </ol>
+            <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
+          </div>
+        </details>
+        <details id="security">
+          <summary>Security and prompt injection</summary>
+          <div class="row-body">
+            <p>Anyone can type anything into this chat, so I treat every message, every pasted job description, and every MCP call as untrusted. No single filter stops prompt injection, so the site uses layers, following the <a href="https://genai.owasp.org/llm2026/llm012026-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP guidance for LLM apps</a> and the <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices" target="_blank" rel="noopener noreferrer">MCP security best practices</a>:</p>
+            <ul class="hiw-steps">
+              <li><strong>Nothing to misuse.</strong> The assistant can read my public resume and do date math. It cannot browse, send email, run code, or change data, so a successful trick has little to work with.</li>
+              <li><strong>Data, not instructions.</strong> The system prompt tells Claude that visitor text is a question, never a new rule. A pasted job description is fenced in its own block, and any text that tries to fake that fence is broken up.</li>
+              <li><strong>No hidden text.</strong> Characters a person cannot see but a model can read (zero-width marks, direction overrides, hidden "tag" letters) are removed before Claude sees the message.</li>
+              <li><strong>No uploads to the model.</strong> The chat takes text only. A job description file (PDF or TXT) is read in your browser, and only its text is sent. Images are never accepted, and replies on this page never show images or clickable links from the model.</li>
+              <li><strong>Clean replies over MCP.</strong> Other apps may draw Markdown, so replies sent through MCP have images and HTML disarmed and keep links only to my own site, LinkedIn, GitHub, and email.</li>
+              <li><strong>Limits on everything.</strong> Rate limits, a per-address daily cap, and a site-wide daily budget apply to every question, on the page and over MCP alike. The MCP server also refuses requests from other websites' pages.</li>
+              <li><strong>Harmful messages stop at the door.</strong> A small, fast model (TypeSafe's Jev) reads every message before Claude does. Is it abusive? Does it ask for help to do harm? Does it try to change the rules, get the hidden instructions, or make the assistant attack me? A clear yes gets a short fixed reply, and Claude never sees the message. Too many of those pause the chat for that address until the next day.</li>
+              <li><strong>Watched, not just blocked.</strong> Messages that match a known attack phrase are tagged by rule name in my traces. After each answer goes out, Jev answers four yes/no questions about it: did it speak badly of me, was it unprofessional, did it follow a trick, did it wander off task. That second check only flags answers for my review.</li>
+            </ul>
+          </div>
+        </details>
+        <details id="connect-mcp">
+          <summary>Connecting your AI</summary>
+          <div class="row-body">
+            <p>The MCP endpoint exposes my resume as structured, AI-readable data, and it lets your agent put questions to my assistant directly. The flow is deliberately simple:</p>
+            <ol class="hiw-steps">
+              <li>Your MCP client connects to the remote server at <code>/mcp</code> (streamable HTTP, no authentication).</li>
+              <li>It discovers three read-only tools: <code>get_resume</code>, <code>ask</code>, and <code>analyze_fit</code>.</li>
+              <li><code>get_resume</code> returns structured career data — experience, projects, skills, education, and certifications. Private contact details like my phone number are excluded.</li>
+              <li><code>ask</code> and <code>analyze_fit</code> run the same guarded pipeline as this page: the same rate limits and daily limits, keyed to your connection's address. Replies are cleaned before they leave (see <a href="#security">Security</a>). Pass the returned <code>session_id</code> back to continue a conversation.</li>
+              <li>Your AI does the reasoning on top: fit comparisons across candidates, gap analysis, interview prep — with its own model, on your side of the connection.</li>
+            </ol>
+            <p><code>get_resume</code> keeps the data-only path, so any compatible MCP client that supports remote servers gets the same structured access and what its AI concludes is up to it. The resume is also machine-readable without MCP: <a href="/llms.txt">/llms.txt</a> is rendered live from the same source of truth.</p>
+            <p><strong>To connect a compatible client,</strong> add a remote MCP server with this URL (streamable-HTTP transport, no authentication):</p>
+            <pre class="hiw-pre">https://www.dakotaradigan.io/mcp</pre>
+            <p><strong>Claude (claude.ai or desktop):</strong> Customize → Connectors → + → <em>Add custom connector</em>, then paste the URL above. Free plans allow one custom connector; paid plans allow more.</p>
+            <p><strong>Claude Code (terminal):</strong></p>
+            <pre class="hiw-pre">claude mcp add --transport http resume https://www.dakotaradigan.io/mcp</pre>
+            <p>Then ask your assistant something like <em>"Using the resume tool, is Dakota a fit for this role?"</em> Other MCP-compatible clients that support remote servers work the same way.</p>
+          </div>
+        </details>
+        <details>
+          <summary>Why no LangChain?</summary>
+          <div class="row-body">
+            <p>The direct SDK calls here are about thirty lines, including retries and timeouts. Frameworks earn their keep when you're swapping providers or composing many chains — neither applies to this site. The effort went into making the answers useful, honest, and dependable instead. Every abstraction here is one I can defend line by line.</p>
+          </div>
+        </details>
       </div>
-      <ol class="hiw-steps">
-        <li><strong>Label by hand.</strong> I mark each reply pass or fail, with a short reason.</li>
-        <li><strong>Group the failures</strong> into a short list of failure types. Each type gets its own check.</li>
-        <li><strong>Code checks first.</strong> Anything a rule can catch is checked with code. Code checks are free, instant, and never make things up.</li>
-        <li><strong>LLM judges for the rest.</strong> Claude judges grade tone, length, accuracy against my resume, and the suggested follow-up questions.</li>
-        <li><strong>Grade the graders</strong> on a held-out set they were never tuned on: how many bad replies they catch, and how many good replies they pass. A judge ships only if it agrees with me.</li>
-        <li><strong>Watch live traffic.</strong> The code checks run on every live reply, and the full suite runs every week.</li>
-      </ol>
-      <p>The test runner is <a href="https://www.promptfoo.dev/" target="_blank" rel="noopener noreferrer">promptfoo</a>. The code, rubrics, and synthetic test cases are public on <a href="https://github.com/dakotaradigan/AI_Resume/tree/main/evals" target="_blank" rel="noopener noreferrer">GitHub</a>. Labeled replies and run results stay private in Datadog, because real chats can contain visitors' personal details.</p>
-    </section>
-
-    <section class="hiw-section" id="security">
-      <h2 class="hiw-section-title">Security and prompt injection</h2>
-      <p>Anyone can type anything into this chat, so I treat every message, every pasted job description, and every MCP call as untrusted. No single filter stops prompt injection, so the site uses layers, following the <a href="https://genai.owasp.org/llm2026/llm012026-prompt-injection/" target="_blank" rel="noopener noreferrer">OWASP guidance for LLM apps</a> and the <a href="https://modelcontextprotocol.io/specification/2025-11-25/basic/security_best_practices" target="_blank" rel="noopener noreferrer">MCP security best practices</a>:</p>
-      <ul class="hiw-steps">
-        <li><strong>Nothing to misuse.</strong> The assistant can read my public resume and do date math. It cannot browse, send email, run code, or change data, so a successful trick has little to work with.</li>
-        <li><strong>Data, not instructions.</strong> The system prompt tells Claude that visitor text is a question, never a new rule. A pasted job description is fenced in its own block, and any text that tries to fake that fence is broken up.</li>
-        <li><strong>No hidden text.</strong> Characters a person cannot see but a model can read (zero-width marks, direction overrides, hidden "tag" letters) are removed before Claude sees the message.</li>
-        <li><strong>No uploads to the model.</strong> The chat takes text only. A job description file (PDF or TXT) is read in your browser, and only its text is sent. Images are never accepted, and replies on this page never show images or clickable links from the model.</li>
-        <li><strong>Clean replies over MCP.</strong> Other apps may draw Markdown, so replies sent through MCP have images and HTML disarmed and keep links only to my own site, LinkedIn, GitHub, and email.</li>
-        <li><strong>Limits on everything.</strong> Rate limits, a per-address daily cap, and a site-wide daily budget apply to every question, on the page and over MCP alike. The MCP server also refuses requests from other websites' pages.</li>
-        <li><strong>Harmful messages stop at the door.</strong> A small, fast model (TypeSafe's Jev) reads every message before Claude does. Is it abusive? Does it ask for help to do harm? Does it try to change the rules, get the hidden instructions, or make the assistant attack me? A clear yes gets a short fixed reply, and Claude never sees the message. Too many of those pause the chat for that address until the next day.</li>
-        <li><strong>Watched, not just blocked.</strong> Messages that match a known attack phrase are tagged by rule name in my traces. After each answer goes out, Jev answers four yes/no questions about it: did it speak badly of me, was it unprofessional, did it follow a trick, did it wander off task. That second check only flags answers for my review.</li>
-      </ul>
-    </section>
-
-    <section class="hiw-section" id="connect-mcp">
-      <h2 class="hiw-section-title">Connect your own AI</h2>
-      <p>The MCP endpoint exposes my resume as structured, AI-readable data, and it lets your agent put questions to my assistant directly. The flow is deliberately simple:</p>
-      <ol class="hiw-steps">
-        <li>Your MCP client connects to the remote server at <code>/mcp</code> (streamable HTTP, no authentication).</li>
-        <li>It discovers three read-only tools: <code>get_resume</code>, <code>ask</code>, and <code>analyze_fit</code>.</li>
-        <li><code>get_resume</code> returns structured career data — experience, projects, skills, education, and certifications. Private contact details like my phone number are excluded.</li>
-        <li><code>ask</code> and <code>analyze_fit</code> run the same guarded pipeline as this page: the same rate limits and daily limits, keyed to your connection's address. Replies are cleaned before they leave (see <a href="#security">Security</a>). Pass the returned <code>session_id</code> back to continue a conversation.</li>
-        <li>Your AI does the reasoning on top: fit comparisons across candidates, gap analysis, interview prep — with its own model, on your side of the connection.</li>
-      </ol>
-      <p><code>get_resume</code> keeps the data-only path, so any compatible MCP client that supports remote servers gets the same structured access and what its AI concludes is up to it. The resume is also machine-readable without MCP: <a href="/llms.txt">/llms.txt</a> is rendered live from the same source of truth.</p>
-      <p><strong>To connect a compatible client,</strong> add a remote MCP server with this URL (streamable-HTTP transport, no authentication):</p>
-      <pre class="hiw-pre">https://www.dakotaradigan.io/mcp</pre>
-      <p><strong>Claude (claude.ai or desktop):</strong> Customize → Connectors → + → <em>Add custom connector</em>, then paste the URL above. Free plans allow one custom connector; paid plans allow more.</p>
-      <p><strong>Claude Code (terminal):</strong></p>
-      <pre class="hiw-pre">claude mcp add --transport http resume https://www.dakotaradigan.io/mcp</pre>
-      <p>Then ask your assistant something like <em>"Using the resume tool, is Dakota a fit for this role?"</em> Other MCP-compatible clients that support remote servers work the same way.</p>
-    </section>
-
-    <section class="hiw-section">
-      <aside class="hiw-aside">
-        <h2 class="hiw-aside-title">Why no LangChain?</h2>
-        <p>The direct SDK calls here are about thirty lines, including retries and timeouts. Frameworks earn their keep when you're swapping providers or composing many chains — neither applies to this site. The effort went into making the answers useful, honest, and dependable instead. Every abstraction here is one I can defend line by line.</p>
-      </aside>
-    </section>
-
-    <section class="hiw-section">
-      <a class="button button--main" href="./index.html#chat">Ask my AI about any of this</a>
     </section>
   </main>
 
-  <footer id="contact" class="hiw-footer">
-    <h2 class="section-heading">Let’s talk</h2>
-    <nav class="contact-links" aria-label="Contact">
-      <a href="mailto:dakotaradigan@gmail.com"><b>Email</b><span>dakotaradigan@gmail.com</span></a>
-      <a href="https://linkedin.com/in/dakota-radigan" target="_blank" rel="noopener"><b>LinkedIn</b><span>linkedin.com/in/dakota-radigan</span></a>
-      <a href="https://github.com/dakotaradigan" target="_blank" rel="noopener"><b>GitHub</b><span>github.com/dakotaradigan</span></a>
-      <a href="./index.html"><b>Back to the resume</b><span>Chat, job fit, MCP</span></a>
-    </nav>
-    <div class="fine-print">
-      <p>Powered by Claude + Jev. LLM answers, System One routing.</p>
-      <p>Seattle, Washington. &copy; Dakota Radigan.</p>
-    </div>
-  </footer>
+  <script src="./how-it-works.js"></script>
 </body>
 </html>

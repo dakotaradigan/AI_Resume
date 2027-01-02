@@ -6,8 +6,8 @@ the site makes no third-party font requests.
 
 | Family | Role | Copyright | License |
 |---|---|---|---|
-| Instrument Serif | Headings and text you read (`--font-serif`) | © 2022 The Instrument Serif Project Authors | [OFL-instrument-serif.txt](OFL-instrument-serif.txt) |
-| Archivo | Labels, buttons, the chat and other dense text (`--font-sans`) | © 2020 The Archivo Project Authors | [OFL-archivo.txt](OFL-archivo.txt) |
+| Instrument Serif | Headings and the lines under them (`--font-serif`) | © 2022 The Instrument Serif Project Authors | [OFL-instrument-serif.txt](OFL-instrument-serif.txt) |
+| Inter | Everything else (`--font-sans`) | © 2020 The Inter Project Authors | [OFL-inter.txt](OFL-inter.txt) |
 
-Files are latin and latin-ext WOFF2 subsets of the upstream releases. Archivo
-keeps its weight and width axes. `fonts.css` carries the `@font-face` declarations.
+Files are latin and latin-ext WOFF2 subsets of the upstream releases. Inter
+keeps its weight axis. `fonts.css` carries the `@font-face` declarations.

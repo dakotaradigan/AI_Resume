@@ -42,7 +42,7 @@ class TestCareerCards(unittest.TestCase):
         source = json.dumps(self.resume, ensure_ascii=False)
         # "2 agentic applications" counts the two by name; every other figure is quoted.
         copy = re.sub(r'(year|starts|label|role): (\[[^\]]*\]|"[^"]*")', "", self.steps)
-        copy = copy.replace("2 agentic applications", "")
+        copy = copy.replace('number: "2", text: "agentic applications', "")
         for figure in re.findall(r"\$?\d[\d,]*[MB]?", copy):
             with self.subTest(figure=figure):
                 self.assertRegex(source, rf"(?<![\d,]){re.escape(figure)}(?![\d,]*\d)")
@@ -69,19 +69,12 @@ class TestFitLines(unittest.TestCase):
 
 class TestAskBoxes(unittest.TestCase):
     def test_every_example_has_a_saved_answer(self) -> None:
-        on_landing = re.findall(r'"([^"]+)"', block(read("home/landing.js"), "EXAMPLES"))
+        on_landing = re.findall(r'\["[^"]+", "([^"]+)"\]', block(read("home/landing.js"), "EXAMPLES"))
         on_pages = re.findall(r'data-ask-example="([^"]+)"', read("index.html"))
         self.assertTrue(on_landing and on_pages)
         for question in on_landing + on_pages:
             with self.subTest(question=question):
                 self.assertIn(starter_cache_key(question), STARTER_QUESTIONS)
-
-
-class TestHeadline(unittest.TestCase):
-    def test_every_letter_has_an_outline(self) -> None:
-        headline = re.search(r'id="headline"[^>]*>([^<]+)<', read("index.html")).group(1)
-        outlined = set(re.findall(r"^\s+(\w): \{ width", read("home/wall-letters.js"), re.MULTILINE))
-        self.assertEqual(set(headline) - {" "} - outlined, set())
 
 
 class TestPageLinks(unittest.TestCase):
