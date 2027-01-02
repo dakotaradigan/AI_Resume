@@ -221,6 +221,8 @@ async function submitFeedback(rating, comment, trigger) {
 }
 
 function addMessage(text, role) {
+  // The chat opens in blue, and each later question brings the other colour.
+  if (role === "user" && chatLog.querySelector(".msg.user")) chatPanel?.classList.toggle("is-gold");
   const div = document.createElement("div");
   div.className = `msg ${role}`;
 
@@ -423,6 +425,7 @@ function shouldSubmitOnEnter(event, mode) {
  */
 function openChatPanel() {
   if (!chatPanel || chatPanel.open) return;
+  chatPanel.classList.remove("is-gold");
   chatPanel.showModal();
   document.body.classList.add("chat-open");
   autosizeComposer();
@@ -1704,8 +1707,7 @@ chatInput.addEventListener("keydown", (e) => {
 
 // Seed a friendly greeting.
 const introMsg = addMessage(
-  "Hey, thanks for stopping by. I'm Dakota's AI, and I answer from his real resume. " +
-  "Ask about his experience, a project, or how he'd fit your role.",
+  "I'm Dakota's AI. What do you want to know?",
   "bot"
 );
 introMsg.classList.add("intro");

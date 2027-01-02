@@ -28,7 +28,7 @@ semantic search, vector databases, production guardrails, and a clean UI — bui
 - Fit graph: Jev also scores every requirement against every piece of work on the resume, and the page draws the links as a graph on springs (plain canvas, no library). It opens first, with the heat map in the second tab, and it has its own page. The Fit page shows a sample role's strong matches and opens its full graph. Each analysis gets its own link for 30 days; it keeps the role, the requirements and the scores, not the job description
 - Open interfaces: `/llms.txt` rendered live from resume data, MCP endpoint with `get_resume` plus `ask` and `analyze_fit`, which run the same guarded, metered pipeline as the page
 - Hardened: strict CSP, signed server-minted HttpOnly visitor cookie, atomic per-address and site-wide daily limits, prompt-injection defense, HMAC-anonymized analytics
-- No-framework frontend (custom markdown parser, self-hosted fonts; pdf.js and three.js are vendored and load only when needed), CI test and security gates (pip-audit, bandit, gitleaks), Docker deploy
+- No-framework frontend (custom markdown parser, self-hosted fonts; pdf.js is vendored and loads only when needed), CI test and security gates (pip-audit, bandit, gitleaks), Docker deploy
 
 ---
 

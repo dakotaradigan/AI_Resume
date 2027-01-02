@@ -7,7 +7,7 @@ const views = new Map(
   [...document.querySelectorAll(".view")].map((view) => [view.dataset.view, view])
 );
 const tabs = document.querySelectorAll(".tabs a");
-const tabMark = window.siteMotion.glideMark(document.querySelector(".tabs"), '[aria-current="page"]', "line");
+const tabMark = window.siteMotion.glideMark(document.querySelector(".tabs"), '[aria-current="page"]');
 const homeTitle = document.title;
 
 // Addresses that are not a page of their own: a place on a page, and the

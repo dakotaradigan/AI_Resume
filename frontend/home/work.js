@@ -1,8 +1,9 @@
-// Work: the steps of the benchmark research application and "Read more". Side projects: the cards.
-import { byId, calm, clamp } from "./util.js";
+// Work: the steps of the benchmark research application and "Read more". Side
+// projects: the cards.
+import { byId } from "./util.js";
 
 const steps = [...byId("agent-steps").children];
-const stepMark = window.siteMotion.glideMark(byId("agent-steps"), '[aria-pressed="true"]', "pill");
+const stepMark = window.siteMotion.glideMark(byId("agent-steps"), '[aria-pressed="true"]');
 
 /** Mark one step of the application and say what happens in it. */
 export function showAgentStep(index) {
@@ -22,45 +23,13 @@ function startReadMore() {
   });
 }
 
-// On a phone the projects are one row that scrolls sideways.
+// A card shows only while its project is in the resume.
 const cards = byId("project-cards");
-const shownProjects = () => [...cards.children].filter((card) => !card.hidden);
 
-function projectAtHand() {
-  const projects = shownProjects();
-  const width = projects[0].offsetWidth + parseFloat(getComputedStyle(cards).columnGap);
-  return clamp(Math.round(cards.scrollLeft / width), 0, projects.length - 1);
-}
-
-export function goToProject(index) {
-  const projects = shownProjects();
-  const target = projects[clamp(index, 0, projects.length - 1)];
-  cards.scrollTo({
-    left: target.offsetLeft - projects[0].offsetLeft,
-    behavior: calm.matches ? "auto" : "smooth",
-  });
-  return target;
-}
+/** The card of a project, for the tour to point at. */
+export const projectCard = (index) => [...cards.children].filter((card) => !card.hidden)[index];
 
 function startProjects() {
-  const previous = byId("project-previous");
-  const next = byId("project-next");
-  const sync = () => {
-    const index = projectAtHand();
-    previous.disabled = index === 0;
-    next.disabled = index === shownProjects().length - 1;
-  };
-  previous.addEventListener("click", () => goToProject(projectAtHand() - 1));
-  next.addEventListener("click", () => goToProject(projectAtHand() + 1));
-  cards.addEventListener("scroll", sync, { passive: true });
-  cards.addEventListener("keydown", (event) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    if (!step || event.target !== cards) return;
-    event.preventDefault();
-    goToProject(projectAtHand() + step);
-  });
-  previous.disabled = true;
-
   window.resumeSite.resume.then(({ projects = [] }) => {
     for (const card of cards.children) {
       card.hidden = !projects.some((project) => project.name?.startsWith(card.dataset.project));

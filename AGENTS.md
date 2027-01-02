@@ -44,14 +44,14 @@ Backend (`backend/`):
 
 Frontend:
 - `frontend/index.html`: static page shell. The landing and six pages (Career, Work, Side projects, Fit, Agents, Contact) are sections of it; the address (`#career`) picks which one shows. Without JavaScript they all show, one after the other.
-- `frontend/home/`: the pages around the chat, as small modules that `main.js` starts. `pages.js` shows one page at a time and keeps the old section links working; `landing.js`, `wall.js` and `wall-letters.js` the headline on the engraved sheet; `career.js` the roles by year (its short copy sits in the file, titles and dates come from `/api/resume`); `work.js`, `fit.js` and `tour.js` the rest; `home.css` their layout. The modules read the resume and the sample role from `window.resumeSite`, which `app.js` sets. `backend/tests/test_home_pages.py` ties the copy to `data/resume.json` and the sample, so a resume edit that needs new copy fails a test.
-- `frontend/vendor/three/`: vendored three.js (MIT), the engraved sheet on the landing page. It loads after the page, on the landing page only, and never without WebGL, with reduced motion or with data saver on: those visitors get the flat headline.
+- `frontend/home/`: the pages around the chat, as small modules that `main.js` starts. `pages.js` shows one page at a time and keeps the old section links working; `landing.js` the headline and the questions in the ask box; `blocks.js` the colour blocks that lead to the pages, with their moving drawings; `career.js` the ruler of years (its short copy sits in the file, companies and dates come from `/api/resume`); `work.js`, `fit.js` and `tour.js` the rest; `home.css` their layout. The modules read the resume and the sample role from `window.resumeSite`, which `app.js` sets. `backend/tests/test_home_pages.py` ties the copy to `data/resume.json` and the sample, so a resume edit that needs new copy fails a test.
 - `frontend/app.js`: chat UX, resume rendering, feedback UI, markdown rendering, job-description upload (PDF/TXT read in the browser), requirement map and heat-map dialog.
-- `frontend/motion.js`, `motion.css`: the motion that goes with the pages: the mark that glides to the current tab, year or step, the progress bar and placeholders of a fit analysis, and the agent sheet growing out of its button. `app.js` and `home/` call it as `window.siteMotion`, so it loads before them. With reduced motion each change just happens.
+- `frontend/motion.js`, `motion.css`: the motion that goes with the pages: the mark that glides to the current tab or step, the progress bar and placeholders of a fit analysis, and the agent sheet growing out of its button. `app.js` and `home/` call it as `window.siteMotion`, so it loads before them. With reduced motion each change just happens.
 - `frontend/still-log.js`: the chat log holds still while an answer is written (`window.stillLog`, loaded before `app.js`). A new question goes to the top once and its answer fills the room under it; a longer one goes on under the edge, with a button. Don't make the log scroll after the text: an iPhone puts such a log back to its top.
 - `frontend/thinking-orb.js`, `vendor/thinking-orbs.js`: the small moving orb beside the status line while an answer is on its way (vendored engine, MIT, and our plain-JS wrapper).
 - `frontend/vendor/pdfjs/`: vendored pdf.js (Apache-2.0), loaded on demand to read an uploaded job-description PDF in the browser. The file is never uploaded; only its text goes to `/api/jd-match`. Vendored because the CSP allows scripts from `'self'` only.
-- `frontend/styles.css`: visual system (tokens, type, header, buttons) and the layers over a page: chat, fit map, resume drawer, dialogs.
+- `frontend/styles.css`: visual system (tokens, type, header, buttons, panels, ruled rows) and the layers over a page: chat, fit map, resume drawer, dialogs.
+- The look: white paper, Instrument Serif for headlines and Inter for the rest. A page has a title, one line, one link, and a `.panel`, a block of one flat colour. The colours are tokens in `styles.css`: ink words on white, light blue and gold; white words on navy, green and brick. Gold is for what you press. Keep the copy short.
 - Sizes in `styles.css`, `home/home.css` and `how-it-works.css` are multiples of `--u`, written `calc(N * var(--u))`. `--u` is 1px up to a 1440 by 720 window and grows on a larger one (to 1.5px at most), so a big screen shows the laptop layout larger. Write new sizes the same way. Hairlines under 2px, and sizes inside an SVG drawing, stay in px.
 - `frontend/sample-fitmap.json`: the saved analysis behind the Fit page, its graph and heat map, and `/fit/sample`, for the invented role in `data/sample_jd.txt`. Build it with `scripts/build_sample_fitmap.py` (needs `TYPESAFE_API_KEY`; real Jev answers, never hand-written scores) and rebuild after changing the resume, the sample role, the evidence levels, `MATRIX_COLUMNS` or `WORK_LABELS`. Without its `fitmap` or `graph` the Fit page hides the sample.
 - `frontend/fit-graph.js`, `fit-view.js`, `fit.css`: the fit graph. `fit-graph.js` is the drawing engine (canvas, springs, layout), `fit-view.js` the words beside it. Two places show it: the first tab of the job fit dialog (`heatGraphPanel` in `app.js`, in a shadow root), and the page behind each link (`fit.html`, `fit-page.css`, `fit.js`; one static set for every `/fit/<id>`, absolute paths). Everything from the saved graph is written with `textContent`.
@@ -63,7 +63,7 @@ Frontend:
   the product roles, the 90-day retention, or the site's address change.
 - `frontend/share-card.png`: the link-preview image behind the Open Graph and
   Twitter tags in both pages; regenerate with `scripts/build_share_card.py`
-  after changing the name, role, headline, or tagline.
+  after changing the name, role, headline, portrait, or block colours.
 
 Data and evals:
 - `data/resume.json`: structured public resume source data.
@@ -215,7 +215,7 @@ Simple wins over complex:
 Code quality:
 - Use clear names and specific error messages.
 - Add comments only to explain non-obvious reasons, not obvious behavior.
-- Keep frontend dependency-free unless there is a strong reason to change that. Three exceptions, all vendored: pdf.js and three.js, loaded only when needed, and the small thinking-orbs engine.
+- Keep frontend dependency-free unless there is a strong reason to change that. Two exceptions, both vendored: pdf.js, loaded only when needed, and the small thinking-orbs engine.
 - Use type hints in Python where they improve clarity.
 - Keep changes reviewable and closely scoped.
 

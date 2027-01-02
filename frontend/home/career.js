@@ -1,255 +1,213 @@
-// Career: a Rolodex with one card for each step. On a screen with the room for
-// it, the page holds still while the scroll turns the wheel; otherwise the
-// years and the arrows turn it.
-import { currentPage, onPageChange } from "./pages.js";
-import { byId, calm, clamp, everyFrame, headerHeight, scrollPage } from "./util.js";
+// Career: one job at a time in the block, and a ruler of years to drag. Each tick
+// is a month (a quarter on a phone), so a job is as long here as it was. The list
+// of years under the block picks a job too.
+import { byId, calm, clamp, scrollToElement } from "./util.js";
 
-// `starts` ties a card to its jobs in data/resume.json, which the role, the
+// `starts` ties a step to its jobs in data/resume.json, which the role, the
 // dates and the company come from. The rest is display copy, within what
-// resume.json states; backend/tests/test_home_pages.py checks that every job
-// has a card.
+// resume.json states.
 const STEPS = [
-  {
-    year: "2026", starts: ["Sep 2026"], label: "Applied AI strategy",
-    number: "2 agentic applications", text: "in production: one for benchmark research, one for RFPs.",
-    more: "Owns the Product AI roadmap.",
-  },
-  {
-    year: "2025", starts: ["Jan 2025"], label: "Senior product manager",
-    number: "$2B+", text: "pipeline from one integration, with $56M in initial AUM, since grown to $110M.",
-    more: "Took a new solution from 0 to about $100M AUM in 12 months.",
-  },
-  {
-    year: "2023", starts: ["Jan 2023"], label: "Product manager",
-    number: "2,500+", text: "operational hours saved a year. Won the firm-wide Commitment to Excellence award.",
-    more: "Technical expert on $200M+ in enterprise deals.",
-  },
-  {
-    year: "2020", starts: ["Dec 2020"], label: "The move into product",
-    number: "$100M+", text: "in new AUM, from 18 benchmark strategies launched in 9 months.",
-    more: "The turning point. Built a first product end to end during the MBA.",
-  },
-  {
-    year: "2019", starts: ["Jul 2019"], label: "Account onboarding manager",
-    number: "$493M", text: "in assets onboarded across 1,200 accounts, leading a team of 11.",
-    more: "Helped design and test two internal workflow tools.",
-  },
-  {
-    year: "2018", starts: ["Jul 2018", "Jan 2018"], label: "First role at Parametric",
-    role: "Associate, Oversight Management, then Account Onboarding",
-    text: "The first role at Parametric: oversight management, then account onboarding.",
-  },
-  {
-    year: "2016", starts: ["Aug 2016", "Jun 2016"], label: "Merrill Lynch",
-    role: "Summer intern, then Client Associate",
-    text: "Client service at Merrill Lynch, while finishing a finance degree at Seattle University.",
-  },
+  { year: "2026", starts: ["Sep 2026"], role: "Applied AI strategy", number: "2", text: "agentic applications, in production." },
+  { year: "2025", starts: ["Jan 2025"], role: "Senior product manager", number: "$2B+", text: "pipeline from one integration." },
+  { year: "2023", starts: ["Jan 2023"], role: "Product manager", number: "2,500+", text: "hours saved a year." },
+  { year: "2020", starts: ["Dec 2020"], role: "The move into product", number: "$100M+", text: "in new AUM." },
+  { year: "2019", starts: ["Jul 2019"], role: "Account onboarding manager", number: "$493M", text: "in assets onboarded." },
+  { year: "2018", starts: ["Jul 2018", "Jan 2018"], role: "Associate, Oversight Management, then Account Onboarding" },
+  { year: "2016", starts: ["Aug 2016", "Jun 2016"], role: "Summer intern, then Client Associate" },
 ];
-const LAST = STEPS.length - 1;
-const CARD_ANGLE = 38; // degrees from one card on the wheel to the next
 
-const section = byId("page-career");
-const pin = byId("career-pin");
-const drum = byId("drum");
-const wheel = byId("drum-cards");
-const card = byId("career-card");
-const isStacked = window.matchMedia("(max-width: 900px)"); // the card is under the wheel
+const block = byId("career-now");
+const jobs = byId("career-jobs");
+const ruler = byId("career-ruler");
+const list = byId("career-list");
 
-let selected = 0;
-let yearMark = null;
-let turned = 0; // where the wheel stands now, on its way to `selected`
-let drawnAt = NaN;
-let isPinned = false;
-let scrollPerStep = 300;
-let radius = 200;
-let dockSpace = 86; // what the ask box or the tour covers at the foot of the screen
-let numberFrame = 0;
-
-// ===== The card =====
-/** Count a number up from zero, keeping the signs around it. */
-function countUp(node, text) {
-  cancelAnimationFrame(numberFrame);
-  const digits = /[\d,]+/.exec(text)?.[0];
-  if (!digits || calm.matches) return;
-  const target = Number(digits.replace(/,/g, ""));
-  const start = performance.now();
-  (function step(now) {
-    const progress = clamp((now - start) / 520, 0, 1);
-    const value = Math.round(target * (1 - (1 - progress) ** 3));
-    node.textContent = text.replace(digits, digits.includes(",") ? value.toLocaleString("en-US") : String(value));
-    if (progress < 1) numberFrame = requestAnimationFrame(step);
-  })(start);
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
 }
 
-function fillCard(index) {
-  const step = STEPS[index];
-  const parts = {
-    "career-dates": step.dates, "career-role": step.role || step.label, "career-company": step.company,
-    "career-number": step.number, "career-text": step.text, "career-more": step.more,
-  };
-  Object.entries(parts).forEach(([id, text]) => {
-    byId(id).textContent = text || "";
-    byId(id).hidden = !text;
-  });
-}
+// ===== Time =====
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const monthOf = (text) => Number(text.slice(4)) * 12 + MONTHS.indexOf(text.slice(0, 3));
+const FIRST = monthOf(STEPS.at(-1).starts.at(-1));
+const today = new Date();
+const LAST = Math.max(monthOf(STEPS[0].starts[0]) + 4, today.getFullYear() * 12 + today.getMonth());
+const SPAN = LAST - FIRST;
+/** Where a step starts on the ruler, from 0 to 1. */
+const placeOf = (index) => (monthOf(STEPS[index].starts.at(-1)) - FIRST) / SPAN;
 
-function select(index) {
-  selected = index;
-  const step = STEPS[index];
-  fillCard(index);
-  countUp(byId("career-number"), step.number || "");
-  byId("career-announcer").textContent = `${step.year}: ${step.role || step.label}`;
-  byId("years").querySelectorAll("button").forEach((button, i) => {
-    button.setAttribute("aria-current", String(i === index));
-  });
-  yearMark.move();
-  byId("career-newer").disabled = index === 0;
-  byId("career-older").disabled = index === LAST;
-}
+// ===== The block =====
+let chosen = 0;
 
-/** Turn to a card: by scrolling when the scroll drives the wheel. */
-export function goToStep(index, { smooth = true } = {}) {
-  const target = clamp(index, 0, LAST);
-  if (isPinned) {
-    scrollPage(window.scrollY + section.getBoundingClientRect().top - headerHeight() + target * scrollPerStep + 1, { smooth });
-  } else {
-    select(target);
-  }
-}
-
-export const stepIndex = (year) => STEPS.findIndex((step) => step.year === year);
-export const isCareerPinned = () => isPinned;
-
-// ===== The wheel =====
-function buildWheel() {
-  byId("years").replaceChildren(...STEPS.map((step, index) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = step.year;
-    button.addEventListener("click", () => goToStep(index));
-    return button;
-  }));
-  yearMark = window.siteMotion.glideMark(byId("years"), '[aria-current="true"]', "line");
-  // Two blank cards at each end, so the wheel never shows a gap.
-  for (let index = -2; index <= LAST + 2; index++) {
-    const step = STEPS[index];
-    const face = document.createElement("div");
-    face.className = step ? "drum-card" : "drum-card drum-card--blank";
-    face.dataset.index = index;
-    if (step) {
-      const year = document.createElement("b");
-      year.textContent = step.year;
-      const label = document.createElement("span");
-      label.textContent = step.label;
-      face.append(year, label);
-      face.addEventListener("click", () => goToStep(index));
+function draw() {
+  jobs.replaceChildren(...STEPS.map((step, index) => {
+    const job = make("article", "career-job");
+    job.append(make("h2", "", step.role));
+    for (const text of [step.company, step.dates]) if (text) job.append(make("p", "label", text));
+    if (step.number) {
+      const result = make("p", "big-number");
+      result.append(make("b", "", step.number), " ", make("span", "", step.text));
+      job.append(result);
     }
-    wheel.append(face);
-  }
+    return job;
+  }));
+  list.replaceChildren(...STEPS.map((step, index) => {
+    const button = make("button", "career-row");
+    button.type = "button";
+    button.append(make("b", "career-year", step.year), make("span", "", step.role));
+    button.addEventListener("click", () => {
+      choose(index);
+      if (block.getBoundingClientRect().top < 40) scrollToElement(block);
+    });
+    const item = make("li");
+    item.append(button);
+    return item;
+  }));
+  show();
 }
 
-/** Size the wheel and decide if the scroll can drive it: only when the wheel,
- * the longest card and the ask box all fit on the screen at once. */
-function layout() {
-  section.classList.add("is-pinned");
-  section.style.height = drum.style.height = card.style.minHeight = "";
-  // Every card gets the height of the longest, so nothing jumps between them.
-  let tallest = 0;
-  STEPS.forEach((_, index) => {
-    fillCard(index);
-    tallest = Math.max(tallest, card.offsetHeight);
+function show() {
+  [...jobs.children].forEach((job, index) => {
+    job.classList.toggle("is-on", index === chosen);
+    job.style.setProperty("--side", Math.sign(chosen - index)); // newer jobs wait on the right
+    job.inert = index !== chosen;
   });
-  card.style.minHeight = `${tallest}px`;
-  fillCard(selected);
-
-  const pinHeight = pin.offsetHeight;
-  const room = pin.getBoundingClientRect().bottom - (dockSpace - 4) - card.getBoundingClientRect().bottom;
-  isPinned = !calm.matches && pinHeight >= 430;
-  if (isPinned && room < 0) {
-    const shorter = drum.offsetHeight + room;
-    if (isStacked.matches && shorter >= 120) drum.style.height = `${shorter}px`;
-    else isPinned = false;
-  }
-  section.classList.toggle("is-pinned", isPinned);
-  scrollPerStep = clamp(pinHeight * 0.42, 220, 360);
-  section.style.height = isPinned ? `${pinHeight + LAST * scrollPerStep}px` : "";
-
-  radius = Math.min(drum.clientHeight / 2.12, drum.clientWidth * 0.62);
-  const cardHeight = 2 * radius * Math.tan((CARD_ANGLE / 2) * (Math.PI / 180));
-  drum.style.setProperty("--card-height", `${cardHeight.toFixed(1)}px`);
-  for (const face of wheel.children) {
-    face.style.transform = `rotateX(${-face.dataset.index * CARD_ANGLE}deg) translateZ(${radius.toFixed(1)}px)`;
-  }
-  drawnAt = NaN;
+  [...list.children].forEach((item, index) => item.firstElementChild.setAttribute("aria-pressed", String(index === chosen)));
+  const from = placeOf(chosen) * SPAN;
+  const to = chosen ? placeOf(chosen - 1) * SPAN : SPAN + 1;
+  ticks.forEach((tick, index) => tick.classList.toggle("is-on", index >= from && index < to));
+  years.forEach((year, index) => year.classList.toggle("is-on", index === chosen));
+  ruler.setAttribute("aria-valuenow", STEPS[chosen].year);
+  ruler.setAttribute("aria-valuetext", `${STEPS[chosen].year}, ${STEPS[chosen].role}`);
 }
 
-function turnWheel() {
-  let target = selected;
-  if (isPinned) {
-    target = clamp((headerHeight() - section.getBoundingClientRect().top) / scrollPerStep, 0, LAST);
-    if (Math.round(target) !== selected) select(Math.round(target));
-  }
-  const isThere = Math.abs(target - turned) < 0.002 || calm.matches;
-  turned = isThere ? target : turned + (target - turned) * (isPinned ? 0.3 : 0.14);
-  if (turned === drawnAt) return;
-  drawnAt = turned;
-  wheel.style.transform = `translateZ(${(-radius).toFixed(1)}px) rotateX(${(turned * CARD_ANGLE).toFixed(2)}deg)`;
-  for (const face of wheel.children) {
-    const angle = (turned - face.dataset.index) * CARD_ANGLE * (Math.PI / 180);
-    face.style.setProperty("--shade", Math.min(0.72, (1 - Math.cos(angle)) * 1.2).toFixed(3));
-    face.style.visibility = Math.abs(angle) > 1.66 ? "hidden" : "";
-  }
+// ===== The ruler =====
+const knob = make("span", "ruler-knob");
+const ticks = Array.from({ length: SPAN + 1 }, () => make("i"));
+const years = STEPS.map((step, index) => {
+  const year = make("b", "", step.year);
+  year.style.left = `${placeOf(index) * 100}%`;
+  return year;
+});
+ticks.forEach((tick, index) => {
+  tick.style.left = `${(index * 100) / SPAN}%`;
+  tick.classList.toggle("is-quarter", index % 3 === 0);
+});
+const track = make("div", "ruler-track");
+track.append(...ticks, ...years, knob);
+ruler.append(track);
+ruler.setAttribute("aria-valuemin", STEPS.at(-1).year);
+ruler.setAttribute("aria-valuemax", STEPS[0].year);
+
+const at = { x: placeOf(0), speed: 0, lift: 0 }; // the knob, and how far the ticks stand up
+let target = at.x;
+let isHeld = false;
+let frame = 0;
+let last = 0;
+
+function paint() {
+  const width = track.clientWidth;
+  knob.style.transform = `translateX(${at.x * width}px)`;
+  const reach = 15 + 9 * at.lift;
+  ticks.forEach((tick, index) => {
+    const away = (index / SPAN - at.x) * width;
+    const swell = Math.exp(-((away / reach) ** 2));
+    tick.style.transform = `scaleY(${(0.3 + swell * (0.34 + 0.36 * at.lift)).toFixed(3)})`;
+  });
 }
 
-/** Something else covers the foot of the screen now: fit the page above it. */
+/** The knob is on a spring: it follows the finger closely, and lands softly. */
+function move(time) {
+  const seconds = Math.min(0.032, (time - last) / 1000 || 0.016);
+  last = time;
+  const [pull, drag] = isHeld ? [900, 52] : [260, 21];
+  at.speed += ((target - at.x) * pull - at.speed * drag) * seconds;
+  at.x += at.speed * seconds;
+  at.lift += (Number(isHeld) - at.lift) * Math.min(1, seconds * 12);
+  const isStill = !isHeld && Math.abs(target - at.x) < 0.0004 && Math.abs(at.speed) < 0.002 && at.lift < 0.01;
+  if (isStill) Object.assign(at, { x: target, speed: 0, lift: 0 });
+  paint();
+  frame = isStill ? 0 : requestAnimationFrame(move);
+}
+
+function wake() {
+  if (calm.matches) { Object.assign(at, { x: target, speed: 0, lift: 0 }); paint(); return; }
+  if (!frame) { last = performance.now(); frame = requestAnimationFrame(move); }
+}
+
+function choose(index, { settle = true } = {}) {
+  const isNew = index !== chosen;
+  chosen = index;
+  if (isNew) show();
+  if (settle) target = placeOf(chosen);
+  wake();
+}
+
+/** The job Dakota had at a place on the ruler. */
+const jobAt = (place) => STEPS.findIndex((step, index) => placeOf(index) <= place + 0.012);
+
+function follow(event) {
+  const box = track.getBoundingClientRect();
+  target = clamp((event.clientX - box.left) / box.width, 0, 1);
+  choose(Math.max(0, jobAt(target)), { settle: false });
+}
+
+ruler.addEventListener("pointerdown", (event) => {
+  if (event.button) return;
+  ruler.setPointerCapture(event.pointerId);
+  isHeld = true;
+  ruler.classList.add("is-held");
+  follow(event);
+});
+ruler.addEventListener("pointermove", (event) => { if (isHeld) follow(event); });
+for (const name of ["pointerup", "pointercancel"]) {
+  ruler.addEventListener(name, () => {
+    if (!isHeld) return;
+    isHeld = false;
+    ruler.classList.remove("is-held");
+    choose(chosen);
+  });
+}
+ruler.addEventListener("keydown", (event) => {
+  const step = { ArrowLeft: 1, ArrowDown: 1, ArrowRight: -1, ArrowUp: -1, Home: 99, End: -99 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  choose(clamp(chosen + step, 0, STEPS.length - 1));
+});
+new ResizeObserver(paint).observe(track);
+
+/** Pick a year for the tour, and hand over the block it points at. */
+export function careerStep(year) {
+  choose(STEPS.findIndex((step) => step.year === year));
+  return block;
+}
+
+/** Something else covers the foot of the screen now: the pages end above it. */
 export function setDockSpace(pixels) {
-  if (Math.abs(pixels - dockSpace) < 4) return;
-  dockSpace = pixels;
   document.documentElement.style.setProperty("--dock-space", `${pixels}px`);
-  if (currentPage() !== "career") return;
-  const kept = selected;
-  layout();
-  goToStep(kept, { smooth: false });
 }
 
-/** Take the role, the dates and the company of each card from the resume. */
+/** Take the role, the dates and the company of each step from the resume. */
 function applyResume(resume) {
   STEPS.forEach((step) => {
-    const jobs = step.starts
+    const found = step.starts
       .map((start) => resume.experience?.find((job) => job.duration?.startsWith(start)))
       .filter(Boolean);
-    if (!jobs.length) return;
-    const [start] = jobs.at(-1).duration.split(" - ");
-    const [, end = ""] = jobs[0].duration.split(" - ");
+    if (!found.length) return;
+    const [start] = found.at(-1).duration.split(" - ");
+    const [, end = ""] = found[0].duration.split(" - ");
     step.dates = `${start} to ${end.replace("Present", "present")}`;
-    step.company = jobs[0].company;
-    if (jobs.length === 1) step.role = jobs[0].role;
+    step.company = found[0].company;
+    if (found.length === 1) step.role = found[0].role;
   });
 }
 
 export function startCareer() {
-  buildWheel();
-  byId("career-newer").addEventListener("click", () => goToStep(selected - 1));
-  byId("career-older").addEventListener("click", () => goToStep(selected + 1));
-
-  let stopFrames = null;
-  onPageChange((page) => {
-    stopFrames?.();
-    stopFrames = null;
-    if (page !== "career") return;
-    turned = 0;
-    select(0);
-    layout();
-    stopFrames = everyFrame(turnWheel);
-  });
-
-  const relayout = () => { if (currentPage() === "career") layout(); };
-  window.addEventListener("resize", relayout);
-  document.fonts.ready.then(relayout);
+  draw();
   window.resumeSite.resume.then((resume) => {
     applyResume(resume);
-    if (currentPage() !== "career") return;
-    select(selected);
-    layout();
-  }).catch(() => {}); // app.js has reported it; the cards still hold the copy above
+    draw();
+  }).catch(() => {}); // app.js has reported it; the block still holds the copy above
 }
